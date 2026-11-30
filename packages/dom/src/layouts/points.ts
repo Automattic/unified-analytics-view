@@ -24,7 +24,7 @@ import { ARROWS } from '../rove.ts';
  *                            Where a line joins them they are stepped through in its order: data-hits="path"
  *     .uav-point-labels      a label on each point. The measured pass hides the ones that collide
  *   .uav-size                the key to sizes, under the plot (chrome/size.ts) */
-/** How far a point's label stands clear of its dot, in px. */
+/** How far a point's label stands clear of its dot, in em of the view's type. */
 const CLEAR = 0.15;
 export const POINTS_CSS = `
 .uav-dots, .uav-points, .uav-point-labels { position: absolute; inset: 0; }

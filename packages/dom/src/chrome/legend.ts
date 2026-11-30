@@ -17,9 +17,9 @@ import { SWATCH, swatch as asSwatch } from './swatch.ts';
  * Figma's `Legend top`, Tone = Series | Label.
  * A line is 1.5 em where a label is 0.975 em, and follows the label's face from there (--uav-legend-line, view.ts).
  * A layout says where the two stand in its body, and what they do in a box. keys.ts marks the chosen entry. */
-/** A line of the legend, in px where a label is drawn at DRAWN.label: it follows the face from there. */
+/** A line of the legend, in em of the view's type where a label is drawn at DRAWN.label: it follows the face from there. */
 export const LEGEND_LINE = 1.5;
-/** The full legend's space above it and between its lines, in px. */
+/** The full legend's space above it and between its lines, in em of the view's type. */
 export const LEGEND_MARGIN = 0.75, LEGEND_GAP = 0.3;
 export const LEGEND_CSS = `
 .uav-legend { display: grid; grid-template-columns: ${SWATCH.legend}em minmax(0, 1fr) auto; grid-auto-rows: var(--uav-legend-line); gap: ${LEGEND_GAP}em 0.6em; align-items: center; margin-block-start: ${LEGEND_MARGIN}em; }
@@ -70,7 +70,7 @@ export const LEGEND_SWAP = {
  * has it. Under `legend` the rule hides the whole legend and shows its one line, and that line stands whatever a box's
  * height says of the swap above. Under `legend-top` neither is left, and the marks are in one paint. */
 export const LEGEND_FIT: Record<string, Record<string, string>> = { legend: { '.uav-legend-top': 'max-block-size: none;' }, 'legend-top': SPLIT_PLAIN };
-/** The height the full legend needs in a box, as --uav-legend-block: `least` px for what stands over it, the legend's
+/** The height the full legend needs in a box, as --uav-legend-block: `least` em for what stands over it, the legend's
  * margin, and a line and its gap for each of --uav-rows, less the last gap. */
 export const legendBlock = (least: number): string => `calc(${+(least + LEGEND_MARGIN - LEGEND_GAP).toFixed(4)}em + var(--uav-rows, 1) * (var(--uav-legend-line) + ${LEGEND_GAP}em))`;
 /** For the measured pass of a layout whose legends a box clips to nothing rather than hides (band, radial): the one

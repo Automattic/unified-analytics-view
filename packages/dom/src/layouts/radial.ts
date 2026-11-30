@@ -24,7 +24,7 @@ import { paintPaths } from './points.ts';
  * Labels round the rim are HTML over the part, each set outside the point of the rim the scene gave it. The circle
  * gives up 1.05 em all round to them, a line's height, and those to either side run out of the part into the view's
  * width: the \`rim\` rule holds that wide enough, and gives the circle its margin back when it takes them away. */
-/** The least circle of arcs, in px: the height core's `marks` rule for it needs. */
+/** The least circle of arcs, in em: the height core's `marks` rule for it needs. */
 const ARCS_LEAST = ruleFor(CONTAINER_RULES.fit, 'radial', 'marks')!.needs.block!;
 const shape = holdShape('var(--uav-radial-most, 12em)', 'var(--uav-aspect, 1)');
 const css = `

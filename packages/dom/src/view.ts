@@ -23,7 +23,7 @@ import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, 
  * The host is the `view` container. By default it fills the width and takes its natural height; a surface
  * layout that hands out a box makes it `container-type: size`, and the body fills what is left. */
 
-/** The space before the pulse beside the number, and between it and the number, in px. */
+/** The space before the pulse beside the number, and between it and the number, in em of the view's type. */
 const PULSE_MARGIN = [0.15, 0.6] as const;
 
 /* Everything the element owns, in one layer, so a compiled fit rule beats it whatever the specificity. Every painter's
@@ -162,9 +162,9 @@ export function surfaceSheet(): CSSStyleSheet {
 export const FALLBACK_CSS = `@layer uav {
 /* A view that stands inside this one, the one it gives way to or a facet's, takes this view's em and not one of its
  * own: a label token that is fluid would be read there against this view's width, and the same list would be set
- * smaller as a fallback than it is alone. A rule from outside a view is heard over the view's own. */
-.uav-fallback, .uav-facet-view { font-size: inherit; }
-.uav-fallback { display: none; }
+ * smaller as a fallback than it is alone. A rule from outside a view is heard over the view's own. A facet's views
+ * are the same rule in FACET_CSS, the one sheet a facet adopts. */
+.uav-fallback { font-size: inherit; display: none; }
 ${IN_BOX} { .uav-fallback { block-size: 100%; container-type: size; } }
 :host([table]) .uav { display: block !important; }
 :host([table]) .uav-fallback { display: none !important; }
@@ -177,6 +177,8 @@ export const FACET_CSS = `@layer uav {
 .uav-facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, ${FACET_LEAST}em), 1fr)); gap: ${FACET_GAP}em; }
 .uav-facet { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.3em; min-inline-size: 0; }
 .uav-facet-name { font-size: var(--uav-font-label); color: ${paintVar('ink.muted')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Each view takes this one's em, as a fallback does (FALLBACK_CSS). */
+.uav-facet-view { font-size: inherit; }
 ${IN_BOX} { .uav-facets { block-size: 100%; grid-auto-rows: minmax(0, 1fr); } .uav-facet-view { block-size: 100%; container-type: size; } }
 }`;
 // One sheet per text and per document: a constructed sheet cannot be adopted outside the document it was made for,
@@ -356,7 +358,9 @@ export class UaView extends Base {
     const box = (this.#fallback && !this.#room.getClientRects().length ? this.#fallback.#room : this.#room).getBoundingClientRect();
     const plot = this.#body.querySelector(':scope > :is(.uav-plot, .uav-radial)')?.getBoundingClientRect();
     let e: Explanation;
-    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null }); }
+    // A need is in em, so it is read at this view's type, as the stylesheet reads it: the figure is set in it, and a fallback inherits it.
+    const em = parseFloat(getComputedStyle(this.#fig).fontSize) || undefined;
+    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null, ...(em && { em }) }); }
     catch (err) { return { layout: 'none', entries: [{ what: 'not drawn', from: 'spec', why: (err as Error).message }] }; }
     // What is selected is the host's and no plan knows it, so it is said here: after the layout and the filter, which it is read beside.
     const marked = selectedBecause(this.#selected, spec.query.by ?? [], catalog), at = e.entries.findIndex((b) => b.from === 'query.where') + 1 || 1;

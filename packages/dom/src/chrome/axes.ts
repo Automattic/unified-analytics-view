@@ -13,7 +13,7 @@ import { token } from '../tokens.ts';
  * face from there (--uav-x-axis-block, view.ts). pixels.ts sets each label on a whole px, after this sheet.
  * A label's words run their own way, in a box placed from the left: the frame an axis stands in does not turn with
  * the page (cartesian.ts), which is the layout's to say, as is where each axis sits in its body. */
-/** The space above the x axis's labels, in px. Its height at the tick face's own size is core's gutter under a plot
+/** The space above the x axis's labels, in em of the view's type. Its height at the tick face's own size is core's gutter under a plot
  * (X_AXIS_BLOCK), and the view works its height out from the face (X_AXIS_FACE). */
 export const X_AXIS_PAD = 0.375;
 /** The x axis's height at the face the view has: the pad, and the line the labels take, scaled from the token's own size. */

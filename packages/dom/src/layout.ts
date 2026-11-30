@@ -50,7 +50,7 @@ export const IN_BOX = '@container uav-view (block-size >= 0px)';
 /** How far down its box a thing stands that is --uav-t of the way up it: a scene's ratios run from the foot. */
 export const FROM_TOP = 'calc((1 - var(--uav-t)) * 100%)';
 
-/** The faces core lays a view out for, in px (place.ts measures its characters and lines at these). A line set in a
+/** The faces core lays a view out for, in em of the view's type (place.ts measures its characters and lines at these). A line set in a
  * face is so many px at this size, and grows and shrinks with the face from there: a line-height is that line over
  * this. They are not the tokens' fallbacks, which a theme moves: a line-height stays a ratio of whatever face is set. */
 export const DRAWN = { tick: 0.825, label: 0.975, display: 2.775, 'display-small': 1.95 } as const;
@@ -59,7 +59,7 @@ export const lineOf = (face: keyof typeof DRAWN, em: number): string => `calc(${
 /** A length in the view's em, for an element set in another face, or for a size handed down to one: what it shares
  * with what stands round it. On an element set in the view's own face a plain em is the same. */
 export const em = (n: number): string => `calc(var(--uav-em) * ${+n.toFixed(4)})`;
-/** The number's value on its line, in its face and in the smaller one, in px at DRAWN. */
+/** The number's value on its line, in its face and in the smaller one, in em at DRAWN. */
 export const DISPLAY_LINE = 2.55, DISPLAY_SMALL_LINE = 1.8;
 /** The number in its smaller face: declarations. */
 export const NUMBER_SMALL = `font-size: var(--uav-font-display-small); line-height: ${lineOf('display-small', DISPLAY_SMALL_LINE)};`;

@@ -660,7 +660,7 @@ Every need is one of forty picked numbers or a sum of them, said once in `LEAST`
 - **A view with no theme follows the reader's type size:** the faces fall back to sizes in rem.
 - **A view inside another takes that one's em:** the view a fit rule falls back to, and a facet's views.
 
-What is still in px: a stroke, a hairline between two marks, a radius, a shadow; the half px a need is read under; what the measured pass reads off the page; and the cell of a number set in dots, which is a grid of pixels (`dots.ts`).
+What is still in px: a stroke, a hairline between two marks, a radius, a shadow; the half px a need is read under; and what the measured pass reads off the page. The cell of a number set in dots is so much of the view's em, 0.3 of it, which the stylesheet sets on a whole px (`round()`), and never under one: a grid of pixels that still grows with the type. Where an engine cannot round, it is its px at the default type (`dots.ts`).
 
 What it does not do:
 

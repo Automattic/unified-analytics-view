@@ -66,12 +66,12 @@ describe('the public tokens', () => {
 describe('sizes', () => {
   // A size is in em, of the view's type or of the face it stands by, or in a unit of its container: a view set in
   // larger type is larger throughout, and gives way sooner. What is in px is what a px is for.
-  it('are in px only where a px is what is meant: a stroke, a hairline, nothing, and the dots of a number', () => {
+  it('are in px only where a px is what is meant: a stroke, a hairline, nothing, and what a number\'s dots fall back to', () => {
     // A token's fallback is the token's own (TOKENS): a stroke's width, a radius, a shadow.
     const own = css.replace(/var\(--ua-charts-[a-z0-9-]+, (?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, 'token');
     const px = [...new Set([...own.matchAll(/[0-9.]+px/g)].map((m) => m[0]))].sort((x, y) => parseFloat(x) - parseFloat(y));
     // Nothing (0px), the hair that tips a comparison one way (0.01px), the half px a query is read under, a hairline,
-    // and the cell of a number set in dots, which is a grid of pixels. A custom mark's painter is held to the same by
+    // and the cell of a number set in dots where an engine cannot round its em to a px (dots.ts). A custom mark's painter is held to the same by
     // its own constants: a treemap keeps a hairline between its boxes, and nothing else, in px.
     expect(px).toEqual(['0px', '0.01px', '0.5px', '1px', '4px']);
     const where = (v: string) => [...new Set([...own.matchAll(new RegExp('([a-z-]+): [^;{}]*?(?<![0-9.])' + v + '[^;{}]*', 'g'))].map((m) => m[1]!))].sort();

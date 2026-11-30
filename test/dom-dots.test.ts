@@ -42,10 +42,13 @@ describe('the dot-matrix face', () => {
     // A point advances by four cells, not six: the face sets it at the start of its own.
     expect(DOTS_CSS).toContain('.uav-glyph-run i[data-ch="."] { inline-size: calc(var(--uav-u) * 4); }');
   });
-  it('keeps a cell the same whole number of px everywhere, and is in the element\'s base sheet', () => {
-    expect(DOTS_CSS).toContain('--uav-u: 4px;');
-    expect(DOTS_CSS.match(/--uav-u:/g)).toHaveLength(1);
-    expect(CELL).toBe(4);
+  it('keeps a cell so much of the view\'s em, on a whole px, and is in the element\'s base sheet', () => {
+    // 0.3 of the view's type, to the nearest px and never under one: 4 px at the default type, and at the bench's.
+    expect(CELL).toBe(0.3);
+    expect(DOTS_CSS).toContain('@supports (inline-size: round(1px, 1px)) { .uav-glyphs, .uav-number { --uav-u: max(1px, round(calc(var(--uav-em) * 0.3), 1px)); } }');
+    // Where an engine cannot round, its px at the default type. It is said in those two places and nowhere else.
+    expect(DOTS_CSS).toContain('.uav-glyphs, .uav-number { --uav-u: 4px; }');
+    expect(DOTS_CSS.match(/--uav-u:/g)).toHaveLength(2);
     expect(BASE_CSS).toContain(DOTS_CSS);
     expect(NUMBER_FITS.at(-1)).toBe('small short');
     // The words are still there where a shadow is not drawn.
@@ -98,12 +101,15 @@ describe('the dot-matrix face', () => {
   });
   it('keeps a number on a screen where no form fits its room, down to the least a screen is, and gives up one in type', () => {
     const forms = [{ fit: '', inline: 130, block: 52 }, { fit: 'short', inline: 105, block: 52 }, { fit: 'small short', inline: 90, block: 42 }];
-    expect(fitNumber({ inline: 80 }, { forms, delta: null, note: null, screen: true })).toBe('small short');
-    expect(fitNumber({ inline: SCREEN_LEAST }, { forms, delta: null, note: null, screen: true })).toBe('small short');
-    expect(fitNumber({ inline: SCREEN_LEAST - 1 }, { forms, delta: null, note: null, screen: true })).toBeNull();
+    // `screen` is a cell of it in px, as the stylesheet set it: the least room is eleven of them.
+    expect(fitNumber({ inline: 80 }, { forms, delta: null, note: null, screen: 4 })).toBe('small short');
+    expect(fitNumber({ inline: SCREEN_LEAST * 4 }, { forms, delta: null, note: null, screen: 4 })).toBe('small short');
+    expect(fitNumber({ inline: SCREEN_LEAST * 4 - 1 }, { forms, delta: null, note: null, screen: 4 })).toBeNull();
+    // In larger type the cells are larger, and so is the least a screen is.
+    expect(fitNumber({ inline: 60 }, { forms, delta: null, note: null, screen: 6 })).toBeNull();
     expect(fitNumber({ inline: 80 }, { forms, delta: null, note: null })).toBeNull();
     // Its height is still a reason to give it up: a screen is cut across, never down.
-    expect(fitNumber({ inline: 80, block: 30 }, { forms, delta: null, note: null, screen: true })).toBeNull();
+    expect(fitNumber({ inline: 80, block: 30 }, { forms, delta: null, note: null, screen: 4 })).toBeNull();
   });
 
   // The readout sketch's roll: only what changed moves, the last character first, up for a rise and down for a fall.

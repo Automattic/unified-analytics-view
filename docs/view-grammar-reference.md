@@ -627,18 +627,7 @@ Each part has a rule that says the room it needs, and gives way on its own when 
 4. The marks go. The number stays.
 5. The number takes its shorter forms, and then the tldr prose is all that is left.
 
-Some of the room the default rules ask, in em of the view's type, with what that is in px on a page of 16 px type:
-
-| Part | Needs | In px |
-|---|---|---|
-| A plot with its axes | 21 wide, 9 tall | 280 by 120 |
-| Comparison and reference layers | A plot 13.5 by 6.75 | 180 by 90 |
-| A bare plot beside the number | 11.4 wide, 3.45 tall | 152 by 46 |
-| A list's row | 2.1, with 6.75 for its label | 28, and 90 |
-| A share bar | 8.25 wide, and 12.75 for its whole legend | 110, and 170 |
-| A circle | 5.4 by 4.8 | 72 by 64 |
-
-Every need is one of forty picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58).
+Every need is one of forty picked numbers or a sum of them, in em of the view's type, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58). `explain` and the agent's `check` say the need that holds at a room (section 10.4).
 
 **Known to be weak:** a bar list keeps every row and then jumps to the number, with no step between (Open 6). The thresholds are still picked by eye.
 

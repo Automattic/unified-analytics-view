@@ -292,7 +292,7 @@ Once the steps were built he went through every call made by judgement, twenty-t
     - **`fitTo` names what shows.** A band at 150 px was `band, legend` with `legend: top` set, and is `band, legend-top`. Of 46,410 readings, every sample at 14 widths, 13 heights and each state of its data, 2,184 changed so, 168 more are a band already down to its number that now holds the last step as well, and none changed any other way.
     - **The stylesheet half is said once too:** `LEGEND_FIT`, which the three layouts take. A rule the element had for a plan that names the one line was dead, since no plan does, and is deleted.
     - **Two things differ, not one.** The least of the marks, as proposed: two rows, a bar, the least circle. And a list's whole legend has a height a rule can say, since it wraps and the height is picked, where a band's and a circle's is a line for each entry: that depends on the data, and the stylesheet reads it. So the ladder takes that height where there is one, and only the list gives it.
-    - **A band has the last step and never shows it.** Its bar goes at the height the one line would, so the rule that takes the bar holds wherever the step does. A circle is drawn in one paint for a while and a band never is. Whether a band should be is David's to say: it is one number, the block need of the band's `marks`.
+    - **A band has the last step and never shows it.** Its bar goes at the height the one line would, so the rule that takes the bar holds wherever the step does. A circle is drawn in one paint for a while and a band never is. Whether a band should be is David's to say: it is one number, the block need of the band's `marks`. He said no on November 30: a band in one paint is a filled bar.
     - **`explain` says it as it says a list's:** the legend hidden, and `legend-top` shown in its place, where it said "shown as one line".
     - **Nothing moved:** 0 of 2,720 frames differ from the capture before it, and the check has 0 new and 0 gone. The compiled rules say the same thing with one custom property fewer. The capture's boxes are natural height and 100 px, so it has no band under the height of its last step: that one is held by the rules alone.
 
@@ -316,7 +316,15 @@ Once the steps were built he went through every call made by judgement, twenty-t
 
 **How the work is committed:** each step locally, on a feature branch, and nothing pushed or opened as a pull request without his word.
 
-**Still his, and not asked:** the WordPress alias sheet wants a look on a WordPress page; patterns beside colour, a look for Selected and the visual pass are design; a pass with a screen reader is owed; whether a readout stands with a crosshair or takes its place, and whether the list is named `readout`, are his to say (step 24); and the cut of `CLAUDE.md`'s Layout section is his to read.
+**Asked on November 30, and what he said:**
+
+- **Decided, with nothing to build:** the readout stands with a crosshair and does not take its place, and the list is named `readout` (step 24). No time zone is handed to a view (Decided 71). Which buckets a total covers is the engine's (Decided 72). The number outlasts the marks at the smallest size (Decided 73). The name stands (Decided 74). What a catalog and an answer do not say is asked of the API's owners first (Decided 75). A band is never drawn in one paint.
+- **Built that day, on pull request 39:** the cell of a number in dots is relative (step 21's last px), and the bench's check reads a rule at each frame's own type size, which the review of that pull request had left.
+- **To be built, each on a branch of its own for him to look at:** patterns beside colour; a look for Selected; glyphs as the last rule for one kind of view (step 8's rest); the number's forms and whole rows as fit rules (Open 19); a placer for a surface with no CSS (Open 20); and a trend's number above its plot by default (Open 7), which he chose against the recommendation.
+- **The brand green** (pull request 40): Spacefast's light tint is kept though it is faint on the page here, and a new colour for series 2 waits for Spacefast to pick one.
+- **Written for him:** what to do and what should be heard in a pass with a screen reader, `docs/screen-reader-pass.md`; a note to go with `docs/api-proposal.md`; and a list of what the reference could lose, which he reads before anything is cut.
+
+**Still his:** the WordPress alias sheet wants a look on a WordPress page; the visual pass is design; the pass with a screen reader is his to listen to; and the cut of `CLAUDE.md`'s Layout section is his to read.
 
 ## Not in this plan
 

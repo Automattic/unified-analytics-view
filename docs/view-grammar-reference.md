@@ -47,7 +47,7 @@ spec ──► expand ──► plan ──► scene ──► fit ──► pai
 | **Expand** | A spec with `use` | A spec with `layers` |
 | **Plan** | The spec, the result, the catalog | Layout, layers with roles, guides, the tldr prose. It takes no size |
 | **Scene** | The plan, the result | A flat list of shapes, in ratios of their part, with stable keys and paint tokens |
-| **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set (section 10) |
+| **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set, and how many rows of a list stay (section 10) |
 | **Painter** | The scene, the fit | Pixels. HTML and CSS today (`packages/dom`) |
 
 Everything up to and including the fit is pure and has no DOM. d3 is used for scales, path geometry and array helpers, and there is no chart library.
@@ -625,7 +625,7 @@ Each part has a rule that says the room it needs, and gives way on its own when 
 2. The axes and the grid go. The number stands beside the bare plot in their place.
 3. The layers that are not `primary` go, by the plot's own box.
 4. The marks go. The number stays.
-5. The number takes its shorter forms, and then the tldr prose is all that is left.
+5. The number takes its shorter forms, and then the tldr prose is all that is left. These are rules too, whose need is the number's own text (section 10.2).
 
 Some of the room the default rules ask, in em of the view's type, with what that is in px on a page of 16 px type:
 
@@ -646,11 +646,32 @@ Every need is one of forty picked numbers or a sum of them, said once in `LEAST`
 
 **In a browser, by CSS, part by part.** The element plans once for each change of data and paints the scene in ratios. Positions are custom properties that CSS turns into pixels, lines and areas are a stretched SVG, and each fit rule is a container query. Nothing runs on resize.
 
-**A measured pass, for what CSS cannot see:** ticks and labels thinned where they would meet, and any threshold that depends on the content.
+**A measured pass, for what CSS cannot see:** ticks and labels thinned where they would meet, and any threshold that depends on the content. Of the number it only reads: which form the number takes is its fit rules' to say (below), and the pass hands them what it read and writes what they say.
 
-**Anywhere else, by the reader.** `fitTo(scene, room, rules)` reads the same rules at a room and says the parts that show, what else is hidden and the switches set. `viewAt(spec, result, catalog, room)` gives the plan and the scene with it, and follows a rule's `fallback` to the view the spec gives way to. An agent, a canvas painter and a native shell read a view's fit this way. It measures nothing.
+**Anywhere else, by the reader.** `fitTo(scene, room, rules)` reads the same rules at a room and says the parts that show, what else is hidden and the switches set, the number's form among them, and how many rows of a list stay. `viewAt(spec, result, catalog, room)` gives the plan and the scene with it, and follows a rule's `fallback` to the view the spec gives way to. An agent, a canvas painter and a native shell read a view's fit this way. It measures nothing.
 
-**One source of truth.** The rules are data (`FIT_RULES`): one for each part, naming a container (the view or its plot), the room the part needs, and what is hidden, shown or switched otherwise. A rule may be for a view that holds one mark (`mark`) or for one kind of view (`has`), and may name a `fallback`: a preset the view becomes. A rule names every part it takes, since a reader with no browser has no nesting to go by. `test/fit.test.ts` holds every sample at every room to what the rules promise: a view always shows something, it is its number alone wherever a rule takes its marks, and no key goes while its marks stay. The bench's `check` holds each captured frame to the same reading.
+**One source of truth.** The rules are data (`FIT_RULES`): one for each part, naming a container (the view or its plot), the room the part needs, and what is hidden, shown or switched otherwise. A rule may be for a view that holds one mark (`mark`) or for one kind of view (`has`), and may name a `fallback`: a preset the view becomes. A rule names every part it takes, since a reader with no browser has no nesting to go by. `test/fit.test.ts` holds every sample at every room to what the rules promise: a view always shows something, it is its number alone wherever a rule takes its marks, or its sentence where the number has no room, and no key goes while its marks stay. The bench's `check` holds each captured frame to the same reading.
+
+**A need that is the content's own (Decided 79).** Two things ask for room that no count of em says, because it is the size of what the view holds. They are rules all the same: data in `FIT_RULES`, read by `fitTo`.
+
+- **The number's forms** are five rules, each asking the view for the size of a text of the number's own (`of`). They are the number's whatever the layout, and are asked wherever it shows alone or over its marks, in this order, each of the number as the ones before have set it. Beside a bare plot the number is set by the rule that put it there.
+
+  | Rule | Needs | Otherwise |
+  |---|---|---|
+  | `value` | The value whole, across | The value takes its short form (`number: short`) |
+  | `short` | That short form in the number's face, across | It takes the smaller face (`number: small`). On a screen of dots it is the same cells, cut to the room |
+  | `delta` | The change with what it is a change on, across | The change alone (`delta: short`) |
+  | `note` | The note's own width, and its line under the number | The note goes (`number.note`) |
+  | `number` | The least the number is set at, and its height without its note | The view is its sentence (`prose`), in place of everything it showed |
+
+- **Whole rows** is one rule, `whole-rows`: the first row needs a row's height and each one after it a gap and a row more (`each`), of the room the rows have, which is a third container beside the view and its plot. It takes no part: `fitTo` says how many rows stay (`rows`). A list's stylesheet is the same sum.
+
+No container query can ask for the size of the content, so such a need is said one of two ways, and one function reads it either way.
+
+- **A surface that has read the content says its size with the room,** as it says its plot's box: `number`, what the number takes in each of its forms, and `rows`, the room the rows have. The element does. Its ruler reads the number, its measured pass hands that to `fitTo` and writes what it says, and it decides nothing of the number itself. Its grid says the rows' room, which `explain` is asked at.
+- **Where none says, core reckons it from the scene.** A number's value is counted in its own face, the dots: six cells a character, four for a point or a comma, less the last column, with a cell clear on each side, and a cell is 0.3 em on a whole px. That is to the px what the element sets where a page has the face. Its change and its note are in the page's faces, which core cannot know: they are so many characters at a rough advance. The rows' room is the view's height less what stands with the rows, where each of those has a height that can be said: the headers, the legend's one line, the key to a unit's glyphs, and the number over the list as its own rules have set it.
+
+On the bench, with nothing measured, the number's form is the one the page set in every frame its rules were asked of, 896 of 2,720. The value is reckoned to the px. The note is reckoned 3% under what the theme's face sets and the change 25% under, 185 px for 248, which no width the bench captures falls between. Whole rows are reckoned as the page shows them but for 16 frames of 162, where the headers have gone by the width of their columns, which is not a rule yet.
 
 **Sizes are relative (Decided 64 and 65).** Nothing in a view is a number of px but a stroke. A view's unit is its em: the size of its type, which is its label face.
 
@@ -670,11 +691,13 @@ What it does not do:
 
 **What the rules do not say yet (Open 19).** The element settles these in its stylesheet or its measured pass, and a surface with no browser has to see to them itself:
 
-- whole rows trimmed to a height, and a ranked column given up by the width of its values;
-- the number's shorter forms, its note, and the prose rung where the number itself does not fit;
+- a ranked column given up by the width of its values, and the headers that go with it;
+- the number beside a bare plot: its layout's stylesheet sets it small and short, and `fitTo` does not say so. The pass still looks that it has not outgrown the room;
 - a number wider than the hole of its donut;
 - labels thinned where they would meet;
-- a legend that wraps out of its room, and anything else that depends on how tall the content is.
+- a legend that wraps out of its room, and anything else that depends on how tall the content is. Where one stands with a list's rows, `whole-rows` is not asked unless the surface says the rows' room.
+
+And a rule whose need is the content's own is read only as well as that need is known. The width of the number's change and of its note, and of its value where a page has not the number's own face, are the page's type: a surface reads them, and core's reckoning of them is rough. A number's lines are reckoned as its own face sets them, in cells. In a page's own type they are that type's.
 
 The two rules on the plot (`secondary` and `hole`) ask for the plot's own box, in em as every need is, which only a surface that has laid the view out knows. `fitTo` passes over them where the room gives no plot.
 
@@ -697,7 +720,7 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
 - a filter, straight after the layout.
 
-`UaView.explain()` asks it at the element's own size and adds what the measured pass decided there. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels thinned or cut short. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
 
 ---
 
@@ -945,6 +968,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
+79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part. (November 30)
 
 ### Open
 
@@ -962,11 +986,11 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 12. Settled: Decided 45 and 49.
 13. Settled: Decided 74.
 14. Settled: Decided 73.
-15. Whether the prose rung can be anything but measured. Its threshold is the width of the number itself, which is the one place the fit is not intrinsic.
+15. Whether the prose rung can be anything but measured. Answered in part (Decided 79): it is a rule, `number`, and its need is still the width of the number itself. In the number's own face that width is counted from its text and nothing is measured, and on a screen of dots the rung is a constant, eleven cells. In a page's own face it is the face's, and a surface reads it. Recommendation: leave it there. The fit is intrinsic where the number is in its own face, and nothing can say the width of type it has not seen.
 16. What building the chart coverage left to decide: `docs/archive/chart-coverage-plan.md`, section 9.
 17. Time zone and grain. The locale is settled, in three parts (Decided 67 to 69). What is open is the time zone, which was asked for with it. A time is said as its string writes it, which needs no zone while an engine names a bucket by the clock where it cut it, and `docs/api-proposal.md` asks the API's owners for exactly that. A zone handed to the view would move an instant to another clock, which is right for an hour and wrong for a day: a day cut in UTC is not a day anywhere else, and a view cannot tell the two apart until an answer says its grain (Open 23). Recommendation: no time zone input. The zone stays the engine's, and what is asked of the API is that a bucket is written as its own clock reads.
 18. Settled: Decided 41 and 42.
-19. What the fit rules do not say (section 10.2). Recommendation: write each as a rule where its need can be stated, starting with the number's forms and whole rows, and leave label collision to the surface (Open 5).
+19. What the fit rules do not say (section 10.2). The number's forms and whole rows are rules (Decided 79). Left: a ranked column given up by the width of its values, with the headers that go with it; the number beside a bare plot, which its layout sets and `fitTo` does not say; a number wider than the hole of its donut; and a legend that wraps. Recommendation: the ranked column next, written as the number's rules are. Core reckons a column's room in characters already (`columnRooms`) and the element reads it again at its faces, and it is the one thing the reckoning of whole rows gets wrong on the bench. Label collision stays the surface's (Open 5).
 20. A placer for surfaces with no CSS. Recommendation: one generic function that maps a ratio and its part's box to pixels and knows no layout, written when a pixel painter is wanted.
 21. Settled: Decided 44.
 22. Settled: Decided 70.

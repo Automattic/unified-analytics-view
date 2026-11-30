@@ -41,6 +41,22 @@ describe('explain', () => {
     const missing = unasked.entries.find((b) => b.what === 'not drawn');
     if (missing) expect(missing.lever).toBe('add "compare": "previous" to the query');
   });
+  // What the measured pass used to say of the number, the element alone could say. Its forms are rules now, and are said as rules are.
+  it('says the number\'s form by the rule that set it, what the rule needed and the room that would change it, and the sentence where the number has no room', () => {
+    const number = (room: ExplainRoom) => of('trend', room).entries.filter((b) => ['value', 'short', 'delta', 'note', 'number'].includes(b.rule ?? '')).map((b) => [b.part ?? '-', b.what, b.rule, b.lever].join(' | '));
+    expect(number({ inline: 250 })).toEqual([]);                             // beside its plot, the number is its layout's to set
+    expect(number({ inline: 120 })).toEqual(['number | its change set shorter | delta | give the view 184.8 px wide']);
+    expect(number({ inline: 100, block: 70 })).toEqual([
+      'number | its value set shorter | value | give the view 116 px wide', 'number | its value set smaller | short | give the view 116 px wide',
+      'number | its change set shorter | delta | give the view 184.8 px wide', 'number | shown without its note | note | give the view 110.2 px wide and 76 px tall',
+    ]);
+    const prose = of('trend', { inline: 120, block: 40 });
+    expect(prose.entries.find((b) => b.rule === 'number')).toMatchObject({ what: 'shown as its sentence', from: 'query.metrics[0]', rule: 'number', lever: 'give the view 60 px tall', why: 'rule "number" needs 44 px wide and 60 px tall of the view, and it has 120 × 40' });   // across, the least a screen of dots is cut to
+    expect(prose.entries.filter((b) => b.what === 'shown' || b.what === 'shown in its place')).toEqual([]);
+    // A surface that set the number's type says what it took, and that is what the rule is said to need.
+    const read = { forms: [{ fit: '', inline: 150, block: 52 }], delta: null, note: null };
+    expect(of('trend', { inline: 120, number: read }).entries.find((b) => b.rule === 'number')!.why).toBe('rule "number" needs 150 px wide and 52 px tall of the view, and it has 120 × natural height');
+  });
   it('says a view a rule hands to another preset is drawn as that preset', () => {
     const e = of('units', { inline: 200 });
     expect(e.entries.at(-1)!.what).toMatch(/^drawn as "/);

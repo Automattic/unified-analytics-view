@@ -1,4 +1,4 @@
-import { BAND_BAR, EM, PLOT_TOP, X_AXIS_BLOCK } from './sizes.ts';
+import { BAND_BAR, EM, PLOT_TOP, SCREEN_LEAST, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
 import type { Layout } from './types.ts';
 
 /* Fit rules: one declaration per part. Each names a container, the room the part
@@ -12,15 +12,23 @@ export interface FitRule {
   /** In em: the size of the view's type, which is its label face. The part stays while the container has at least
    * this in each. So a need follows the type, on the view and on its plot alike. */
   needs: { inline?: number; block?: number };
-  /** Parts or roles given up otherwise, and `axis:2` for the marks drawn on the second y axis. */
+  /** A need that is the size of the number's own text, and so no count of em: which measure of the number it is
+   * (`numberNeed`). No table holds one and no container query can ask one. A surface that has set the number's type
+   * says what it takes with the room (`Rooms.number`), and where none says, `fitTo` reckons it from the scene's text
+   * (`numberSizes`). Such a rule is the number's, whatever the layout: it is asked of every view whose number shows
+   * alone or over its marks, after the layout's own rules. Beside its marks the number is set by its layout's rule. */
+  of?: 'value' | 'short' | 'delta' | 'note' | 'number';
+  /** Parts or roles given up otherwise, `axis:2` for the marks drawn on the second y axis, and `number.note` for the note under the number. */
   hide: string[];
-  /** Parts that appear in compensation, under the same condition. */
+  /** Parts that appear in compensation, under the same condition. `prose` is the view's sentence, which every view
+   * has and no scene holds a node for: a rule that shows it has the view give way to it whole. */
   show?: string[];
   /** Switches under the same condition, each a custom property on the figure that a layout's own rules answer to.
    * `arrange: side` sets the number beside a bare plot. A key's shorter form is one too, where it is the same part cut
    * down: `ramp: strip`, `size-key: most`. So is a drawing without an encoding whose key the rule takes:
    * `dots: one` for dots of one size, `split: plain` for series in one paint. A legend's one line is no switch: it is a
-   * part of its own, which a rule shows (`show`). */
+   * part of its own, which a rule shows (`show`). The number's forms are switches too: `number: short` for its value
+   * in its short form, `number: small` for that in the smaller face, `delta: short` for its change. */
   set?: Record<string, string>;
   /** A preset the view becomes under the same condition: the same query, drawn another way. It takes the place of the
    * whole view, so `hide` and `show` have nothing left to act on. `viewAt()` plans again with it. A browser container
@@ -37,6 +45,10 @@ export interface FitRule {
   has?: string;
 }
 
+/** Whether a rule is one a container query can ask: its need is so many em of the view or of its plot. One whose need
+ * is the content's own (`of`) is read by `fitTo`, and a surface applies it some other way. */
+export const queried = (r: FitRule): boolean => r.of == null;
+
 /** The room a container has. A view that takes its natural height has no `block`. */
 export interface Room { inline: number; block?: number | null }
 
@@ -45,8 +57,8 @@ export interface Room { inline: number; block?: number | null }
 export const SLACK = 0.5;
 
 /* The defaults. A context passes its containers a different set, as `rules.fit`.
- * What these cannot say is a surface's to measure: the width of the number, the width of a row's value and of each
- * column after it, and anything that depends on how tall the content is (reference, section 10.2).
+ * What these cannot say is a surface's to measure: the width of a row's value and of each column after it, labels
+ * that would meet, and anything that depends on how tall the content is (reference, section 10.2).
  * A rule names every part it takes, one that stands inside another among them: a reader with no browser has no
  * nesting to go by, and test/fit.test.ts holds a view to be its number alone wherever a rule takes its marks. */
 /* What is picked (docs/focus-plan.md, step 8). Every need in the rules below is one of these, or a sum of them and of
@@ -171,6 +183,17 @@ export const FIT_RULES: FitRule[] = [
     hide: [], fallback: 'gauge' },
   { id: 'unit',       layout: 'radial',    mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.seats },                           // up to a hundred seats, the line and the legend
     hide: [], fallback: 'pie-semi-circle' },
+  /* The number's own ladder (reference, Decided 79). Its rules are under `none`, the layout of a view that is its
+   * number and nothing else, and are every view's: the number is in every scene, and takes these steps wherever it
+   * shows alone or over its marks. A need here is the size of the number's own text (`of`), which the view's width is
+   * held to, and its height where it has one. Each is read as the number stands by the rules before it, so their order
+   * is the ladder: the value in its short form, then in its smaller face, the change in its short form, the note
+   * gone, and at last the sentence in place of it all. */
+  { id: 'value',      layout: 'none', container: 'view', needs: {}, of: 'value',  hide: [], set: { number: 'short' } },       // the value, whole
+  { id: 'short',      layout: 'none', container: 'view', needs: {}, of: 'short',  hide: [], set: { number: 'small' } },       // its short form, in the number's face
+  { id: 'delta',      layout: 'none', container: 'view', needs: {}, of: 'delta',  hide: [], set: { delta: 'short' } },        // the change, with what it is a change on
+  { id: 'note',       layout: 'none', container: 'view', needs: {}, of: 'note',   hide: ['number.note'] },                    // the note's own width, and its line under the number
+  { id: 'number',     layout: 'none', container: 'view', needs: {}, of: 'number', hide: ['number'], show: ['prose'] },        // the least the number is set at, and its height without its note
 ];
 
 /** The rule a layout has under an id. A part with no rule needs no room. */
@@ -184,18 +207,41 @@ export function needAt(rule: FitRule, em: number = EM): FitRule['needs'] {
   return { inline: at(rule.needs.inline), block: at(rule.needs.block) };
 }
 
+/** What a rule of the number's needs, in px, as the number stands: `set` is what the rules before it have made of it.
+ * The value whole, across. Its short form, across, in the number's face. The change in its long form, across. The
+ * note: its own width, and its line under the number as it is set. The number: the least it is set at across, which
+ * on a screen of dots is the least screen where that is less, and its height as it is set, without its note.
+ * A shorter form is never asked for more room than a fuller one, and a measure the number has none of is no need. */
+export function numberNeed(of: NonNullable<FitRule['of']>, sizes: NumberSizes, set: Record<string, string> = {}): FitRule['needs'] {
+  const form = (fit: string) => sizes.forms.find((f) => f.fit === fit), last = sizes.forms.at(-1), now = form(formOf(set)) ?? last;
+  const least = (...of: (number | undefined)[]) => { const has = of.filter((n): n is number => n != null); return has.length ? Math.min(...has) : undefined; };
+  const value = form('')?.inline, short = form('short') && least(form('short')!.inline, value);
+  if (of === 'value') return { inline: value };
+  if (of === 'short') return { inline: short };
+  if (of === 'delta') return { inline: sizes.delta ?? undefined };
+  if (of === 'note') return sizes.note && now ? { inline: sizes.note.inline, block: now.block + sizes.note.block } : {};
+  return last && now ? { inline: least(last.inline, short, value, sizes.screen ? SCREEN_LEAST * sizes.screen : undefined), block: now.block } : {};
+}
+/** The form a number stands in, as the ruler names it (`NUMBER_FITS`), by the switch the rules have set. */
+const formOf = (set: Record<string, string>): string => (set.number === 'small' ? 'small short' : set.number === 'short' ? 'short' : '');
+
 /** True when the rule's container is short of the room its part needs, so its `hide`, `show` and `set` take effect.
  * A size the container does not have never matches, as an unknown container query never does. */
 export function applies(rule: FitRule, room: Rooms): boolean {
-  const c = room[rule.container], need = needAt(rule, room.em);
+  return shortOf(room[rule.container], needAt(rule, room.em));
+}
+/** Whether a container is short of a need, in px, in either direction. */
+function shortOf(c: Room | null | undefined, need: FitRule['needs']): boolean {
   const short = (need?: number, has?: number | null) => need != null && has != null && has < need - SLACK;
   return !!c && (short(need.inline, c.inline) || short(need.block, c.block));
 }
 
 /** The rooms a view's rules ask about: its own, and its plot's. A plot nobody has measured is left out, and no rule on
  * it is asked. `null` says there is no plot to measure, and what sits in one has gone with it. A room is in px, and
- * `em` is the size of the view's type in px, its label face, where that is not `EM`. */
-export interface Rooms { view: Room; plot?: Room | null; em?: number }
+ * `em` is the size of the view's type in px, its label face, where that is not `EM`.
+ * `number` is what the view's number takes, in px, from a surface that has set its type and read it: left out, it is
+ * reckoned from the scene's text. */
+export interface Rooms { view: Room; plot?: Room | null; em?: number; number?: NumberSizes }
 
 /** What the fit rules make of a view at a room. */
 export interface Fit {
@@ -204,7 +250,7 @@ export interface Fit {
   /** Every target a rule hides here, parts among them. The rest name marks or labels inside a part: by role
    * (`role:comparison`), by axis (`axis:2`), a rim's ranked names (`rim.ranked`), a tick (`x-tick.mid`). */
   hidden: string[];
-  /** The switches set here: a key's shorter form, the number beside the plot, a drawing without an encoding. */
+  /** The switches set here: a key's shorter form, the number beside the plot, a drawing without an encoding, the number's own forms. */
   set: Record<string, string>;
   /** The rule under which the view gives way, whole, to a preset. Nothing of this view shows then: `parts` is empty. */
   fallback?: FitRule;
@@ -224,13 +270,26 @@ export const hasOf = (scene: { parts: string[]; track?: string | undefined }): s
  * rules gives (`compileFitRules` in packages/dom): every rule of the layout whose container is short of its need
  * holds, each on its own, and where two say otherwise of one part the later one wins. A rule for a mark is asked only
  * of a view that holds it, one for a kind of view (`has`) only of that kind. `rules` are the context's, with a custom
- * mark's own after them. Pure, and it measures nothing: what depends on the content is the surface's to see to. */
-export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; nodes: { part: string }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
-  const marks = view.marks ?? [], has = hasOf(scene);
+ * mark's own after them. A rule whose need is the content's own (`of`) is read after the rest, wherever it stands
+ * among them: what it is asked of is what they have left showing. Pure, and it measures nothing: such a need is what a
+ * surface said it read (`Rooms`), or what core reckons from the scene, and what else depends on the content is the
+ * surface's to see to. */
+export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; nodes: { part: string; key?: string; text?: unknown; short?: unknown }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
+  const marks = view.marks ?? [], has = hasOf(scene), em = room.em ?? EM;
   const swap = fallbackRule(rules, scene.layout, view.via, view.fills && { marks, fills: view.fills });
   const fit: Fit = { parts: scene.parts.slice(), hidden: [], set: {}, held: [] }, gone = new Set<string>();
+  const mine = (r: FitRule) => r.layout === scene.layout && (!r.mark || marks.includes(r.mark)) && (!r.has || has.includes(r.has));
+  // A rule that holds does what it says. `held` is the rule as it was asked: with its need said in em, where that is the content's.
+  const hold = (r: FitRule, held: FitRule = r) => {
+    const hid = r.hide.filter((t) => fit.parts.includes(t)), showed = (r.show ?? []).filter((t) => !fit.parts.includes(t) && scene.nodes.some((n) => n.part === t));
+    r.hide.forEach((t) => gone.add(t)); (r.show ?? []).forEach((t) => gone.delete(t));
+    // The number leads where it shows, as it does in a scene. The rest stand after what is there.
+    fit.parts = [...showed.filter((t) => t === 'number'), ...fit.parts.filter((p) => !hid.includes(p)), ...showed.filter((t) => t !== 'number')];
+    Object.assign(fit.set, r.set);
+    fit.held.push({ rule: held, hid, showed });
+  };
   for (const r of rules) {
-    if (r.layout !== scene.layout || (r.mark && !marks.includes(r.mark)) || (r.has && !has.includes(r.has))) continue;
+    if (!queried(r) || !mine(r)) continue;
     // A rule on the plot holds when there is no plot left: what sits in it has gone with it.
     if (!applies(r, room) && !(r.container === 'plot' && (room.plot === null || gone.has('plot')))) continue;
     if (r.fallback) {
@@ -238,12 +297,22 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
       fit.held.push({ rule: r, hid: fit.parts, showed: [] });
       return { ...fit, parts: [], fallback: r };
     }
-    const hid = r.hide.filter((t) => fit.parts.includes(t)), showed = (r.show ?? []).filter((t) => !fit.parts.includes(t) && scene.nodes.some((n) => n.part === t));
-    r.hide.forEach((t) => gone.add(t)); (r.show ?? []).forEach((t) => gone.delete(t));
-    // The number leads where it shows, as it does in a scene. The rest stand after what is there.
-    fit.parts = [...showed.filter((t) => t === 'number'), ...fit.parts.filter((p) => !hid.includes(p)), ...showed.filter((t) => t !== 'number')];
-    Object.assign(fit.set, r.set);
-    fit.held.push({ rule: r, hid, showed });
+    hold(r);
+  }
+  // The number's own rules, of whatever layout, once the layout's have said whether it shows and where. Beside its
+  // marks (`arrange: side`, with something still beside it) it is set by the rule that put it there.
+  const sizes = room.number ?? numberSizes(scene.nodes, em);
+  if (sizes && fit.parts.includes('number') && !(fit.set.arrange === 'side' && fit.parts.length > 1)) for (const r of rules) {
+    if (!r.of) continue;
+    const need = numberNeed(r.of, sizes, fit.set);
+    if (!shortOf(room[r.container], need)) continue;
+    const held = { ...r, needs: { ...(need.inline != null && { inline: need.inline / em }), ...(need.block != null && { block: need.block / em }) } };
+    if (!r.show?.includes('prose')) { hold(r, held); continue; }
+    // The sentence takes the place of the whole view, the marks under the number among it.
+    fit.held.push({ rule: held, hid: fit.parts, showed: ['prose'] });
+    fit.parts.forEach((p) => gone.add(p));
+    fit.parts = ['prose'];
+    break;
   }
   fit.hidden = [...gone];
   return fit;

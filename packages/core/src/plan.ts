@@ -253,14 +253,15 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
 /** A view at a room, with no browser: what resolve() and buildScene() make of the spec with no limits, and what the fit
  * rules make of that at the room (`fitTo`). Where a rule's `fallback` holds there, this is the view the spec gives way
  * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, so the view
- * it gives way to is asked nothing of its plot. */
+ * it gives way to is asked nothing of its plot. Its number is the same query's, and what a surface read of it is
+ * asked of both. */
 export function viewAt(spec: Spec, result: Result, catalog: Catalog, room: Rooms, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS, via: string[] = []): { spec: Spec; plan: Plan; scene: Scene; fit: Fit; gave: string[] } {
   const plan = resolve(spec, result, catalog, rules, presets), full = expand(spec, presets), q = full.query;
   const scene = buildScene(plan, q, result, catalog), custom = customMarks().get(plan.layout);
   const fit = fitTo(scene, room, custom ? rules.fit.concat(custom.rules) : rules.fit, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets), via });
   if (!fit.fallback) return { spec, plan, scene, fit, gave: via };
   const { layers: _layers, ...rest } = spec;
-  return viewAt({ ...rest, use: fit.fallback.fallback! }, result, catalog, { view: room.view }, rules, presets, via.concat(gaveWay(fit.fallback)));
+  return viewAt({ ...rest, use: fit.fallback.fallback! }, result, catalog, { view: room.view, ...(room.number && { number: room.number }) }, rules, presets, via.concat(gaveWay(fit.fallback)));
 }
 
 /** One view of a facet: what it is of, and the spec and result a surface draws it from, as it draws any view. */

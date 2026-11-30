@@ -1,5 +1,6 @@
 import { CONTAINER_RULES } from './container.ts';
-import { SLACK, fitTo, needAt, type FitRule, type Room } from './fit.ts';
+import { SLACK, fitTo, needAt, type FitRule, type Room, type Rooms } from './fit.ts';
+import type { NumberSizes } from './sizes.ts';
 import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
@@ -36,7 +37,9 @@ export interface Because {
 export interface Explanation { layout: Layout; entries: Because[] }
 
 /** The room a view has: its width, its height where it was handed one, and its plot's, where it has been measured. */
-export interface ExplainRoom { inline: number; block?: number | null; plot?: Room | null; em?: number }
+export interface ExplainRoom { inline: number; block?: number | null; plot?: Room | null; em?: number; /** What the number takes, where a surface has read it (`Rooms`). */ number?: NumberSizes }
+/** What is said of the number under each of its own rules, by the measure the rule asks for (`FitRule.of`). */
+const FORMS: Record<string, string> = { value: 'its value set shorter', short: 'its value set smaller', delta: 'its change set shorter', note: 'shown without its note' };
 
 /** A key's shorter form, by the switch a fit rule sets for it: the part, and what is said of it. */
 const SHORTER: Record<string, [part: string, what: string]> = { 'ramp: strip': ['ramp', 'shown as a thin strip'], 'size-key: most': ['size', 'shown as its largest step'] };
@@ -120,9 +123,10 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   if (!room) return { layout: plan.layout, entries: out };
 
   // At this room: each fit rule of the layout that holds, and what it does to the parts the plan has.
-  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => r.layout === plan.layout);
+  // The number's own rules are every layout's.
+  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => r.layout === plan.layout || r.of);
   // Which rules hold is the reader's to say (fitTo), as it is for any surface. A plot nobody measured is asked nothing.
-  const rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }) };
+  const rooms: Rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }), ...(room.number && { number: room.number }) };
   const fit = fitTo(scene, rooms, rules, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets) });
   // A need is in em, and is said in px as it stands at this room's type: what the container is short of.
   const need = (r: FitRule, least = needAt(r, room.em)) => [least.inline && px(least.inline) + ' px wide', least.block && px(least.block) + ' px tall'].filter(Boolean).join(' and ');
@@ -136,6 +140,13 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
       const j = plan.layers.findIndex((l) => !r.mark || l.mark === r.mark);
       out.push({ what: 'drawn as "' + r.fallback + '"', from: of(j), why: said(r), rule: r.id, lever });
       return { layout: plan.layout, entries: out };
+    }
+    // The number's own rules: each sets it in a shorter form and takes no part, and the last has the sentence stand for the whole view.
+    if (r.of) {
+      const prose = !!r.show?.includes('prose');
+      if (prose) for (const p of [...parts, ...placed]) gone.add(p);
+      out.push({ ...(!prose && { part: 'number' }), what: prose ? 'shown as its sentence' : FORMS[r.of]!, from: 'query.metrics[0]', why: said(r), rule: r.id, lever });
+      continue;
     }
     let acted = false;
     // What a rule does to a part without taking it: a key in its shorter form, by a switch, and a rim thinned to its unranked names.

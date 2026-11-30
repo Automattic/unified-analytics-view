@@ -63,7 +63,8 @@ function refused(errors: ErrorObject[]): string {
 /** A spec with its answer and catalog, read with no browser. Refused: the message, which names the fix. Drawn: what
  * the view says, how it is laid out and from where in the spec, and at each room the parts that show and each fit rule
  * that holds, with the lever that changes it. A spec with a `facet` is each of its views. Pure, and it measures nothing:
- * what depends on the size of the content is a surface's to see, and the capture's to show. */
+ * the number's form is read off what core reckons of its text, and what else depends on the size of the content is a
+ * surface's to see, and the capture's to show. */
 export function check({ spec, result, catalog, rooms = ROOMS }: { spec: Spec; result: Result; catalog: Catalog; rooms?: Room[] }): Checked {
   try {
     const each = spec.facet != null ? facets(spec, result, catalog).map((f) => ({ key: f.key, spec: f.spec, result: f.result })) : [{ spec, result }];

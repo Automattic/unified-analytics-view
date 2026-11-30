@@ -5,7 +5,7 @@ import { countries, moreSamples, scenarios, tiles } from '@unified-analytics/fix
 import { GEO_RULES, geoMark, geoNames, geoRules, registerGeo } from '@unified-analytics/geo';
 import { geoPainter, geoPainterAs, registerGeoPainters } from '@unified-analytics/geo/dom';
 import { painterOf } from '../packages/dom/src/layouts/index.ts';
-import { run, shapes, shown, validView as view } from './helpers.ts';
+import { run, shapes, shown, validView as view, strays } from './helpers.ts';
 
 // Step 10 of docs/archive/uncommon-coverage-plan.md: tile maps. No new mark: the `geo` mark, registered again by the fixtures
 // under a name for each of two files of tiles. The mark itself is held in test/geo.test.ts, and what is held here is
@@ -26,7 +26,7 @@ describe('the sweep', () => {
         const all = ratio.nodes.map((n) => n.key);
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
         if (plan.layout !== LAYOUT[name as 'tiles']) continue;
         expect(ratio.aspect, at).toBeCloseTo(ASPECT[name as 'tiles'], 2);
       }

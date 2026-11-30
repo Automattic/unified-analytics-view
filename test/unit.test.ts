@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIT_RULES, expand, unitWorth } from '@unified-analytics/core';
 import type { Catalog, CircleNode, Layer, RectNode, Result, Spec, TextNode } from '@unified-analytics/core';
 import { catalog, moreSamples as written, scenarios } from '@unified-analytics/fixtures';
-import { err as shared, run, shown, validView as view } from './helpers.ts';
+import { err as shared, run, shown, validView as view, strays } from './helpers.ts';
 import { inUse, useExamples } from './examples.ts';
 
 useExamples();   // the presets the library no longer ships, which these cases still write `use` with
@@ -39,7 +39,7 @@ describe('the sweep, in glyphs', () => {
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
         for (const n of ratio.nodes as any[]) for (const f of ['x', 'w', 'y', 'h', 'v', 'v0', 't']) if (n.kind !== 'arc' && n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + at + ' ' + n.key).toBe(true);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
       }
     });
     it(name + ': resolves in every data state, gives way to the preset that needs less room, and steps down to the number', () => {

@@ -4,7 +4,7 @@ import { compileFitRules } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, scenarios } from '@unified-analytics/fixtures';
 import { LINK_RULES } from '@unified-analytics/flow';
 import { linkPainter } from '@unified-analytics/flow/dom';
-import { errOf as err, rects, run, shown, validView as view } from './helpers.ts';
+import { errOf as err, rects, run, shown, validView as view, strays } from './helpers.ts';
 
 // Step 8 of docs/archive/uncommon-coverage-plan.md: the `link` mark, a custom mark the fixtures register, and the Sankey of one
 // step it draws. It is held to a sweep, facts and golden scenes of its own.
@@ -21,7 +21,7 @@ describe('the sweep', () => {
       const all = ratio.nodes.map((n) => n.key);
       expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
       expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
-      expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+      expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
       if (plan.layout !== 'link') continue;
       for (const n of rects(ratio)) expect(n.y! >= 0 && n.h! > 0 && n.y! + n.h! <= 1 + 1e-9 && (n.x === 0 || n.x === 1), 'node: ' + at + ' ' + n.key).toBe(true);
     }

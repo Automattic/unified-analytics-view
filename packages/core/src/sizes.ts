@@ -1,4 +1,5 @@
-import { columnRoom } from './scene.ts';
+import { CHAR_W } from './format.ts';
+import { TICK_W, columnRoom } from './scene.ts';
 import type { Scene, SceneNode, TextNode } from './types.ts';
 
 /* The sizes a surface builds a view to, in em of the view's type, where no token and no fit rule says them: gutters, the least a part is
@@ -25,6 +26,18 @@ export const facetColumns = (inline: number, count: number, em: number = EM): nu
 /** A number's widths: under NUMBER_SHORT its value takes its short form, under DELTA_FULL its delta does, and
  * under NOTE_LEAST the note under it goes. */
 export const NUMBER_SHORT = 12, DELTA_FULL = 15, NOTE_LEAST = 9;
+/* The number's own face is a matrix of dots (packages/dom/src/dots.ts), and what a number takes in it is counted, not
+ * measured: so the room a number needs can be said from its text alone (`numberSizes` in fit.ts). */
+/** A cell of the number's dots, in em of the view's type, which a surface sets on a whole px, and a slot: the cells a character advances by. */
+export const CELL = 0.3, SLOT = 6;
+/** A character that takes less than a slot: the cells it advances by, and how far its glyph is set back to sit at the start of them. */
+export const NARROW: Record<string, [advance: number, back: number]> = { '.': [4, 0], ',': [4, 0], ' ': [3, 0] };
+/** The lines of a number in dots, in cells: its value, its change and its note. A cell parts the value from the words, and a cell is clear on every side. */
+export const DOT_LINES = { value: 7, delta: 5, note: 4 } as const;
+/** The least room a number in dots is cut to, in cells: two slots, less the column after the last. */
+export const SCREEN_LEAST = 2 * SLOT - 1;
+/** The pulse before an instant number, with the space on each side of it, and the gap under a number that stands over its marks. */
+export const PULSE_ROOM = 1.5, NUMBER_GAP = 1.2;
 /** What a point scale keeps inside each end of the plot. */
 export const POINT_INSET = 0.15;
 /** The height of a notice, where the view has room for it. */
@@ -64,3 +77,42 @@ export function columnRooms(scene: Scene): number[] {
  * is no column of values: it starts where they do and takes no room of its own. */
 export const inColumn = (n: SceneNode): n is TextNode => n.kind === 'text' && ((n.part === 'columns' && n.anchor !== 'start') || (n.part === 'rows' && n.font === 'value'));
 export const COLUMNS_BLOCK = 1.5;   // what the headers take over the rows
+
+/** One way of setting the number: the `data-fit` tokens that ask for it, the width of its value with the pulse before
+ * it, and its height with its change and without its note. */
+export interface NumberForm { fit: string; inline: number; block: number }
+/** What a view's number takes, in px: what the number's fit rules ask the room for (`of`, in fit.ts). A surface that
+ * has set the number's type reads these off it, as the element's ruler does, and one that has not is handed `numberSizes`. */
+export interface NumberSizes {
+  /** In the order they are tried: the fullest first. */
+  forms: NumberForm[];
+  /** The width of the change's long form. Null when it has no shorter one, or there is no change. */
+  delta: number | null;
+  note: { inline: number; block: number } | null;
+  /** The number is in dots, on a screen, which is cut to its room where no form fits: a cell of it, in px. */
+  screen?: number;
+}
+/** The ways the number is set, as `data-fit` tokens, fullest first. */
+export const NUMBER_FITS = ['', 'short', 'small short'];
+
+/** What a scene's number takes where an em is `em` px, said from its text with nothing measured. Null for a scene with
+ * no number. The value is counted in the number's own face, the dots: a slot for each character, on cells of a whole
+ * px, with a cell clear on every side, which is to the px what the element sets where a page has that face. Its
+ * smaller form is the same cells, so it is as wide. The words under it are in the page's faces, which core cannot
+ * know: the change and the note are so many characters at a rough advance, and a surface that sets type reads them.
+ * ponytail: a value the face has no character for is set in the page's own face, and is reckoned here in slots all the same. */
+export function numberSizes(nodes: { part: string; key?: string; text?: unknown; short?: unknown }[], em: number = EM): NumberSizes | null {
+  const said = (key: string) => nodes.find((n) => n.part === 'number' && n.key === key && typeof n.text === 'string') as { text: string; short?: string } | undefined;
+  const value = said('value'), delta = said('delta'), note = said('sub');
+  if (!value) return null;
+  const u = Math.max(1, Math.round(em * CELL)), pulse = nodes.some((n) => n.part === 'number' && n.key === 'pulse') ? PULSE_ROOM * em : 0;
+  // The slots, less the column after the last, a cell on each side, and what the pulse takes, which the ruler counts on both.
+  const inline = (s: string) => (Array.from(s).reduce((n, ch) => n + (NARROW[ch]?.[0] ?? SLOT), 0) + 1) * u + 2 * pulse;
+  const block = (DOT_LINES.value + 2 + (delta || note ? 1 : 0) + (delta ? DOT_LINES.delta : 0)) * u, short = value.short ?? value.text;
+  return {
+    forms: NUMBER_FITS.map((fit) => ({ fit, inline: inline(fit ? short : value.text), block })),
+    delta: delta?.short != null ? delta.text.length * CHAR_W * em : null,
+    note: note ? { inline: note.text.length * TICK_W * em, block: DOT_LINES.note * u } : null,
+    screen: u,
+  };
+}

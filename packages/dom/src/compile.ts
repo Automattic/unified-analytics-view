@@ -1,4 +1,4 @@
-import { SLACK, type FitRule } from '@unified-analytics/core';
+import { SLACK, queried, type FitRule } from '@unified-analytics/core';
 
 /* The fit-rule compiler: the same data core's fitTo() reads, as container queries.
  * Pure string work, so it runs and is tested with no DOM. */
@@ -38,7 +38,9 @@ const anyOf = (sel: string[]) => (sel.length > 1 ? ':is(' + sel.join(', ') + ')'
  * its need measures a hair under it, and its part would go at the very size the rule says it fits.
  * Rules are written in order, so where two set the same thing the later one wins. */
 export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): string {
-  return rules.map((r) => {
+  // A rule whose need is the content's own (core's `queried`) is no query's to ask: the number's are applied by the
+  // measured pass, which hands core what it read (measure.ts).
+  return rules.filter(queried).map((r) => {
     name(r.id, r, 'the id'); name(r.layout, r, 'the layout');
     if (!r.needs || typeof r.needs !== 'object') throw new Error('Fit rule "' + r.id + '" has no "needs". Give the room its part needs, in em, for example { "inline": 21 }.');
     for (const k of ['hide', 'show'] as const) if (r[k] != null && !Array.isArray(r[k])) throw new Error('Fit rule "' + r.id + '" gives "' + k + '" as ' + JSON.stringify(r[k]) + '. It is a list: write ' + JSON.stringify([r[k]]) + '.');

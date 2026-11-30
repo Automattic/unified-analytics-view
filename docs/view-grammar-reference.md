@@ -648,11 +648,7 @@ Every need is one of forty picked numbers or a sum of them, in em of the view's 
 
 What is still in px: a stroke, a hairline between two marks, a radius, a shadow; the half px a need is read under; and what the measured pass reads off the page. The cell of a number set in dots is so much of the view's em, 0.3 of it, which the stylesheet sets on a whole px (`round()`), and never under one: a grid of pixels that still grows with the type. Where an engine cannot round, it is its px at the default type (`dots.ts`).
 
-What it does not do:
-
-- **One size stands for the view's type** in a need. A theme that changes its ticks alone moves no threshold, though the tick's own padding follows it.
-- **The em is the element's own.** A label token that is fluid in `cqi` is read there against what the element stands in, or the viewport, and inside the view against the view. With the bench's theme the two differ by 7% at most.
-- **A size lands a 64th of a px under a whole px,** since an em of 13.33 px is no whole number: a row that was 28 px is 27.98.
+**One size stands for the view's type** in a need. A theme that changes its ticks alone moves no threshold, though the tick's own padding follows it.
 
 **What the rules do not say yet (Open 19).** The element settles these in its stylesheet or its measured pass, and a surface with no browser has to see to them itself:
 

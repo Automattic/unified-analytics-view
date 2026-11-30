@@ -112,14 +112,15 @@ let red = new Leo.Color({
 // 300 is what text needs (5). Each is seeded by a constant, the hue at its brightest.
 const R = [1.35,3,5];
 const hue = (name, ...keys) => new Leo.Color({ name: "Qual " + name, colorKeys: keys, ratios: R, colorSpace: "CAM02p", smooth: true });
-// Each is seeded by a constant in base.tokens.json: the one of its name, or for chartreuse the lime that one aliases,
-// the colour a chart paints that series with, so a ramp and its series colour cannot drift apart.
+// Each is seeded by the constant of its name in base.tokens.json, the colour a chart paints that series with, so a
+// ramp and its series colour cannot drift apart.
 const seed = (name) => JSON.parse(readFileSync(new URL('./base.tokens.json', import.meta.url), 'utf-8')).color.constant[name].$value.hex;
 let steel = hue("Steel", seed('steel'), '#1d1bb1', '#7aaff5');
 let teal = hue("Teal", seed('teal'), '#00b0bd', '#003d4d');
 let grass = hue("Grass", seed('grass'), '#00574d');
-// constant.chartreuse is an alias of the marker's lime. Its second key is a green for the ramp to pass through as it darkens.
-let chartreuse = hue("Chartreuse", seed('lime'), '#609400');
+// constant.chartreuse is Spacefast's brand green. Its second key is Spacefast's text green, for the ramp to pass through
+// as it darkens. The steps Spacefast states for itself take the place of the ones made here: qualitative.json.
+let chartreuse = hue("Chartreuse", seed('chartreuse'), '#007d26');
 let orange = hue("Orange", seed('orange'), '#ff5e00', '#650124');
 let rose = hue("Rose", seed('rose'), '#ec1371', '#750039');
 

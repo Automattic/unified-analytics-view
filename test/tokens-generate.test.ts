@@ -25,11 +25,12 @@ describe('token output', () => {
     // A chart's colours name one step in both themes: the primitives are what differ.
     for (const theme of [light, dark]) {
       for (const n of [1, 5, 10]) expect(theme).toContain(`--ua-color-seq-${n}: var(--ua-color-seq-${n * 100});`);
-      expect(theme).toContain('--ua-color-constant-chartreuse: var(--ua-color-constant-lime);');
+      // The first series' constant is Spacefast's brand green, a value of its own: the marker's lime is another.
+      expect(theme).toContain('--ua-color-constant-chartreuse: #1efe57;'); expect(theme).toContain('--ua-color-constant-lime: #d8f24b;');
       expect(theme).toContain('--ua-color-constant-grass: #45d289;');
     }
-    // Step 100 of the sequential ramp is the end nearest the page: chartreuse in light, indigo in dark.
-    expect(light).toContain('--ua-color-seq-100: #cbed00;'); expect(dark).toContain('--ua-color-seq-100: #3c3764;');
+    // Step 100 of the sequential ramp is the end nearest the page: the brand green in light, indigo in dark.
+    expect(light).toContain('--ua-color-seq-100: #1efe57;'); expect(dark).toContain('--ua-color-seq-100: #3c3764;');
     expect(light).toContain('--ua-color-seq-none: var(--ua-color-neutral-400);');
     expect(dark).toContain('--ua-color-seq-none: var(--ua-color-neutral-500);');
     expect(light).toContain('--ua-spacing-4: var(--ua-space-s);');
@@ -38,15 +39,22 @@ describe('token output', () => {
 
   // The sequential ramp is chosen by hand, so what is held here is its order: a cell is read as more or less by how light it is.
   // A qualitative ramp has the three steps a chart needs and no more, each at its contrast against the theme's page.
-  it('makes qualitative ramps of a tint, a mark and a text step, at 1.35, 3 and 5 to 1', () => {
+  // A step chosen by hand (config/qualitative.json) is the value given, and is held to the same contrast, but for the
+  // one that is under it on purpose: the first series' tint in light is Spacefast's own, its brand green at 40% over
+  // white, at 1.09 to 1. That ramp's fourth step is the readout's, and in dark it is the constant.
+  it('makes qualitative ramps of a tint, a mark and a text step, at 1.35, 3 and 5 to 1, and takes a step chosen by hand as it is given', () => {
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+    const hand = JSON.parse(readFileSync(join(ROOT, 'config/qualitative.json'), 'utf-8')).steps as Record<string, Record<string, Record<string, string>>>;
     for (const [theme, page] of [['light', '#f7f5ef'], ['dark', '#0c0c0c']] as const) {
       const color = JSON.parse(generated(`color.${theme}.tokens.json`)).color;
       for (const hue of ['chartreuse', 'grass', 'teal', 'steel', 'rose', 'orange']) {
-        expect(Object.keys(color['qual-' + hue])).toEqual(['100', '200', '300']);
-        [1.35, 3, 5].forEach((ratio, i) => expect(Math.abs(contrast(rgb(color['qual-' + hue][(i + 1) * 100].$value.hex), rgb(page))), `${theme} ${hue} ${ratio}`).toBeGreaterThan(ratio - 0.15));
+        const chosen = hand[hue]?.[theme] ?? {};
+        expect(Object.keys(color['qual-' + hue])).toEqual([...new Set(['100', '200', '300', ...Object.keys(chosen)])]);
+        for (const [step, hex] of Object.entries(chosen)) expect(color['qual-' + hue][step].$value.hex, `${theme} ${hue} ${step}`).toBe(hex);
+        [1.35, 3, 5].forEach((ratio, i) => { if (`${theme} ${hue} ${ratio}` !== 'light chartreuse 1.35') expect(Math.abs(contrast(rgb(color['qual-' + hue][(i + 1) * 100].$value.hex), rgb(page))), `${theme} ${hue} ${ratio}`).toBeGreaterThan(ratio - 0.15); });
       }
     }
+    expect(hand.chartreuse!.dark!['400']).toBe(JSON.parse(readFileSync(join(ROOT, 'config/base.tokens.json'), 'utf-8')).color.constant.chartreuse.$value.hex);
   });
 
   // A mark is its hue's constant wherever that holds the contrast, and the ramp's step where it does not.
@@ -67,7 +75,7 @@ describe('token output', () => {
     const steps = Array.from({ length: 10 }, (_, i) => seq[(i + 1) * 100].$value.hex as string);
     expect(steps).toEqual(JSON.parse(readFileSync(join(ROOT, 'config/sequential.json'), 'utf-8')).steps);
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
-    expect(steps[0]).toBe('#3c3764'); expect(steps[9]).toBe('#cbed00');
+    expect(steps[0]).toBe('#3c3764'); expect(steps[9]).toBe('#1efe57');
     // Leonardo's contrast is above 1 where the first colour is the lighter of the two.
     steps.slice(1).forEach((step, i) => expect(Math.abs(contrast(rgb(step), rgb(steps[i]!))), step).toBeGreaterThan(1.1));
     steps.slice(1).forEach((step, i) => expect(seq[(i + 2) * 100].$value.components[1], step).toBeGreaterThan(seq[(i + 1) * 100].$value.components[1]));

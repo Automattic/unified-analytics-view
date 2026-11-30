@@ -50,9 +50,6 @@
     "info-soft": {
       "$value": "{color.blue.500}"
     },
-    "live": {
-      "$value": "{color.lime.1000}"
-    },
     "seq-none": {
       "$value": "{color.neutral.500}"
     },

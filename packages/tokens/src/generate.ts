@@ -3,7 +3,8 @@
  *   tokens.css     primitives, the common tier and the charts tier as custom properties, light and dark
  * config/ is the source of truth. Never edit generated/ by hand.
  *
- * Three tiers, as in the storybook repo. Base: Leonardo ramps, Utopia scales and
+ * Three tiers, as in the storybook repo. Base: Leonardo ramps, with the steps chosen
+ * by hand in their place (config/qualitative.json), Utopia scales and
  * config/base.tokens.json. Common: config/common.tokens.json, names that alias
  * base. Component: config/charts.tokens.json, the names <ua-view> reads, as aliases
  * into the other two.
@@ -45,8 +46,17 @@ export async function primitives(root = ROOT): Promise<Record<string, Tree>> {
   }
   if (!s.set || !Object.keys(s.set).length) throw new Error('config/surface.json: "set" is empty. Name at least the page surface, with a "light" and a "dark" value.');
   const seq = JSON.parse(readFileSync(join(root, 'config/sequential.json'), 'utf-8')) as { description: string; steps: string[] };
+  const hand = JSON.parse(readFileSync(join(root, 'config/qualitative.json'), 'utf-8')) as { steps: Record<string, Partial<Record<'light' | 'dark', Record<string, string>>>> };
   for (const theme of ['light', 'dark'] as const) {
     const ramps = leonardo[theme].color as Tree;
+    // A step of a qualitative ramp that is chosen by hand takes the place of the one Leonardo made, and says how far
+    // it is from the page, as Leonardo's does.
+    const page = (ramps.neutral as Record<string, { $value: { hex: string } }>)['200']!.$value.hex;
+    for (const [hue, chosen] of Object.entries(hand.steps)) {
+      const ramp = ramps['qual-' + hue] as Tree | undefined;
+      if (!ramp) throw new Error(`config/qualitative.json: there is no qualitative ramp "${hue}". Name one of ${Object.keys(ramps).filter((name) => name.startsWith('qual-')).map((name) => name.slice(5)).join(', ')}, or add the hue to config/leonardo.colors.js.`);
+      for (const [step, value] of Object.entries(chosen[theme] ?? {})) ramp[step] = { $value: hexToDTCGColor(value), $description: `Chosen by hand. Contrast ratio: ${contrastRatio(value, page).toFixed(2)}` };
+    }
     // Chosen by hand, and given to each theme in its own direction: step 100 is the end nearest the page.
     const steps = theme === 'dark' ? seq.steps : seq.steps.slice().reverse();
     ramps.seq = { $description: seq.description, ...Object.fromEntries(steps.map((hex, i) => [String((i + 1) * 100), { $value: hexToDTCGColor(hex) }])) };

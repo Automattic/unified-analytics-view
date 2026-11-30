@@ -1,12 +1,14 @@
-import type { SceneNode } from '@unified-analytics/core';
+import type { Scene, SceneNode } from '@unified-analytics/core';
 import { attr, keyed, patternOf, svg } from '../dom.ts';
+import { em } from '../layout.ts';
 import { token } from '../tokens.ts';
 
 /* Never colour alone (reference, section 14 and Decided 76): what tells one series from the next beside its paint.
  *
  * A pattern hangs on the paint a node names, so a series wears the same one wherever it is drawn and a spec says
  * nothing of it. The first series is plain. Each one after it has a pattern over its fills and a dash along its lines
- * (PATTERNS).
+ * (PATTERNS), and the legend's swatch wears what its marks do: the pattern, or for a series drawn by lines alone a
+ * short line with the dash.
  *
  * A pattern is gaps in the fill: lines or dots in the colour of what the view is on, over the mark's own paint. So
  * it needs no colour of its own, holds in light and in dark, and a mark keeps its outline, which a mask would cut.
@@ -38,6 +40,12 @@ const flat = (pitch: number): string => `linear-gradient(${GROUND} 0 ${HAIR}, tr
 /** Dots of radius `r` em, one to a tile, set from the middle of the mark, so what its edges cut they cut alike. */
 const dots = (pitch: number, r: number): string => `radial-gradient(circle, ${GROUND} 0 ${r}em, transparent calc(${r}em + 0.5px)) 50% 50% / ${pitch}em ${pitch}em`;
 
+/** The gaps of a dash along a line that is HTML, as a background over its paint: the same lengths as the SVG's. */
+function gaps(dash: number[]): string {
+  let at = 0;
+  return `repeating-linear-gradient(90deg, ${dash.map((d, i) => `${i % 2 ? GROUND : 'transparent'} 0 ${+(at += d).toFixed(4)}em`).join(', ')})`;
+}
+
 /** What each series after the first wears, by its number: `fill` the layers of a background, over a fill, and `dash`
  * the lengths along a line, in em, drawn and not by turns. The second and third are the ones most views have, so they
  * are the furthest apart: lines, then dots. No dash is dots alone: that is the tail of a line whose last bucket is not
@@ -56,9 +64,13 @@ export const FILL = fill();
 /** No pattern, over what a node says of itself: for a rule that draws every series in one paint (SPLIT_PLAIN in legend.ts). */
 export const PATTERN_PLAIN = '--uav-pattern-fill: none !important; --uav-pattern-dash: none !important;';
 
-/* The patterns of a view under `fig`. */
+/** A line in a key, in em of the view's type: long enough to hold the longest dash once and the shortest twice. */
+const LINE_SWATCH = 1.8;
+/* The patterns of a view under `fig`. A key's line is twice a plot's, or its dash would not be read at that length. */
 const under = (fig: string): string => `${Object.entries(PATTERNS).map(([n, p]) =>
-  `${fig} [data-pattern="${n}"] { --uav-pattern-fill: ${p.fill}; --uav-pattern-dash: ${p.dash.map((d) => d + 'em').join(' ')}; }`).join('\n')}`;
+  `${fig} [data-pattern="${n}"] { --uav-pattern-fill: ${p.fill}; --uav-pattern-dash: ${p.dash.map((d) => d + 'em').join(' ')}; --uav-pattern-gaps: ${gaps(p.dash)}; }`).join('\n')}
+${fig} [data-swatch~="line"] { --uav-swatch-i: ${em(LINE_SWATCH)}; --uav-swatch-b: calc(${token('stroke-width-line')} * 2); --uav-swatch-r: 0px; --uav-pattern-fill: var(--uav-pattern-gaps, none); }
+${fig} .uav-legend [data-swatch~="line"]::before { vertical-align: 0.3em; }`;
 
 export const PATTERN_CSS = `
 /* The patterns over the fills an SVG draws (paintHatch): a box over the SVG's own, and in it one for each fill, cut to its shape. */
@@ -69,6 +81,19 @@ ${under('.uav[data-patterns]')}
 @media (forced-colors: active), (prefers-contrast: more) {
 ${under('.uav')}
 }`;
+
+/** How a scene draws each paint, for its key to wear the same: `fill` where a mark fills with it, and `line` where it is
+ * the stroke of a path and nothing fills with it. A paint that only dots have, or a tint, is neither: they wear no
+ * pattern, and a key that wore one would promise what its marks do not show. */
+export function wears(scene: Scene): Map<string, 'fill' | 'line'> {
+  const by = new Map<string, 'fill' | 'line'>();
+  for (const n of scene.nodes) {
+    if (n.layer !== 'data' || n.part === 'legend' || n.tone === 'soft') continue;
+    if (n.kind === 'path' && !n.fill) { if (!by.has(n.paint)) by.set(n.paint, 'line'); }
+    else if (n.kind === 'path' || n.kind === 'rect' || n.kind === 'arc') by.set(n.paint, 'fill');
+  }
+  return by;
+}
 
 let ids = 0;
 /** The clip of one pattern, made once: a clip path in the box's own terms, a box of one by one, holding a copy of the shape. */

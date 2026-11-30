@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { SPLIT_PLAIN } from '../packages/dom/src/chrome/legend.ts';
-import { FILL, PATTERNS, PATTERN_CSS } from '../packages/dom/src/chrome/pattern.ts';
+import { FILL, PATTERNS, PATTERN_CSS, wears } from '../packages/dom/src/chrome/pattern.ts';
 import { patternOf } from '../packages/dom/src/dom.ts';
 import { LAYOUTS } from '../packages/dom/src/layouts/index.ts';
 import { BASE_CSS } from '../packages/dom/src/view.ts';
+import { moreSamples, samples } from '@unified-analytics/fixtures';
+import { ofUnbounded } from './helpers.ts';
 
 // Never colour alone (reference, section 14 and Decided 76): what <ua-view> has for it where it is strings and plain
 // functions. That a pattern is drawn, and reads in a grey copy, is looked at on the bench's capture (patterns=on).
+
+const scene = (name: string) => ofUnbounded({ ...samples, ...moreSamples }[name]!.spec).scene;
 
 describe('a pattern beside a series\' colour', () => {
   it('hangs on the paint a node names: every series after the first, and no tint', () => {
@@ -33,7 +37,7 @@ describe('a pattern beside a series\' colour', () => {
       expect(unasked).toContain(`.uav [data-pattern="${n}"] { --uav-pattern-fill: ${PATTERNS[n]!.fill};`);
     }
     // Nothing outside the two sets a pattern, so a view that is neither is as it was.
-    expect(BASE_CSS.match(/--uav-pattern-fill: (?!none)/g)!.length).toBe(2 * Object.keys(PATTERNS).length);
+    expect(BASE_CSS.match(/--uav-pattern-fill: (?!none)/g)!.length).toBe(2 * (Object.keys(PATTERNS).length + 1));
   });
   it('is what a fill and a line of the element\'s own layouts are drawn with', () => {
     const css = (layout: string) => LAYOUTS[layout]!.css;
@@ -44,5 +48,14 @@ describe('a pattern beside a series\' colour', () => {
   });
   it('goes with the colour where a rule draws every series in one paint', () => {
     expect(SPLIT_PLAIN['[data-legend]:not([data-tone])']).toContain('--uav-pattern-fill: none !important; --uav-pattern-dash: none !important;');
+  });
+  it('is in the key as it is in the marks: a fill\'s pattern, a line\'s dash, and none where the marks are dots', () => {
+    expect([...wears(scene('stacked'))]).toEqual([['series.1', 'fill'], ['series.2', 'fill'], ['series.3', 'fill']]);
+    expect([...wears(scene('series'))]).toEqual([['series.1', 'line'], ['series.2', 'line'], ['series.3', 'line']]);
+    // Bars and a line over them: each series' key is its own mark's.
+    expect([...wears(scene('dual'))]).toEqual([['series.1', 'fill'], ['series.2', 'line']]);
+    // A line with a tint under it is a line: the tint marks nothing.
+    expect(wears(scene('trend')).get('series.1')).toBe('line');
+    expect(wears(scene('parliament')).size).toBe(0);
   });
 });

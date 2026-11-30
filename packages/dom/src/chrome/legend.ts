@@ -1,7 +1,7 @@
 import { lineOf } from '../layout.ts';
 import { TINT, type Scene, type TextNode } from '@unified-analytics/core';
-import { attr, ensure, keyed, nodePaint, pageWay, paintVar, prop, text } from '../dom.ts';
-import { PATTERN_PLAIN } from './pattern.ts';
+import { attr, ensure, keyed, nodePaint, pageWay, paintVar, patternOf, prop, text } from '../dom.ts';
+import { PATTERN_PLAIN, wears } from './pattern.ts';
 import { SWATCH, swatch as asSwatch } from './swatch.ts';
 
 /* The legend: what each colour is. One component, in the two forms a scene asks for, told apart by its nodes.
@@ -53,10 +53,14 @@ export function paintLegend(body: HTMLElement, scene: Scene): void {
   const nodes = scene.nodes.filter((n) => n.part === 'legend'), names = nodes.length > 0 && !nodes.some((n) => n.kind === 'text' && n.font === 'value');
   attr(legend, 'data-names', names ? '' : null);
   // An entry's swatch and its name share what follows the colon in their keys: a series' value, or a metric's name.
-  const id = (key: string) => key.slice(key.indexOf(':') + 1), swatch = new Map(nodes.filter((n) => n.kind === 'rect').map((n) => [id(n.key), n.paint]));
+  const worn = wears(scene), id = (key: string) => key.slice(key.indexOf(':') + 1), swatch = new Map(nodes.filter((n) => n.kind === 'rect').map((n) => [id(n.key), n.paint]));
   keyed(legend, names ? nodes.filter((n) => n.kind === 'text') : nodes, (n) => (n.kind === 'text' ? 'span' : 'i'), (el, n) => {
-    if (n.kind !== 'text') { asSwatch(el, 'legend'); return; }
-    asSwatch(el, names ? 'legend' : null, true); text(el, n); prop(el, '--uav-swatch', names ? paintVar(swatch.get(id(n.key)) ?? n.paint) : null);
+    // A swatch wears what its series' marks do (chrome/pattern.ts): their pattern where they fill, and none where they
+    // are dots, which have none. One a name holds is a line where the series is drawn by lines alone, and has their dash.
+    const paint = n.kind === 'text' ? swatch.get(id(n.key)) ?? n.paint : n.paint, as = worn.get(paint);
+    if (n.kind !== 'text') { asSwatch(el, 'legend'); attr(el, 'data-pattern', as === 'fill' ? patternOf(n) : null); return; }
+    asSwatch(el, names ? (as === 'line' ? 'legend line' : 'legend') : null, true); text(el, n); prop(el, '--uav-swatch', names ? paintVar(paint) : null);
+    if (names) attr(el, 'data-pattern', as ? patternOf({ paint }) : null);
   });
   keyed(top, scene.nodes.filter((n): n is TextNode => n.part === 'legend-top' && n.kind === 'text'), () => 'span', text);
 }

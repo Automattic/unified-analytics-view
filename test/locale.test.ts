@@ -115,6 +115,7 @@ describe('the words a view says of its own are one table', () => {
     expect(errOf(() => formats('de', { nodata: 'x' } as never))).toMatch(/^The words have "nodata", which is not something a view says\. It says: up, down, .* Correct the name, or remove it\.$/);
     expect(errOf(() => formats('de', { noData: 3 } as never))).toMatch(/^The words give "noData" as 3\. Give a template, as English has it \("No data"\), or one for each plural form of a count, with "other" among them\.$/);
     expect(errOf(() => formats('de', { lastDays: { one: 'x' } } as never))).toMatch(/^The words give "lastDays"/);
+    expect(errOf(() => formats('de', { lastDays: { One: 'x', other: 'y' } } as never))).toBe('The words give "lastDays" a form for "One", which is no plural category. A form is one of zero, one, two, few, many, other: correct the name, or remove it.');
     expect(errOf(() => resolve(trend, runQuery(trend.query), catalog, { ...CONTAINER_RULES, words: [] as never }))).toMatch(/^The words are \[\], and they are a table/);
   });
   it('every entry is one that something says', () => {

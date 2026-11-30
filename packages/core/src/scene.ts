@@ -668,9 +668,9 @@ export function sizeKey(metric: MetricDef, top: number, F: Formats = formats()):
 export function columnsOf(catalog: Catalog, layers: Layer[]): Layer[] {
   return layers.filter((l) => l.mark === 'text' && typeof (l.encode && l.encode.text) === 'string' && (l.encode!.text as string) in catalog.metrics);
 }
-/** What heads a column. */
-export function columnLabel(catalog: Catalog, l: Layer): string {
-  return l.series === 'delta' ? 'Change' : catalog.metrics[l.encode!.text as string]!.label;
+/** What heads a column: a metric's label, or the view's word for a row's change. */
+export function columnLabel(catalog: Catalog, l: Layer, F: Formats = formats()): string {
+  return l.series === 'delta' ? F.say('change') : catalog.metrics[l.encode!.text as string]!.label;
 }
 // What a text layer says in one row.
 function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string; paint: string } {
@@ -823,7 +823,7 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   // Where the columns are headed, so is what the rows are: the dimension's name over the labels, from the start.
   if (cols.length > 1) nodes.push({ key: 'column:' + dim, part: 'columns', kind: 'text', text: catalog.dimensions[dim]!.label, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' });
   if (cols.length > 1) cols.forEach((l) => {
-    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l) });
+    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l) });
   });
   // A mark with a field on color is painted by it, row by row: rows that share a value share a series colour, in the
   // order the values first come. The row's own dimension there is a colour for each row.

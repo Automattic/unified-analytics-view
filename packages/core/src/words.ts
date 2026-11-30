@@ -41,6 +41,8 @@ export const WORDS = {
   // The readout, the table and the notes.
   soFar: 'so far', notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',
   previous: 'previous period', theMost: 'the most {said}', counted: '{count} {dimension:plural}', by: '{a} by {b}', loading: 'Loading', total: 'Total',
+  // A column of a row's change, over its values; and a treemap's table, a parent's row over its children's.
+  change: 'Change', all: 'All',
 } satisfies Record<string, Word>;
 
 /** The table's entries by name. */
@@ -51,6 +53,8 @@ export const plural = (label: string) => label.replace(/([^aeiou])y$/, '$1ie') +
 /** A label for `n` of a thing, in English: itself for one, its plural for any other number. */
 export const many = (n: number, label: string) => (n === 1 ? label : plural(label));
 
+/** The plural categories a form of a count is named by (Intl.PluralRules). */
+const CATEGORIES: string[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
 /** A container's words, checked: each is one a view says, and a template or a form for each count. */
 export function checkWords(words: unknown): asserts words is Partial<Words> {
   if (!words || typeof words !== 'object' || Array.isArray(words)) throw new Error('The words are ' + JSON.stringify(words) + ', and they are a table: an object from an entry\'s name to its template, such as { "noData": "Keine Daten" }. Leave "words" out for English.');
@@ -58,5 +62,8 @@ export function checkWords(words: unknown): asserts words is Partial<Words> {
     if (!Object.hasOwn(WORDS, k)) throw new Error('The words have "' + k + '", which is not something a view says. It says: ' + Object.keys(WORDS).join(', ') + '. Correct the name, or remove it.');
     const forms = typeof w === 'string' ? [w] : w && typeof w === 'object' && typeof (w as { other?: unknown }).other === 'string' ? Object.values(w) : null;
     if (!forms || forms.some((f) => typeof f !== 'string')) throw new Error('The words give "' + k + '" as ' + JSON.stringify(w) + '. Give a template, as English has it (' + JSON.stringify(WORDS[k as keyof Words]) + '), or one for each plural form of a count, with "other" among them.');
+    // A form under a name that is no plural category would never be said, and the count it was for would take `other`.
+    const odd = typeof w === 'object' ? Object.keys(w).find((c) => !CATEGORIES.includes(c)) : undefined;
+    if (odd) throw new Error('The words give "' + k + '" a form for "' + odd + '", which is no plural category. A form is one of ' + CATEGORIES.join(', ') + ': correct the name, or remove it.');
   }
 }

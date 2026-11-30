@@ -169,7 +169,7 @@ export const partitionPainter: LayoutPainter = {
     const body = table.createTBody();
     if (b == null) for (const r of result.rows) row(body, [say(a!, r)], r);
     else for (const top of result.totalsBy?.[a!] ?? []) {
-      row(body, [say(a!, top), 'All'], top);
+      row(body, [say(a!, top), F.say('all')], top);
       for (const r of result.rows) if (r[a!] === top[a!]) row(body, [say(a!, r), say(b, r)], r);
     }
     row(table.createTFoot(), [F.say('total'), ...by.slice(1).map(() => '')], result.totals);

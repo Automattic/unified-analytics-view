@@ -737,6 +737,7 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 - **Isolation.** A view must not inherit or leak styles on a page it does not own: it is a custom element with shadow DOM.
 - **Direction.** A plot's frame runs left to right whichever way the page reads, and a circle runs clockwise. What mirrors with the page is the legend, the keys, the number's block, the prose, a band and a list of rows.
 - **A custom mark's painter** joins through `registerPainter`.
+- **A surface with no CSS** has core's `place(node, box)` for where a node is in px, `pathD` with `pathBox(box)` for a path and `arcD` with a radius for an arc, and `fitTo` for which parts show at its room (Decided 81). No painter uses them yet.
 
 **Proposed, and not built:** a renderer chosen by how many marks there are (HTML and SVG up to a few thousand, canvas beyond), and a dot-grid painter that redraws the same scene on a fixed grid of cells, with series told apart by dither pattern. Either is a painter over the same scene, and never a chart type.
 
@@ -945,6 +946,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
+81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20. (November 30)
 
 ### Open
 
@@ -967,7 +969,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 17. Settled: Decided 71.
 18. Settled: Decided 41 and 42.
 19. What the fit rules do not say (section 10.2). Recommendation: write each as a rule where its need can be stated, starting with the number's forms and whole rows, and leave label collision to the surface (Open 5). Answered November 30, and not built yet: the recommendation stands, and the number's forms and whole rows are written as rules first.
-20. A placer for surfaces with no CSS. Recommendation: one generic function that maps a ratio and its part's box to pixels and knows no layout, written when a pixel painter is wanted. Answered November 30, and not built yet: the function is written now, before a painter wants it.
+20. Settled: Decided 81.
 21. Settled: Decided 44.
 22. Settled: Decided 70.
 23. Settled: Decided 75.

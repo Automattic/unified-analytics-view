@@ -77,8 +77,9 @@ function check(records: Record[]): Finding[] {
  * the capture kept of the scene, so the checker has no reading of its own. A view a rule would hand to another preset
  * is that preset's to answer for, and the plan here is not its plan, so those frames are passed over. */
 function rules(r: Record, say: (r: Record, check: string, part: string, detail: string) => void): void {
-  const plan = r.plan!, { parts, width, height } = r.measure;
-  const room = { view: { inline: width, block: r.height === 'natural' ? null : height }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box) };
+  const plan = r.plan!, { parts, width, height, em } = r.measure;
+  // A need is in em, so the rules are read at the frame's own type size, as its stylesheet read them. A capture that kept none is read at the default.
+  const room = { view: { inline: width, block: r.height === 'natural' ? null : height }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box), ...(em && { em }) };
   // A layout with no rules here is a custom mark's, which fits itself in its own package.
   if (!FIT_RULES.some((f) => f.layout === plan.layout)) return;
   // An older capture kept less of the scene: every part is taken to have something in it, and a track beside its label goes unsaid.

@@ -19,7 +19,7 @@ export const CHROME_CSS = LABEL_CSS + SWATCH_CSS + AXES_CSS + LEGEND_CSS + RAMP_
 export { paintAxes, thinAxis } from './axes.ts';
 export { ANCHOR, LABEL, cut, type Anchor } from './label.ts';
 export { paintLegend } from './legend.ts';
-export { FILL } from './pattern.ts';
+export { FILL, paintHatch } from './pattern.ts';
 export { RAMP_STRIP, paintRamp } from './ramp.ts';
 export { SPLIT_PLAIN } from './legend.ts';
 export { SIZE_MOST, paintSize } from './size.ts';

@@ -1,3 +1,5 @@
+import type { SceneNode } from '@unified-analytics/core';
+import { attr, keyed, patternOf, svg } from '../dom.ts';
 import { token } from '../tokens.ts';
 
 /* Never colour alone (reference, section 14 and Decided 76): what tells one series from the next beside its paint.
@@ -17,6 +19,8 @@ import { token } from '../tokens.ts';
  * A mark takes it by how it is drawn:
  *   a fill that is HTML       FILL in place of its background: a bar, a segment of a band, a Sankey's node, a swatch
  *   a line                    `stroke-dasharray: var(--uav-pattern-dash, none)`
+ *   a fill that an SVG draws  paintHatch(): an SVG's pattern would be stretched with its box, so the pattern is HTML
+ *                             laid over the shape and cut to it, and is the one every other fill has
  * A dot is too small to hold one, and a tint marks nothing, so neither has any. A treemap's box says its name on
  * itself, which a pattern would lie under, so it takes none (packages/partition).
  * A pitch is in em, as every size is, and a line of a pattern is a rule's width. */
@@ -57,7 +61,40 @@ const under = (fig: string): string => `${Object.entries(PATTERNS).map(([n, p]) 
   `${fig} [data-pattern="${n}"] { --uav-pattern-fill: ${p.fill}; --uav-pattern-dash: ${p.dash.map((d) => d + 'em').join(' ')}; }`).join('\n')}`;
 
 export const PATTERN_CSS = `
+/* The patterns over the fills an SVG draws (paintHatch): a box over the SVG's own, and in it one for each fill, cut to its shape. */
+.uav-hatch { position: absolute; inset: 0; pointer-events: none; }
+.uav-hatch > i { position: absolute; inset: 0; background: var(--uav-pattern-fill, none); }
+.uav .uav-hatch > i > svg { position: absolute; inset: auto; inline-size: 0; block-size: 0; }
 ${under('.uav[data-patterns]')}
 @media (forced-colors: active), (prefers-contrast: more) {
 ${under('.uav')}
 }`;
+
+let ids = 0;
+/** The clip of one pattern, made once: a clip path in the box's own terms, a box of one by one, holding a copy of the shape. */
+function clipOf(el: HTMLElement): SVGPathElement {
+  const clip = el.appendChild(svg('svg')).appendChild(svg('clipPath'));
+  clip.id = 'uav-clip-' + ++ids; clip.setAttribute('clipPathUnits', 'objectBoundingBox');
+  el.style.setProperty('clip-path', 'url(#' + clip.id + ')');
+  return clip.appendChild(svg('path'));
+}
+/* A shape moves when its data changes, a frame at a time (motion.ts, radial.ts), and its copy goes with it. The copy is
+ * written here and not drawn by reference: a reference is by id, and a shape's id is the keyboard's (keys.ts). */
+const copies = new WeakMap<Node, Element>();
+const moved = typeof MutationObserver === 'function' ? new MutationObserver((changes) => {
+  for (const c of changes) copies.get(c.target)?.setAttribute('d', (c.target as Element).getAttribute('d') ?? '');
+}) : null;
+/** A pattern over each fill that an SVG draws, in `holder`, which lies over the SVG's box: for the nodes that have
+ * one, an element cut to the shape `shapes` drew for the node, by key. `unit` is the transform from the SVG's view box
+ * to a box of one by one. Each carries what its node does, so a rule that hides or plains the fill does the same to it.
+ * ponytail: a line drawn in the same SVG over a patterned fill is under the pattern. An SVG of its own for what lies over, if a view draws one. */
+export function paintHatch(holder: HTMLElement, shapes: Element[], nodes: SceneNode[], unit: string): void {
+  const drawn = new Map(shapes.flatMap((s) => Array.from(s.children, (c) => [c.getAttribute('data-key'), c] as const)));
+  holder.setAttribute('aria-hidden', 'true');
+  for (const s of shapes) moved?.observe(s, { attributes: true, attributeFilter: ['d'], subtree: true });
+  keyed(holder, nodes.filter((n) => patternOf(n) != null && drawn.has(n.key)), () => 'i', (el, n) => {
+    const shape = drawn.get(n.key)!, copy = el.querySelector('path') ?? clipOf(el as HTMLElement);
+    copies.set(shape, copy);
+    attr(copy, 'd', shape.getAttribute('d')); attr(copy, 'transform', unit);
+  });
+}

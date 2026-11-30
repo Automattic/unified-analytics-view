@@ -6,7 +6,7 @@ export { langOf, spoken, SURFACE_CSS, UaView, check, defineUaView, surfaceSheet,
 export { attr, ensure, ensureSvg, hits, keyed, prop, svg, text } from './dom.ts';
 export { registerPainter } from './layouts/index.ts';
 export { measurePoints, paintLabels } from './layouts/points.ts';
-export { ANCHOR, FILL, LABEL, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, paintAxes, paintLegend, paintRamp, paintSize, paintUnitKey, say, thinAxis, type Anchor } from './chrome/index.ts';
+export { ANCHOR, FILL, LABEL, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, paintHatch, paintAxes, paintLegend, paintRamp, paintSize, paintUnitKey, say, thinAxis, type Anchor } from './chrome/index.ts';
 export { chooseItem, hideReadout, placeReadout, readout, readoutOf, roveItems } from './keys.ts';
 export { ARROWS, IS, STATE, emphasise, heldBy, hold, hovers, pressed, rove, type Emphasis, type How, type Roving } from './rove.ts';
 export { thinLabels } from './measure.ts';

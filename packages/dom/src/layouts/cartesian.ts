@@ -4,7 +4,7 @@ import { paintAxes, thinAxis } from '../chrome/axes.ts';
 import { SPLIT_PLAIN, paintLegend } from '../chrome/legend.ts';
 import { paintRamp } from '../chrome/ramp.ts';
 import { SIZE_MOST, paintSize } from '../chrome/size.ts';
-import { FILL } from '../chrome/pattern.ts';
+import { FILL, paintHatch } from '../chrome/pattern.ts';
 import { RULE } from '../chrome/rule.ts';
 import { token } from '../tokens.ts';
 import { LABEL, cut } from '../chrome/label.ts';
@@ -71,6 +71,8 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
 /* A point scale puts its first and last marks 2 px inside the plot. */
 .uav-body[data-scale="point"] svg { inset-inline-start: ${POINT_INSET}em; inline-size: calc(100% - ${2 * POINT_INSET}em); }
 .uav-body[data-scale="point"] .uav-x-axis { margin-inline: ${POINT_INSET}em; }
+/* The patterns over the SVG's fills lie over its box (chrome/pattern.ts). */
+.uav-body[data-scale="point"] .uav-hatch { inset-inline: ${POINT_INSET}em; }
 /* A path is drawn so wherever the plot's painter draws one: in a plot, and down the rows of a list (rows.ts). A line
  * has its series' dash where patterns show (chrome/pattern.ts), under the one a scene gives it: a tail not yet whole. */
 :is(.uav-plot, .uav-track) path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-dasharray: var(--uav-pattern-dash, none); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
@@ -78,7 +80,7 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
 /* When a plot first shows, its lines and the fills under them draw in from the start of x to its end, as the readout
  * sketch's curve does. Only then: paint() marks the SVG it has just made, and the mark comes off when the drawing is
  * done (motion.ts). A change of data moves the line that is there, and does not draw it again. */
-@media (prefers-reduced-motion: no-preference) { .uav-plot svg[data-draw] { animation: uav-draw ${token('motion-duration-draw')} linear both; } }
+@media (prefers-reduced-motion: no-preference) { .uav-plot > :is(svg, .uav-hatch)[data-draw] { animation: uav-draw ${token('motion-duration-draw')} linear both; } }
 @keyframes uav-draw { from { clip-path: inset(-0.6em 100% -0.6em -0.6em); } to { clip-path: inset(-0.6em); } }
 /* ponytail: a label in the plot is set above its line at the inline end, the one anchor a scene asks for today. */
 .uav-refs span { position: absolute; inset-inline-end: 0; inset-block-start: ${FROM_TOP}; translate: 0 -100%; padding-block-end: 0.25em; ${LABEL} }`;
@@ -138,8 +140,8 @@ export const cartesian: LayoutPainter = {
     // ponytail: paint order is fixed at grid, bars, paths, then rules and labels, whatever the layer order.
     // One SVG per run of paths if a spec ever draws an area over bars.
     const loads = !plot.querySelector(':scope > svg');
-    const grid = ensure(plot, 'div', 'uav-grid'), bars = ensure(plot, 'div', 'uav-bars'), svg = ensureSvg(plot), refs = ensure(plot, 'div', 'uav-refs');
-    if (loads) { svg.setAttribute('data-draw', ''); once(svg, ['data-draw']); }
+    const grid = ensure(plot, 'div', 'uav-grid'), bars = ensure(plot, 'div', 'uav-bars'), svg = ensureSvg(plot), hatch = ensure(plot, 'div', 'uav-hatch'), refs = ensure(plot, 'div', 'uav-refs');
+    if (loads) for (const el of [svg, hatch]) { el.setAttribute('data-draw', ''); once(el, ['data-draw']); }
     labels.setAttribute('aria-hidden', 'true');
     const nodes = scene.nodes, texts = (part: string) => nodes.filter((n): n is TextNode => n.part === part && n.kind === 'text');
     const line = (el: HTMLElement | SVGElement, n: LineNode) => {
@@ -160,7 +162,9 @@ export const cartesian: LayoutPainter = {
       el.toggleAttribute('data-beside', here > 1 || (scene.scale === 'linear' && n.series != null)); el.toggleAttribute('data-stacked', all > here);
     });
     // A path that joins the points of two metrics is in their part, `points`, and is drawn in the same SVG, under the dots.
-    paintPaths(svg, nodes.filter((n): n is PathNode => (inPlot(n) || n.part === 'points') && n.kind === 'path'));
+    const paths = nodes.filter((n): n is PathNode => (inPlot(n) || n.part === 'points') && n.kind === 'path');
+    paintPaths(svg, paths);
+    paintHatch(hatch, [svg], paths.filter((n) => n.fill), 'scale(.01)');
     keyed(refs, nodes.filter((n): n is LineNode | TextNode => inPlot(n) && ((n.kind === 'line' && n.layer === 'data' && n.row == null) || n.kind === 'text')), (n) => (n.kind === 'line' ? 'i' : 'span'), (el, n) => {
       if (n.kind === 'line') return line(el, n);
       text(el, n); prop(el, '--uav-t', n.y); el.toggleAttribute('data-halo', !!n.halo);

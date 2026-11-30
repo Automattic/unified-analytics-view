@@ -1,6 +1,6 @@
 # View grammar: the reference
 
-For the author of a view, a person or an agent: what a spec may say, what becomes of it, and why. As of November 24, 2026.
+For the author of a view, a person or an agent: what a spec may say, what becomes of it, and why. As of November 30, 2026.
 
 `docs/vision.md` says what the project is for, and every Decided and Open item here is weighed against it. The same contract is data: the schemas in `packages/core/schema/`, and `describe()` in `packages/agent`. How each part came to be built is in `docs/archive/` and in git.
 
@@ -59,7 +59,7 @@ Everything up to and including the fit is pure and has no DOM. d3 is used for sc
 | Term | Meaning here |
 |---|---|
 | **Mark** | The shape drawn for each row: `line`, `area`, `bar`, `rule`, `text`, `dot`, `tick`, `cell`, `arc`, `unit`. A mark is a shape and the constraints that shape implies |
-| **Channel** | A visual property of a mark that carries data: `x`, `y`, `color`, `size`, `text`, `angle`, `radius` |
+| **Channel** | A visual property of a mark that carries data: `x`, `y`, `color`, `detail`, `text`, `angle`, `radius`, `size`, `x2`, `y2` |
 | **Encoding** | A field on a channel |
 | **Scale** | The function from data values to visual values |
 | **Layer** | One mark with its encodings. A view is layers over shared scales |
@@ -79,7 +79,7 @@ Everything up to and including the fit is pure and has no DOM. d3 is used for sc
 
 ## 4. The catalog contract
 
-**Status: Proven against a stub. What the real API sends is Open (Open 11 and 23, and `docs/api-proposal.md`).**
+**Status: Proven against a stub. What the real API sends is Open (Open 11, and what Decided 75 asks of its owners in `docs/api-proposal.md`).**
 
 The catalog is the slice of the semantic model a view needs: names, and the properties that drive presentation. It is an input. Core knows no metric's name.
 
@@ -121,7 +121,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **Totals come from the engine.** A view never sums the rows it receives, since many metrics do not add up.
 - **Unknown is null, not zero.** A null is written as a dash, compared with nothing, and nothing is a share of it.
 - **A companion is in its metric's unit,** unless the catalog has an entry under the companion's whole name: `"pageviews@rank": { "label": "Rank", "unit": "rank", "polarity": "down" }`. Core reads no suffix to know a unit.
-- **A time is said as the engine wrote it.** Its date and time of day are read from the string and no offset is applied, so `2026-09-08T00:00:00+02:00` is "Sep 8" on every machine and the viewer's zone is never asked. The forms are a day (`2026-09-08`), a day and time, a month (`2026-09`) and an ISO week (`2026-W36`). Any other value of a time dimension is an error that names these. The grain is read from the value (Open 17).
+- **A time is said as the engine wrote it.** Its date and time of day are read from the string and no offset is applied, so `2026-09-08T00:00:00+02:00` is "Sep 8" on every machine and the viewer's zone is never asked. The forms are a day (`2026-09-08`), a day and time, a month (`2026-09`) and an ISO week (`2026-W36`). Any other value of a time dimension is an error that names these. The grain is read from the value, and no zone is handed to a view (Decided 71).
 
 ---
 
@@ -266,7 +266,7 @@ A value is matched as the engine writes it. One the axis does not have is not dr
 
 - **Scales are shared.** Every scale takes the widest domain any view would take alone, so a small value is drawn small. A whole is its own: the shares of a pie are of their own view.
 - **Totals are the engine's:** a view's are its value's row of `totalsBy`.
-- **A spec says no columns.** The element holds the views in a grid that wraps where one would have under 200 px. `facetColumns` is the same sum for a surface with no CSS.
+- **A spec says no columns.** The element holds the views in a grid that wraps where one would have under 15 em, which is 200 px at the default type. `facetColumns` is the same sum for a surface with no CSS.
 - `resolve` refuses a spec with a `facet`, which has no one plan. `facets(spec, result, catalog)` gives each view's `key`, `label`, `spec` and `result`.
 
 Not built: a y axis on the first view of a row only, and a facet down the rows.
@@ -753,9 +753,9 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 | Loading | A placeholder, which fades in after 150 ms so that a view that paints at once never shows it. A view already drawn stays drawn while new inputs are awaited | Proven |
 | Error | The last valid view stays drawn, with the message under it | Proven |
 | An answer of another query | Refused: a row or the totals lack a field the query names | Proven |
-| Stale or late data | | Open 23 |
-| Filtered (bots, consent) | | Open 23 |
-| Metric unavailable here | | Open 23 |
+| Stale or late data | | Asked of the API (Decided 75) |
+| Filtered (bots, consent) | | Asked of the API (Decided 75) |
+| Metric unavailable here | | Asked of the API (Decided 75) |
 
 **Inputs.** `<ua-view>` takes `spec`, `result`, `catalog` and `rules` as properties or as JSON in child scripts. A spec and its result belong together, and a host that changes both sets them in one step, or the new spec meets the old result and is refused:
 
@@ -835,7 +835,7 @@ Three answers have a sentence of their own:
 
 It is derived because a view's data is live and an authored sentence is not: "up 12%" is false tomorrow. It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
 
-Every word is the catalog's or the query's. The words that are not, such as "right now" and "no figure", are set in `packages/core/src/prose.ts` and nowhere else.
+Every word is the catalog's or the query's. The words that are not, such as "right now" and "no figure", are entries of the view's own table (`WORDS`, section 10), which a container may replace.
 
 The tldr prose is the last rung of every view, its accessible description, and what an agent gets where it can render nothing.
 
@@ -934,7 +934,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 62. A spec may say what its view is for: `description`, the one authored sentence it has. (November 24)
 63. `keep` is gone. A spec has no lever over what a container gives up: where a default is wrong for a view, the answer is a better rule, or a rule set a context hands its containers. (November 24)
 64. A need follows the type: a need of the view grows and shrinks with the view's label face. The element asks it in `em`, and a surface with no browser says the size with the room. It is narrower than proposed, the face each part is set in: a container query has one em. Its first form, px at a default type with the plot's needs left in px, was replaced the same day by 65. (November 24)
-65. Sizes are relative. A need is written in em, and so is every size in the element: a row, a gutter, a gap, a swatch, a dot, in em of the view's type or of the face it stands by. The view is set in its label face and everything in it inherits that, so one em is the unit of a need, on the view and on its plot, and of what the need is a sum of. px is for a stroke, a hairline, a radius, what is measured, and a grid of pixels: the cell of a number set in dots is the one size left in it. A room is still given in px, with the size of an em. On the bench nothing moved by more than 0.6 px, but for a legend that wraps, which fits one more name on a line where the theme sets its label smaller. (November 24)
+65. Sizes are relative. A need is written in em, and so is every size in the element: a row, a gutter, a gap, a swatch, a dot, in em of the view's type or of the face it stands by. The view is set in its label face and everything in it inherits that, so one em is the unit of a need, on the view and on its plot, and of what the need is a sum of. px is for a stroke, a hairline, a radius, what is measured, and a grid of pixels: the cell of a number set in dots was the one size left in it, and has been 0.3 of the view's em, set on a whole px, since November 30 (section 10.2). A room is still given in px, with the size of an em. On the bench nothing moved by more than 0.6 px, but for a legend that wraps, which fits one more name on a line where the theme sets its label smaller. (November 24)
 66. A legend has one ladder, in a divided list, a band and a circle, written once (`legend` in `fit.ts`): whole, then its one line, then neither, with its marks in one paint. The least of a layout's marks is what differs between the three. The one line is a part a rule shows in the whole legend's place, `legend-top`, so `fitTo` names what shows, and the switch `legend: top` is gone. A band's bar still goes at the height its line would, so a band is not drawn in one paint, and that is how it stays (November 30): a band in one paint is a filled bar, and says nothing. A list's whole legend has a height a rule says, since it wraps; a band's and a circle's is a line for each entry, which the stylesheet reads. (November 25)
 67. A view speaks the language of where it lands. Its container says which, as `rules.locale`, and every number, date and country's name the view says is then in it. The formatters are a set made for a locale (`formats`), which the plan names and everything that builds a view's text is handed: nothing asks the machine its own language, and a tag the machine has no data for is refused, so a scene is the same on every machine. English where none is said. (November 25)
 68. The words a view says of its own are one table, `WORDS`: templates with named places, and a form for each plural category where one depends on a count. A container hands its own with its rules (`rules.words`), any of them, and English is said for the rest. The table is data, so a host's translation is JSON, and a word a view does not say is refused. The sentence is made of the table's clauses in English's order, and a unit's letters are not in it. (November 25)
@@ -964,13 +964,13 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 14. Settled: Decided 73.
 15. Whether the prose rung can be anything but measured. Its threshold is the width of the number itself, which is the one place the fit is not intrinsic.
 16. What building the chart coverage left to decide: `docs/archive/chart-coverage-plan.md`, section 9.
-17. Time zone and grain. The locale is settled, in three parts (Decided 67 to 69). What is open is the time zone, which was asked for with it. A time is said as its string writes it, which needs no zone while an engine names a bucket by the clock where it cut it, and `docs/api-proposal.md` asks the API's owners for exactly that. A zone handed to the view would move an instant to another clock, which is right for an hour and wrong for a day: a day cut in UTC is not a day anywhere else, and a view cannot tell the two apart until an answer says its grain (Open 23). Recommendation: no time zone input. The zone stays the engine's, and what is asked of the API is that a bucket is written as its own clock reads.
+17. Settled: Decided 71.
 18. Settled: Decided 41 and 42.
-19. What the fit rules do not say (section 10.2). Recommendation: write each as a rule where its need can be stated, starting with the number's forms and whole rows, and leave label collision to the surface (Open 5).
-20. A placer for surfaces with no CSS. Recommendation: one generic function that maps a ratio and its part's box to pixels and knows no layout, written when a pixel painter is wanted.
+19. What the fit rules do not say (section 10.2). Recommendation: write each as a rule where its need can be stated, starting with the number's forms and whole rows, and leave label collision to the surface (Open 5). Answered November 30, and not built yet: the recommendation stands, and the number's forms and whole rows are written as rules first.
+20. A placer for surfaces with no CSS. Recommendation: one generic function that maps a ratio and its part's box to pixels and knows no layout, written when a pixel painter is wanted. Answered November 30, and not built yet: the function is written now, before a painter wants it.
 21. Settled: Decided 44.
 22. Settled: Decided 70.
-23. What a catalog and an answer should say that they do not. Of the catalog: the grains a time dimension may be asked at, and whether a metric adds up over a dimension. Of the answer: how fresh it is, what was left out of it, and that a metric is not available here. Recommendation: propose all five to the API's owners, which `docs/api-proposal.md` does, and build none here before they are accepted.
+23. Settled: Decided 75.
 
 ---
 

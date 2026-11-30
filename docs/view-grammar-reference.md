@@ -610,6 +610,8 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 { "locale": "de", "words": { "noData": "Keine Daten", "lastDays": { "one": "letzten Tag", "other": "letzten {count} Tagen" } } }
 ```
 
+**So is a pattern beside a series' colour** (Decided 76, section 14). A container says it with its rules: `rules.patterns`, true or false, and colour alone where it says nothing. A spec never says it. Whatever the rules say, a browser shows the patterns where the reader's own settings ask for them: forced colours, or more contrast.
+
 A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. Two things are English still: the letters of a unit ("ms", "kB", "2m 05s"), and the order of the sentence's clauses, each of which is its own template.
 
 **Intrinsic by default.** A container does not know or care where it is. It fills the room it is handed and renders itself for that room.
@@ -718,7 +720,7 @@ A scene is what is drawn, as data: `{ layout, parts, nodes }`. Nodes are flat an
 Every node also has:
 
 - **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice still gets a key for each row (`Google#2`).
-- **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`.
+- **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`. A series' paint is also what its pattern hangs on (section 14), so a scene says nothing more for one.
 - **`part`:** the part it is drawn in, which is what a fit rule hides or shows.
 
 A scene is the same on every machine, to the digit. Its y scale always rounds to four ticks, and a rule thins them on a short plot (Decided 21).
@@ -732,6 +734,7 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 **Status: the HTML and CSS painter is Proven (`packages/dom`, the `<ua-view>` element). No other is built.**
 
 - **Tokens, not colours.** A painter maps paint tokens to CSS custom properties, in the token structure of `@automattic/charts` under our own prefix: `series.1` is `--ua-charts-color-series-1`. `packages/dom/src/tokens.ts` lists the public tokens with the value each falls back to, so a page that loads none still gets a legible view. Light and dark are token sets.
+- **A pattern goes with a paint** (Decided 76). Each of `series.2` to `series.6` has a pattern for a fill and a dash for a line, in one table (`PATTERNS` in `packages/dom/src/chrome/pattern.ts`), so a series wears the same wherever it is drawn. A pattern is gaps in the fill: lines or dots in the colour the view is on, so it needs no colour of its own. A fill that is HTML takes it as its background, a line as its dash, and a fill that an SVG draws has it laid over in HTML and cut to its shape, since an SVG's own pattern would stretch with the plot. Its pitch is in em. Every node says its pattern, and the stylesheet alone decides whether it shows.
 - **Intrinsic sizing.** The element plans once for each change of data, and CSS fits the view on resize. Bars are HTML placed by custom properties, and lines and areas are a stretched SVG. Every size is in em (section 10.2), so a theme's type is the one thing that sets how large a view is drawn.
 - **Text stays in the DOM,** so it stays crisp, takes tokens and is reachable by keyboard.
 - **Isolation.** A view must not inherit or leak styles on a page it does not own: it is a custom element with shadow DOM.
@@ -798,7 +801,7 @@ Written once against the scene and the plan, not for each preset.
 - Every view offers the **same query as a table.** Chart and table read one result.
 - **Keyboard navigation** over data marks, by their keys and the row each came from, in the keyboard model of `@automattic/charts`. A mark announces its dimension's value, each of the query's metrics in its catalog format, the comparison where there is one, and the companions its marks draw or its spec reads out (section 6).
 - **What is selected is said,** not only shown (section 13).
-- **Never colour alone.** Series also differ by dash, pattern or a direct label. Patterns are not built.
+- **Never colour alone** (Decided 76). A series is also told by a pattern that hangs on its paint: over a fill, lines or dots; along a line, a dash; and in the legend's swatch whichever its marks wear, a line for a series drawn by lines alone. The first series is plain. Patterns show under forced colours and where the reader asks for more contrast, and else where the container's rules say so (`rules.patterns`). A legend that gives way to a label at each line's end, and a slice named at its rim, are told by the label. Not built: a shape for a dot, which is too small to hold a pattern, so points and seats split by colour are still told by colour alone, and their key stays plain with them. A tint has none, and a treemap's box, which says its name on itself, takes none.
 - Visible focus, sufficient contrast in both themes, and `prefers-reduced-motion` respected.
 
 Owed: a pass with a screen reader. What to do and what should be heard is written out, for whoever listens: `docs/screen-reader-pass.md`.
@@ -945,6 +948,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
+76. Patterns beside colour hang on the paint. A series after the first has a pattern over its fills and a dash along its lines, the same wherever it is drawn, and the legend's swatch wears what its marks do. Nothing is added to a spec or to a scene: a painter reads the pattern off the paint a node already names. Whether they show is where the view lands: always under forced colours and where the reader asks for more contrast, and else by the container's rules (`rules.patterns`), which say nothing by default. A pattern is gaps in the fill, in the colour the view is on, so it has no colour and no token of its own. A tint has none, a dot is too small for one, and a treemap's boxes say their names on themselves. No dash is dots alone, which is the tail of a line whose last bucket is not whole. The table is the DOM painter's and not core's, until a second painter wants it. A first version, for design to look at. (November 30)
 
 ### Open
 

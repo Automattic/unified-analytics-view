@@ -664,11 +664,8 @@ The two rules on the plot (`secondary` and `hole`) ask for the plot's own box, i
 
 ### 10.3 Constraints
 
-1. CSS can hide and restyle. It cannot ask a new query.
-2. CSS cannot see collisions, and cannot express a threshold that depends on the data.
-3. CSS exists only in the DOM.
-4. A height query needs a container with a definite height. One sized by its content can be asked only its width.
-5. Style queries are still partial. Do not depend on them.
+- A height query needs a container with a definite height. One sized by its content can be asked only its width.
+- Style queries are still partial. Do not depend on them.
 
 ### 10.4 Why a view looks as it does
 

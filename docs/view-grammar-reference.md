@@ -801,7 +801,7 @@ Written once against the scene and the plan, not for each preset.
 - **Never colour alone.** Series also differ by dash, pattern or a direct label. Patterns are not built.
 - Visible focus, sufficient contrast in both themes, and `prefers-reduced-motion` respected.
 
-Owed: a pass with a screen reader.
+Owed: a pass with a screen reader. What to do and what should be heard is written out, for whoever listens: `docs/screen-reader-pass.md`.
 
 ---
 

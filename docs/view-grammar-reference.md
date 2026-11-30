@@ -412,7 +412,7 @@ A limit is backpressure: it says where the grammar ends, and a refusal that name
 
 ### Layouts
 
-A layout is an arrangement of parts, chosen from what is on x, y and `color`. It says what stands round the marks, and not which marks may be drawn (Decided 44): a mark is one function of its space, drawn in each layout by the function it has.
+A layout is an arrangement of parts, chosen from what is on x, y and `color`. It says what stands round the marks, and not which marks may be drawn (Decided 44): a mark is one function of its space, drawn in each layout by the function it has. That is built for the grid, the list, the circle and the map. The share bar as a list of one row, and a slice as a bar, bent, are left.
 
 | Layout | Chosen by | Draws |
 |---|---|---|
@@ -909,18 +909,18 @@ Each entry is the decision, in a sentence or two, with the section that says the
 37. A stack may diverge (`stack: "diverge"`). `"center"` stays, as the silhouette a streamgraph uses.
 38. A row may be divided by the query's second dimension: a `bar` with `stack` takes it on `color`, and a `dot` or a `tick` on `detail`.
 39. Layers of a plot that measure several metrics are told apart as the series of a split are: a colour, a legend entry and a label at its line's end for each. Nothing in a spec asks for it.
-40. A guide is read off a scale, and which encoding each comes from is one table, `GUIDES`. A guide is a key or a frame, and a key leaves no sooner than the marks it keys.
-41. A key with no shorter form stays as long as its marks, or its marks give way with it: the second y axis, what a glyph is worth, a row's column headers, a Sankey's node names.
-42. Where a key cannot stay whole it is cut down, or its marks give up what it was the key to. A legend takes the colours with it, the ramp becomes a strip, the key to sizes its largest step, and the names round a rim about four.
-43. A plan takes no size, and core places nothing. How a view gives way is the fit rules, as data, and one function reads them at a room with no browser: `fitTo`, with `viewAt` to follow a `fallback`. A rule names every part it takes, and may be for one kind of view (`has`).
-44. One space for the marks. A view's space is two axes, each a list of values, a quantity or nothing, flat or bent about a centre, and a mark is one function of that space. A layout says what stands round the marks, and no longer which marks may be drawn. Built for the grid, the list, the circle and the map. The share bar as a list of one row, and a slice as a bar, bent, are left.
-45. A board holds views and what they share, and no layout. The facet was built first: a view for each value of one of the query's dimensions, on shared scales.
-46. A mark's place may be said as a value: `at`, for a `rule` on an axis that is a list. A value the axis does not have is not drawn.
-47. A metric on `color` paints a plot's bars and dots off the ramp, and the ramp is its key. One metric paints a plot.
-48. A filter is part of the query. `where` holds a dimension to a value, to a list or to a run, and dimensions are joined by "and". The engine applies it and carries it back, and `resolve` refuses an answer that is not of its query's filter. Core filters no row.
-49. A board is views and what they share, and a selection is a filter. A board's `query` is its params, with no variable or expression. Views are combined by one rule with no field: each is filtered by every dimension of the board's `where` but the ones it draws.
-50. A view says what was activated and how (`pick`, `toggle`, `extend`), and core's `select` decides what that does to the selection. The view keeps none.
-51. One vocabulary for where a node is: `x` and `y`, `x2` and `y2`, `w` and `h`, whatever its kind and its layout, with `y` counting up everywhere. A row's marks are the plot's, turned.
+40. A guide is read off a scale. A guide is a key or a frame, and a key leaves no sooner than the marks it keys (section 8).
+41. A key with no shorter form stays as long as its marks, or its marks give way with it: the second y axis, what a glyph is worth, a row's column headers, a Sankey's node names (section 8).
+42. Where a key cannot stay whole it is cut down, or its marks give up what it was the key to (section 8).
+43. A plan takes no size, and core places nothing. How a view gives way is the fit rules, as data, and one function reads them at a room with no browser (sections 10.2 and 11).
+44. One space for the marks. A view's space is two axes, each a list of values, a quantity or nothing, flat or bent about a centre, and a mark is one function of that space. A layout says what stands round the marks, and no longer which marks may be drawn (section 7).
+45. A board holds views and what they share, and no layout. A facet is a view for each value of one of the query's dimensions, on shared scales (section 6).
+46. A mark's place may be said as a value: `at`, for a `rule` on an axis that is a list. A value the axis does not have is not drawn (section 6).
+47. A metric on `color` paints a plot's bars and dots off the ramp, and the ramp is its key. One metric paints a plot (section 6).
+48. A filter is part of the query, as `where` (section 5). The engine applies it and carries it back, and `resolve` refuses an answer that is not of its query's filter. Core filters no row.
+49. A board is views and what they share, and a selection is a filter. A board's `query` is its params, with no variable or expression. Views are combined by one rule with no field (sections 6 and 13).
+50. A view says what was activated and how (`pick`, `toggle`, `extend`), and core's `select` decides what that does to the selection. The view keeps none (section 13).
+51. One vocabulary for where a node is: `x` and `y`, `x2` and `y2`, `w` and `h`, whatever its kind and its layout, with `y` counting up everywhere (section 11). A row's marks are the plot's, turned.
 52. The prototype is gone, and nothing is held to it.
 53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say.
 54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample.

@@ -120,7 +120,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   if (!room) return { layout: plan.layout, entries: out };
 
   // At this room: each fit rule of the layout that holds, and what it does to the parts the plan has.
-  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => r.layout === plan.layout);
+  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => !r.layout || r.layout === plan.layout);
   // Which rules hold is the reader's to say (fitTo), as it is for any surface. A plot nobody measured is asked nothing.
   const rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }) };
   const fit = fitTo(scene, rooms, rules, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets) });
@@ -134,7 +134,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const lever = short ? 'give the ' + r.container + ' ' + short : undefined;
     if (r.fallback) {
       const j = plan.layers.findIndex((l) => !r.mark || l.mark === r.mark);
-      out.push({ what: 'drawn as "' + r.fallback + '"', from: of(j), why: said(r), rule: r.id, lever });
+      out.push({ what: 'drawn as "' + fit.becomes + '"', from: of(j), why: said(r), rule: r.id, lever });
       return { layout: plan.layout, entries: out };
     }
     let acted = false;

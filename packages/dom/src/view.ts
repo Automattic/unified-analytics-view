@@ -1,4 +1,4 @@
-import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_SHORT, buildScene, customMarks, expand, explain, facetBecause, facets, fallbackRule, fills, formats, gaveWay, hasOf, resolve, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_SHORT, buildScene, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
@@ -503,11 +503,11 @@ export class UaView extends Base {
       else if (painter?.table) painter.table(this.#table, spec.title, scene, data); else paintTable(this.#table, spec.title, data.query, result, catalog, plan.layers, data.formats, plan.readout);
       this.#keys.paint(scene, expand(spec).query, result, catalog, plan.layers, data.formats, plan.readout);
       // The rule this view gives way under, if one is for what it holds and its query can fill the rule's preset: as fitTo() asks.
-      const swap = fallbackRule(fits, scene.layout, this.via, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, data.query) }), { layers: _layers, ...rest } = spec;
+      const can = (use: string) => fills(use, data.query), swap = fallbackRule(fits, scene.layout, this.via, { marks: plan.layers.map((l) => l.mark), fills: can }), { layers: _layers, ...rest } = spec;
       if (swap) {
         const beside = this.#fallback ??= this.#root.appendChild(Object.assign(document.createElement(this.localName) as UaView, { className: 'uav-fallback' }));
         beside.setAttribute('data-rule', swap.id);                            // the compiled rule shows the one that is its own
-        Object.assign(beside, { via: this.via.concat(gaveWay(swap)), spec: { ...rest, use: swap.fallback }, result, catalog, rules });
+        Object.assign(beside, { via: this.via.concat(gaveWay(swap, scene.layout)), spec: { ...rest, use: fallbackOf(swap, scene.layout, can) }, result, catalog, rules });
       }
       else { this.#fallback?.remove(); this.#fallback = null; }
       fig.hidden = false; this.#error.hidden = true; this.#loading.hidden = true; clearTimeout(this.#late);

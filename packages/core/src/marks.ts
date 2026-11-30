@@ -50,7 +50,7 @@ export function registerMark(name: string, mark: CustomMark): void {
   if (([...MARKS, ...LAYOUTS] as string[]).includes(name)) throw new Error('A custom mark cannot be named "' + name + '", which core has already. Register it under another name.');
   // Its rules are compiled for the layout they name, so rules made for another name would fit nothing here, silently.
   const other = mark.rules.find((r) => r.layout !== name);
-  if (other) throw new Error('The mark registered as "' + name + '" has fit rules for the "' + other.layout + '" layout, and a custom mark\'s layout is its name. Make the mark under the name "' + name + '", as its package\'s maker lets you, or set "layout" to "' + name + '" in each of its rules.');
+  if (other) throw new Error('The mark registered as "' + name + '" has ' + (other.layout ? 'fit rules for the "' + other.layout + '" layout' : 'a fit rule, "' + other.id + '", of no layout') + ', and a custom mark\'s layout is its name. Make the mark under the name "' + name + '", as its package\'s maker lets you, or set "layout" to "' + name + '" in each of its rules.');
   REGISTERED.set(name, mark);
 }
 /** The marks registered, by name. */

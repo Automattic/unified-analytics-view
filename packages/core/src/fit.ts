@@ -7,7 +7,9 @@ import type { Layout } from './types.ts';
 export interface FitRule {
   /** Unique within a layout: 'axes', 'secondary', 'legend', 'marks', … */
   id: string;
-  layout: Layout;
+  /** The layout the rule is of. A rule for a mark (`mark`) may name none: it is then the mark's, in whatever layout
+   * draws it, since a mark is one thing wherever it stands. */
+  layout?: Layout;
   container: 'view' | 'plot';
   /** In em: the size of the view's type, which is its label face. The part stays while the container has at least
    * this in each. So a need follows the type, on the view and on its plot alike. */
@@ -24,8 +26,10 @@ export interface FitRule {
   set?: Record<string, string>;
   /** A preset the view becomes under the same condition: the same query, drawn another way. It takes the place of the
    * whole view, so `hide` and `show` have nothing left to act on. `viewAt()` plans again with it. A browser container
-   * paints both, and the compiled rule shows one. */
-  fallback?: string;
+   * paints both, and the compiled rule shows one. A rule of no layout names a preset for each layout its mark is
+   * drawn in, by the layout's name, and a list of them where the layout draws queries of more than one shape: the
+   * first the query can fill is the one (`fallbackOf`). */
+  fallback?: string | Record<string, string | string[]>;
   /** The mark a view's layers must hold for the rule to be its: a legend gives way to labels at line ends only where
    * there is a line. On a rule with a `fallback`: the mark the layout's layers must hold for the view to give way. A built-in mark
    * shares its layout with others, so a rule for one of its forms names it: a band of glyphs gives way to the share
@@ -152,22 +156,21 @@ export const FIT_RULES: FitRule[] = [
     hide: ['notice'], show: ['number'] },
   { id: 'track',     layout: 'rows',      has: 'track', container: 'view', needs: { inline: LEAST.label + LEAST.track },    // a track beside its label: the label's 6.75 em and 5.25 to read a mark's place in. The value's room is measured
     hide: ROWS, show: ['number'] },
-  /* The `unit` mark, in each layout it draws in. Glyphs are counted, so under the room that takes they are not drawn
-   * smaller: the view becomes the preset of the same query that needs less, whole, and that one steps down to the
-   * number by its own rules. The room is one, whatever the form: a stack's, which is ten glyphs with an axis and the
-   * line under them. That line says what a glyph is worth, and is the key to them: a count of dots says nothing with
-   * no word of what one is. So no rule takes the line alone, and the room is the glyphs' and the line's together. A
-   * legend under the glyphs is not counted: it has a ladder of its own (`legend`, above), and in a box the element has
-   * it down to its one line before the glyphs go. A rule names the mark, so the layout's other views are not asked. A
-   * grid with no dimension has no share bar to become, so the rule after it gives it the gauge, which reads the same
-   * metric against the same range.
+  /* The `unit` mark, wherever it is drawn: one rule, of no layout, and the one rule here that names a preset. Glyphs
+   * are counted, so under the room that takes they are not drawn smaller: the view becomes the preset of the same
+   * query that needs less, whole, and that one steps down to the number by its own rules. Which preset is by where
+   * the glyphs stand: a stack becomes bars, a run of them a ranked list, a hundred cells the share bar, and seats the
+   * half pie. A grid with no dimension has no share bar to become, so it is given the gauge after it, which reads the
+   * same metric against the same range. The room is one, whatever the form: a stack's, which is ten glyphs with an
+   * axis and the line under them. That line says what a glyph is worth, and is the key to them: a count of dots says
+   * nothing with no word of what one is. So no rule takes the line alone, and the room is the glyphs' and the line's
+   * together. A legend under the glyphs is not counted: it has a ladder of its own (`legend`, above), and in a box the
+   * element has it down to its one line before the glyphs go.
    * ponytail: one height for every form. A run could keep its glyphs in less, three rows and the line, and a grid
-   * under the number is drawn smaller than a grid alone before it goes. Give a form a need of its own if either is missed. */
-  { id: 'unit',       layout: 'cartesian', mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'bar' },               // a stack, where a plot has its axes
-  { id: 'unit',       layout: 'rows',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'bar-list' },          // a run of ten beside its label and its value
-  { id: 'unit',       layout: 'band',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'share-bar' },         // a hundred cells, and a legend under them
-  { id: 'unit-alone', layout: 'band',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'gauge' },             // a hundred cells under the number
-  { id: 'unit',       layout: 'radial',    mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'pie-semi-circle' },   // up to a hundred seats, and a legend under them
+   * under the number is drawn smaller than a grid alone before it goes. Give a form a rule of its own, with its
+   * layout, before this one, if either is missed. */
+  { id: 'glyphs',    mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [],
+    fallback: { cartesian: 'bar', rows: 'bar-list', band: ['share-bar', 'gauge'], radial: 'pie-semi-circle' } },
 ];
 
 /** The rule a layout has under an id. A part with no rule needs no room. */
@@ -205,6 +208,8 @@ export interface Fit {
   set: Record<string, string>;
   /** The rule under which the view gives way, whole, to a preset. Nothing of this view shows then: `parts` is empty. */
   fallback?: FitRule;
+  /** The preset it becomes under that rule: the one the rule names, or names for this view's layout (`fallbackOf`). */
+  becomes?: string;
   /** Each rule that holds here, in order: the parts it took that were showing, and the ones it put in their place. */
   held: { rule: FitRule; hid: string[]; showed: string[] }[];
 }
@@ -227,13 +232,13 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
   const swap = fallbackRule(rules, scene.layout, view.via, view.fills && { marks, fills: view.fills });
   const fit: Fit = { parts: scene.parts.slice(), hidden: [], set: {}, held: [] }, gone = new Set<string>();
   for (const r of rules) {
-    if (r.layout !== scene.layout || (r.mark && !marks.includes(r.mark)) || (r.has && !has.includes(r.has))) continue;
+    if ((r.layout && r.layout !== scene.layout) || (r.mark && !marks.includes(r.mark)) || (r.has && !has.includes(r.has))) continue;
     // A rule on the plot holds when there is no plot left: what sits in it has gone with it.
     if (!applies(r, room) && !(r.container === 'plot' && (room.plot === null || gone.has('plot')))) continue;
     if (r.fallback) {
       if (r !== swap) continue;                                             // a preset the query cannot fill is no fallback of this view's
       fit.held.push({ rule: r, hid: fit.parts, showed: [] });
-      return { ...fit, parts: [], fallback: r };
+      return { ...fit, parts: [], fallback: r, becomes: fallbackOf(r, scene.layout, view.fills)! };
     }
     const hid = r.hide.filter((t) => fit.parts.includes(t)), showed = (r.show ?? []).filter((t) => !fit.parts.includes(t) && scene.nodes.some((n) => n.part === t));
     r.hide.forEach((t) => gone.add(t)); (r.show ?? []).forEach((t) => gone.delete(t));
@@ -246,10 +251,18 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
   return fit;
 }
 
-/** What a view gives up under a rule's `fallback`, as `via` holds it: the rule's layout, and with it the mark where the rule is for one. */
-export const gaveWay = (rule: FitRule): string => (rule.mark ? rule.layout + ' (' + rule.mark + ')' : rule.layout);
+/** What a view gives up under a rule's `fallback`, as `via` holds it: its layout, which a rule of no layout is handed,
+ * and with it the mark where the rule is for one. */
+export const gaveWay = (rule: FitRule, layout: Layout = rule.layout!): string => (rule.mark ? layout + ' (' + rule.mark + ')' : layout);
 
-/** The rule under which a layout gives way to a preset: the first of its rules that names a `fallback`.
+/** The preset a view laid out as `layout` becomes under a rule's `fallback`: the one the rule names, or names for that
+ * layout, and of several the first the view's query can fill (`fills`). None where the rule names none for the layout. */
+export function fallbackOf(rule: FitRule, layout: Layout, fills: (preset: string) => boolean = () => true): string | undefined {
+  const named = typeof rule.fallback === 'string' ? rule.fallback : rule.fallback?.[layout];
+  return [named ?? []].flat().find(fills);
+}
+
+/** The rule under which a layout gives way to a preset: the first of its rules, or of a mark's own, that names a `fallback`.
  * `view` says what the view holds, where the caller knows: its layers' marks, for a rule that
  * is for one mark, and whether its query has what a preset's slots ask for. A rule whose preset the query cannot fill
  * is passed over, so a layout that draws queries of more than one shape names a fallback for each, in rules of the
@@ -258,7 +271,7 @@ export const gaveWay = (rule: FitRule): string => (rule.mark ? rule.layout + ' (
  * `via` holds what the view has already given up on its way here (`gaveWay`). A fallback that leads back to one of
  * them would never settle, so that throws. */
 export function fallbackRule(rules: FitRule[], layout: Layout, via: string[] = [], view?: { marks: string[]; fills(preset: string): boolean }): FitRule | undefined {
-  const rule = rules.find((r) => r.layout === layout && r.fallback && (!r.mark || !!view?.marks.includes(r.mark)) && (!view || view.fills(r.fallback)));
-  if (rule && via.includes(gaveWay(rule))) throw new Error('A fit rule\'s "fallback" leads back to the "' + gaveWay(rule) + '" layout (' + via.concat(gaveWay(rule)).join(', then ') + '), so the view would never settle. Name a preset that is laid out another way, or remove "fallback" from the rule.');
+  const rule = rules.find((r) => (!r.layout || r.layout === layout) && r.fallback && (!r.mark || !!view?.marks.includes(r.mark)) && fallbackOf(r, layout, view?.fills) != null), gave = rule && gaveWay(rule, layout);
+  if (gave && via.includes(gave)) throw new Error('A fit rule\'s "fallback" leads back to the "' + gave + '" layout (' + via.concat(gave).join(', then ') + '), so the view would never settle. Name a preset that is laid out another way, or remove "fallback" from the rule.');
   return rule;
 }

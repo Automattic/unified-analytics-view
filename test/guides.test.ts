@@ -40,8 +40,9 @@ describe('a key leaves no sooner than the marks it keys', () => {
   const keyOf = (part: string) => Object.values(GUIDES).find((g) => g.key && (g.parts as string[]).includes(part));
   const size = (needs: FitRule['needs']) => (needs.inline ?? 0) + ' × ' + (needs.block ?? 0);
   const windows = (rules: FitRule[]): string[] => [...new Set(rules.map((r) => r.layout))].flatMap((layout) => {
-    const own = rules.filter((r) => r.layout === layout);
-    return own.flatMap((r) => {
+    // A layout's rules, and with them a mark's own, which is of no layout: the glyphs give way under one.
+    const own = rules.filter((r) => !r.layout || r.layout === layout);
+    return own.filter((r) => r.layout === layout).flatMap((r) => {
       const keys = r.hide.filter((p) => keyOf(p)), shorter = (r.show ?? []).some((p) => keys.some((k) => keyOf(k) === keyOf(p)));
       // A rule that takes the marks takes their keys with good reason: all of a view's marks, or the ones a key is for.
       // So does one that has the marks drawn without the encoding: dots of one size, series in one paint.

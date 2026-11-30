@@ -339,12 +339,14 @@ describe('refusals, each naming its fix', () => {
 });
 
 describe('fallbacks: under the room its glyphs need, a form becomes the preset of the same query that needs less', () => {
-  it('each form has a rule that names the mark and the preset, by the room a plot with axes needs across', () => {
-    expect(FIT_RULES.filter((r) => r.fallback).map((r) => [r.layout, r.id, r.mark, r.fallback, r.needs])).toEqual([
-      // One room for every form: ten glyphs tall with an axis and the line that says what one is worth, which is a stack's.
-      ['cartesian', 'unit', 'unit', 'bar', { inline: 21, block: 12 }], ['rows', 'unit', 'unit', 'bar-list', { inline: 21, block: 12 }],
-      ['band', 'unit', 'unit', 'share-bar', { inline: 21, block: 12 }], ['band', 'unit-alone', 'unit', 'gauge', { inline: 21, block: 12 }],
-      ['radial', 'unit', 'unit', 'pie-semi-circle', { inline: 21, block: 12 }]]);
+  it('the mark has one rule, of no layout: it names the mark, one room, and the preset each layout\'s form becomes', () => {
+    // One room for every form: what a plot with axes needs across, and ten glyphs tall with an axis and the line that says what one is worth, which is a stack's.
+    expect(FIT_RULES.filter((r) => r.fallback || r.mark === 'unit')).toEqual([{ id: 'glyphs', mark: 'unit', container: 'view', needs: { inline: 21, block: 12 }, hide: [],
+      fallback: { cartesian: 'bar', rows: 'bar-list', band: ['share-bar', 'gauge'], radial: 'pie-semi-circle' } }]);
+    // And it is the layout of every form: each sample's is one the rule names a preset for.
+    expect(Object.values(FORMS).every(([layout, preset]) => [(FIT_RULES.at(-1)!.fallback as Record<string, string | string[]>)[layout]].flat().includes(preset))).toBe(true);
+    // Five rules are left for one kind of view, where there were nine: a line's legend and an area's, points, a track, and glyphs.
+    expect(FIT_RULES.filter((r) => r.mark || r.has).map((r) => r.id)).toEqual(['legend', 'legend-area', 'points', 'track', 'glyphs']);
   });
   it('so in a box every form draws its glyphs at 160 px tall, and a px under that none does', () => {
     for (const name of NAMES) {

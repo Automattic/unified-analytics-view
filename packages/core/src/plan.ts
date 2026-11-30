@@ -260,7 +260,7 @@ export function viewAt(spec: Spec, result: Result, catalog: Catalog, room: Rooms
   const fit = fitTo(scene, room, custom ? rules.fit.concat(custom.rules) : rules.fit, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets), via });
   if (!fit.fallback) return { spec, plan, scene, fit, gave: via };
   const { layers: _layers, ...rest } = spec;
-  return viewAt({ ...rest, use: fit.fallback.fallback! }, result, catalog, { view: room.view }, rules, presets, via.concat(gaveWay(fit.fallback)));
+  return viewAt({ ...rest, use: fit.becomes! }, result, catalog, { view: room.view }, rules, presets, via.concat(gaveWay(fit.fallback, plan.layout)));
 }
 
 /** One view of a facet: what it is of, and the spec and result a surface draws it from, as it draws any view. */

@@ -40,7 +40,7 @@ export function describe(catalog?: Catalog) {
 /** The room a view has, in px: its width, and its height where it was handed one. `em` is the size of its type, its label face, where a theme sets one. */
 export interface Room { inline: number; block?: number | null; em?: number }
 /** A view at one room: the parts that show, what else a rule hides, the switches set, what it gave way from, and why. */
-export interface AtRoom { room: Room; parts: string[]; hidden: string[]; set: Record<string, string>; gave: string[]; because: Because[] }
+export interface AtRoom { room: Room; parts: string[]; hidden: string[]; set: Record<string, string>; /** How many of a list's rows show, where the room has a height and the rules can say (core's `Fit.rows`). */ rows?: number; gave: string[]; because: Because[] }
 /** One view checked: a spec's own, or each view of a facet under its value. */
 export interface Viewed { key?: string; layout: string; sentence: string; dropped: string[]; made: Because[]; rooms: AtRoom[] }
 export type Checked = { ok: false; error: string } | { ok: true; /** What the view is for, where its author said. */ description?: string; views: Viewed[] };
@@ -63,8 +63,8 @@ function refused(errors: ErrorObject[]): string {
 /** A spec with its answer and catalog, read with no browser. Refused: the message, which names the fix. Drawn: what
  * the view says, how it is laid out and from where in the spec, and at each room the parts that show and each fit rule
  * that holds, with the lever that changes it. A spec with a `facet` is each of its views. Pure, and it measures nothing:
- * the number's form is read off what core reckons of its text, and what else depends on the size of the content is a
- * surface's to see, and the capture's to show. */
+ * the number's form and a list's whole rows are read off what core reckons of the content (its text, its count of
+ * rows), and what else depends on the size of the content is a surface's to see, and the capture's to show. */
 export function check({ spec, result, catalog, rooms = ROOMS }: { spec: Spec; result: Result; catalog: Catalog; rooms?: Room[] }): Checked {
   try {
     const each = spec.facet != null ? facets(spec, result, catalog).map((f) => ({ key: f.key, spec: f.spec, result: f.result })) : [{ spec, result }];
@@ -74,7 +74,7 @@ export function check({ spec, result, catalog, rooms = ROOMS }: { spec: Spec; re
         ...('key' in v && { key: v.key }), layout: made.layout, sentence: first.plan.text, dropped: first.plan.dropped, made: made.entries,
         rooms: rooms.map((room): AtRoom => {
           const at = viewAt(v.spec, v.result, catalog, { view: { inline: room.inline, block: room.block ?? null }, ...(room.em != null && { em: room.em }) });
-          return { room, parts: at.fit.parts, hidden: at.fit.hidden, set: at.fit.set, gave: at.gave, because: explain(at.spec, v.result, catalog, room).entries.filter((b) => b.rule) };
+          return { room, parts: at.fit.parts, hidden: at.fit.hidden, set: at.fit.set, ...(at.fit.rows != null && { rows: at.fit.rows }), gave: at.gave, because: explain(at.spec, v.result, catalog, room).entries.filter((b) => b.rule) };
         }),
       };
     });

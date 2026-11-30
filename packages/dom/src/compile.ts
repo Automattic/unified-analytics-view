@@ -39,7 +39,7 @@ const anyOf = (sel: string[]) => (sel.length > 1 ? ':is(' + sel.join(', ') + ')'
  * Rules are written in order, so where two set the same thing the later one wins. */
 export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): string {
   // A rule whose need is the content's own (core's `queried`) is no query's to ask: the number's are applied by the
-  // measured pass, which hands core what it read (measure.ts).
+  // measured pass, which hands core what it read (measure.ts), and a list's whole rows by its own stylesheet (layouts/rows.ts).
   return rules.filter(queried).map((r) => {
     name(r.id, r, 'the id'); name(r.layout, r, 'the layout');
     if (!r.needs || typeof r.needs !== 'object') throw new Error('Fit rule "' + r.id + '" has no "needs". Give the room its part needs, in em, for example { "inline": 21 }.');

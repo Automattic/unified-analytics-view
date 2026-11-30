@@ -12,6 +12,7 @@ import { paintTable } from './table.ts';
 import { KEYS_CSS, Keys, hideReadout, readoutOf } from './keys.ts';
 import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
 import { fitNumber, readNumber } from './measure.ts';
+import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
 import { FACES, token } from './tokens.ts';
 import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, lineOf, shortForm, type LayoutPainter } from './layout.ts';
@@ -347,8 +348,9 @@ export class UaView extends Base {
   #selected: Where | null = null;
 
   /** Why the view looks as it does at the size it has now, in the words of its spec: core's explain() for this room,
-   * with what the number takes as it was read here, what it marks of the selection the host set on it, and after
-   * them what the measured pass decided here, which no rule says. An invalid spec is one entry, its error.
+   * with what the number takes and the room a list's rows have as they were read here, what it marks of the selection
+   * the host set on it, and after them what the measured pass decided here, which no rule says. An invalid spec is
+   * one entry, its error.
    * ponytail: core's default fit rules, as the plan is explained; a context's own `rules.fit` is not read here yet. */
   explain(): Explanation {
     const { spec, result, catalog } = this;
@@ -361,8 +363,8 @@ export class UaView extends Base {
     const plot = this.#body.querySelector(':scope > :is(.uav-plot, .uav-radial)')?.getBoundingClientRect();
     let e: Explanation;
     // A need is in em, so it is read at this view's type, as the stylesheet reads it: the figure is set in it, and a fallback inherits it.
-    const em = parseFloat(getComputedStyle(this.#fig).fontSize) || undefined;
-    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null, ...(em && { em }), number: readNumber(this.#ruler) }); }
+    const em = parseFloat(getComputedStyle(this.#fig).fontSize) || undefined, rows = box.height ? rowsRoom(this.#body) : null;
+    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null, ...(em && { em }), number: readNumber(this.#ruler), ...(rows != null && { rows: { inline: box.width, block: rows } }) }); }
     catch (err) { return { layout: 'none', entries: [{ what: 'not drawn', from: 'spec', why: (err as Error).message }] }; }
     // What is selected is the host's and no plan knows it, so it is said here: after the layout and the filter, which it is read beside.
     const marked = selectedBecause(this.#selected, spec.query.by ?? [], catalog), at = e.entries.findIndex((b) => b.from === 'query.where') + 1 || 1;

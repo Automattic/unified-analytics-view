@@ -77,6 +77,8 @@ export function columnRooms(scene: Scene): number[] {
  * is no column of values: it starts where they do and takes no room of its own. */
 export const inColumn = (n: SceneNode): n is TextNode => n.kind === 'text' && ((n.part === 'columns' && n.anchor !== 'start') || (n.part === 'rows' && n.font === 'value'));
 export const COLUMNS_BLOCK = 1.5;   // what the headers take over the rows
+/** What the key to a unit's glyphs takes under them: its line, at the face a tick is drawn in with no theme, and the space over it. */
+export const UNIT_KEY_BLOCK = 1.5;
 
 /** One way of setting the number: the `data-fit` tokens that ask for it, the width of its value with the pulse before
  * it, and its height with its change and without its note. */

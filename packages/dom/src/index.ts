@@ -10,4 +10,5 @@ export { ANCHOR, LABEL, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, paintAxes, pain
 export { chooseItem, hideReadout, placeReadout, readout, readoutOf, roveItems } from './keys.ts';
 export { ARROWS, IS, STATE, emphasise, heldBy, hold, hovers, pressed, rove, type Emphasis, type How, type Roving } from './rove.ts';
 export { readNumber, thinLabels } from './measure.ts';
+export { rowsRoom } from './layouts/rows.ts';
 export { emptyTable, fieldLabel, tableRow, valueText, type Cell } from './table.ts';

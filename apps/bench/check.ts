@@ -20,7 +20,7 @@
  * With no capture, the latest. Writes check.json and check.md into the capture; with `against`, says what is new and
  * what is gone since that one. */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { FIT_RULES, fitTo, type FitRule } from '@unified-analytics/core';
+import { FIT_RULES, fitTo, type FitRule, type Rooms } from '@unified-analytics/core';
 import type { Record } from './capture.ts';
 
 /** Pairs drawn one over the other on purpose: labels on their points, the ring's labels and its number on the ring, and what runs down a list over its rows. */
@@ -79,7 +79,7 @@ function check(records: Record[]): Finding[] {
 function rules(r: Record, say: (r: Record, check: string, part: string, detail: string) => void): void {
   const plan = r.plan!, { parts, width, height, em } = r.measure;
   // A need is in em, so the rules are read at the frame's own type size, as its stylesheet read them. A capture that kept none is read at the default.
-  const room = { view: { inline: width, block: r.height === 'natural' ? null : height }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box), ...(em && { em }) };
+  const room: Rooms = { view: { inline: width, block: r.height === 'natural' ? null : height }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box), ...(em && { em }) };
   // A layout with no rules here is a custom mark's, which fits itself in its own package.
   if (!FIT_RULES.some((f) => f.layout === plan.layout)) return;
   // An older capture kept less of the scene: every part is taken to have something in it, and a track beside its label goes unsaid.

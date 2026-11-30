@@ -211,6 +211,45 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
   });
 });
 
+/* A list in a box shows whole rows, which was its stylesheet's alone to say. It is a rule now, of the room the rows have. */
+describe('whole rows', () => {
+  const rule = FIT_RULES.find((r) => r.id === 'whole-rows')!;
+  const list = (parts = ['rows'], rows = 9) => ({ layout: 'rows', parts, rows: Array<string>(rows).fill('r'), nodes: parts.map((part) => ({ part })) });
+  // An em of 10 px: a row is 21 and the gap 3, so three rows are 69.
+  const at = (block: number | null, scene = list(), rows?: number) => fitTo(scene, { view: { inline: 346, block }, ...(rows != null && { rows: { inline: 346, block: rows } }), em: 10 }, FIT_RULES);
+
+  it('the first needs a row of the room the rows have, and each one after it a gap and a row more: the sizes a list is built to', () => {
+    expect([rule.container, rule.needs.block, rule.each]).toEqual(['rows', CONTAINER_RULES.rows.rowHeight, CONTAINER_RULES.rows.rowHeight + CONTAINER_RULES.rows.gap]);
+    for (const n of [1, 2, 3, 8]) {
+      const need = 21 + (n - 1) * 24;
+      expect(at(need).rows, n + ' rows at their need').toBe(n);
+      if (n > 1) expect(at(need - 10).rows, n + ' rows an em under').toBe(n - 1);
+    }
+    // Half a px under is read as the need, as it is for every rule.
+    expect([at(68.6).rows, at(68.4).rows]).toEqual([3, 2]);
+  });
+  it('holds where the room has not every row, and says how many stay', () => {
+    expect(at(69)).toMatchObject({ parts: ['rows'], rows: 3 });
+    expect(at(69).held.at(-1)).toMatchObject({ rule: { id: 'whole-rows' }, hid: [], showed: [] });
+    expect([at(213).rows, at(213).held.map((h) => h.rule.id)]).toEqual([9, []]);
+    // A view of natural height shows every row, and one too short for a row is its number, by the rule that takes the marks.
+    const numbered = { ...list(), nodes: [{ part: 'rows' }, { part: 'number' }] };
+    expect([at(null).rows, at(11, numbered).parts, at(11, numbered).rows]).toEqual([undefined, ['number'], undefined]);
+  });
+  it('is asked of the view\'s height less what stands with the rows, where that can be said, and of the room a surface gives', () => {
+    // The headers take 1.5 em and the legend's one line 1.8.
+    expect([at(84, list(['columns', 'rows'])).rows, at(83, list(['columns', 'rows'])).rows]).toEqual([3, 2]);
+    expect(at(87, list(['rows', 'legend-top'])).rows).toBe(3);
+    // A legend that wraps is as tall as its content: the rows' room is then the surface's to say.
+    expect([at(300, list(['rows', 'legend'])).rows, at(300, list(['rows', 'legend']), 69).rows, at(300, list(), 45).rows]).toEqual([undefined, 3, 2]);
+  });
+  it('counts the number over a list as it is set, with the gap under it', () => {
+    // A live count over its pages in a box of 100 px: 56 for the number in dots, 16 under it, and a row of 28.
+    const live = specs.live!;
+    expect([run(live, 346, 100).fit.rows, run(live, 346, 132).fit.rows, run(live, 346).fit.rows]).toEqual([1, 2, undefined]);
+  });
+});
+
 describe('what the rules promise, of every sample at every room', () => {
   const all = { ...specs, ...Object.fromEntries(Object.entries(moreSamples).map(([k, s]) => [k, s.spec])) };
   const DATA = ['plot', 'rows', 'band', 'radial', 'notice'];

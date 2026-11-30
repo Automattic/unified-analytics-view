@@ -1,4 +1,4 @@
-import { BAND_BAR, EM, PLOT_TOP, SCREEN_LEAST, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
+import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
 import type { Layout } from './types.ts';
 
 /* Fit rules: one declaration per part. Each names a container, the room the part
@@ -8,7 +8,8 @@ export interface FitRule {
   /** Unique within a layout: 'axes', 'secondary', 'legend', 'marks', … */
   id: string;
   layout: Layout;
-  container: 'view' | 'plot';
+  /** The view, its plot, or the room a list's rows have (`rows`), which no container query can ask: see `each`. */
+  container: 'view' | 'plot' | 'rows';
   /** In em: the size of the view's type, which is its label face. The part stays while the container has at least
    * this in each. So a need follows the type, on the view and on its plot alike. */
   needs: { inline?: number; block?: number };
@@ -18,6 +19,10 @@ export interface FitRule {
    * (`numberSizes`). Such a rule is the number's, whatever the layout: it is asked of every view whose number shows
    * alone or over its marks, after the layout's own rules. Beside its marks the number is set by its layout's rule. */
   of?: 'value' | 'short' | 'delta' | 'note' | 'number';
+  /** For a part that is many alike, a list's rows: what each one after the first needs more, in em. The rule holds
+   * where its container has no room for them all, and then takes the last of them, whole. It hides no part:
+   * `fitTo` says how many stay (`Fit.rows`). */
+  each?: number;
   /** Parts or roles given up otherwise, `axis:2` for the marks drawn on the second y axis, and `number.note` for the note under the number. */
   hide: string[];
   /** Parts that appear in compensation, under the same condition. `prose` is the view's sentence, which every view
@@ -46,8 +51,8 @@ export interface FitRule {
 }
 
 /** Whether a rule is one a container query can ask: its need is so many em of the view or of its plot. One whose need
- * is the content's own (`of`) is read by `fitTo`, and a surface applies it some other way. */
-export const queried = (r: FitRule): boolean => r.of == null;
+ * is the content's own (`of`, `each`) is read by `fitTo`, and a surface applies it some other way. */
+export const queried = (r: FitRule): boolean => r.of == null && r.each == null;
 
 /** The room a container has. A view that takes its natural height has no `block`. */
 export interface Room { inline: number; block?: number | null }
@@ -89,6 +94,10 @@ const LEAST = {
   /** Counted glyphs, across, and each form of them, tall: a stack, a run of rows, a grid of a hundred with its legend, one under the number, seats. */
   glyphs: 21, stack: 12, run: 9, hundred: 13.5, hundredAlone: 16.5, seats: 15,
 };
+/** What stands over or under a list's rows takes of the view's height, in em, where that is the same whatever it
+ * holds: the headers, the legend's one line, the key to a unit's glyphs. The track lies over the rows and takes none.
+ * A part that is not here is as tall as its content, as a legend that wraps is, and the rows' room is then the surface's to say. */
+const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, track: 0 };
 /** Every part of a plot's body, and of a list's: what a rule takes where the view is its number alone. */
 const PLOT = ['plot', 'points', 'point-labels', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'legend', 'ramp', 'size', 'unit-key'];
 const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'unit-key'];
@@ -194,6 +203,8 @@ export const FIT_RULES: FitRule[] = [
   { id: 'delta',      layout: 'none', container: 'view', needs: {}, of: 'delta',  hide: [], set: { delta: 'short' } },        // the change, with what it is a change on
   { id: 'note',       layout: 'none', container: 'view', needs: {}, of: 'note',   hide: ['number.note'] },                    // the note's own width, and its line under the number
   { id: 'number',     layout: 'none', container: 'view', needs: {}, of: 'number', hide: ['number'], show: ['prose'] },        // the least the number is set at, and its height without its note
+  // A list in a box shows whole rows. The first needs a row's height of the room the rows have, and each one after it a gap and a row more.
+  { id: 'whole-rows', layout: 'rows', container: 'rows', needs: { block: LEAST.row }, each: LEAST.row + LEAST.rowGap, hide: [] },
 ];
 
 /** The rule a layout has under an id. A part with no rule needs no room. */
@@ -240,8 +251,9 @@ function shortOf(c: Room | null | undefined, need: FitRule['needs']): boolean {
  * it is asked. `null` says there is no plot to measure, and what sits in one has gone with it. A room is in px, and
  * `em` is the size of the view's type in px, its label face, where that is not `EM`.
  * `number` is what the view's number takes, in px, from a surface that has set its type and read it: left out, it is
- * reckoned from the scene's text. */
-export interface Rooms { view: Room; plot?: Room | null; em?: number; number?: NumberSizes }
+ * reckoned from the scene's text. `rows` is the room a list's rows have, from a surface that has laid the view out:
+ * left out, it is the view's height less what stands with the rows, where each of those has a height that can be said. */
+export interface Rooms { view: Room; plot?: Room | null; em?: number; number?: NumberSizes; rows?: Room | null }
 
 /** What the fit rules make of a view at a room. */
 export interface Fit {
@@ -252,6 +264,10 @@ export interface Fit {
   hidden: string[];
   /** The switches set here: a key's shorter form, the number beside the plot, a drawing without an encoding, the number's own forms. */
   set: Record<string, string>;
+  /** How many of a list's rows show, the first of them: the whole ones the room its rows have holds. Said wherever
+   * the view was handed a height and that room can be said. Absent at natural height, where every row shows, and in a
+   * box where a part stands with the rows whose height is its content's: the rows' room is then the surface's to say. */
+  rows?: number;
   /** The rule under which the view gives way, whole, to a preset. Nothing of this view shows then: `parts` is empty. */
   fallback?: FitRule;
   /** Each rule that holds here, in order: the parts it took that were showing, and the ones it put in their place. */
@@ -270,11 +286,11 @@ export const hasOf = (scene: { parts: string[]; track?: string | undefined }): s
  * rules gives (`compileFitRules` in packages/dom): every rule of the layout whose container is short of its need
  * holds, each on its own, and where two say otherwise of one part the later one wins. A rule for a mark is asked only
  * of a view that holds it, one for a kind of view (`has`) only of that kind. `rules` are the context's, with a custom
- * mark's own after them. A rule whose need is the content's own (`of`) is read after the rest, wherever it stands
- * among them: what it is asked of is what they have left showing. Pure, and it measures nothing: such a need is what a
- * surface said it read (`Rooms`), or what core reckons from the scene, and what else depends on the content is the
- * surface's to see to. */
-export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; nodes: { part: string; key?: string; text?: unknown; short?: unknown }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
+ * mark's own after them. A rule whose need is the content's own (`of`, `each`) is read after the rest, wherever it
+ * stands among them: what it is asked of is what they have left showing. Pure, and it measures nothing: such a need is
+ * what a surface said it read (`Rooms`), or what core reckons from the scene, and what else depends on the content is
+ * the surface's to see to. */
+export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; rows?: string[] | undefined; nodes: { part: string; key?: string; text?: unknown; short?: unknown }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
   const marks = view.marks ?? [], has = hasOf(scene), em = room.em ?? EM;
   const swap = fallbackRule(rules, scene.layout, view.via, view.fills && { marks, fills: view.fills });
   const fit: Fit = { parts: scene.parts.slice(), hidden: [], set: {}, held: [] }, gone = new Set<string>();
@@ -314,8 +330,35 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
     fit.parts = ['prose'];
     break;
   }
+  // Whole rows, last: what stands with them has taken its form by now.
+  const count = scene.rows?.length ?? 0;
+  if (count && fit.parts.includes('rows')) for (const r of rules) {
+    if (r.each == null || !mine(r)) continue;
+    const c = r.container !== 'rows' || room.rows !== undefined ? room[r.container] : rowsRoom(fit, room, em, sizes ? numberBlock(sizes, fit.set, gone.has('number.note')) + NUMBER_GAP * em : undefined);
+    if (c?.block == null) continue;
+    fit.rows = Math.max(0, Math.min(count, Math.floor((c.block + SLACK - (r.needs.block ?? 0) * em) / (r.each * em)) + 1));
+    if (fit.rows < count) fit.held.push({ rule: r, hid: [], showed: [] });
+  }
   fit.hidden = [...gone];
   return fit;
+}
+/** A number's height as it is set, in px: its form's, and its note's where it has kept one. */
+function numberBlock(sizes: NumberSizes, set: Record<string, string>, noteGone: boolean): number {
+  const form = sizes.forms.find((f) => f.fit === formOf(set)) ?? sizes.forms.at(-1);
+  return (form?.block ?? 0) + (sizes.note && !noteGone ? sizes.note.block : 0);
+}
+/** The room a list's rows have where no surface has said: the view's height, less what each part that stands with them
+ * takes (`WITH_ROWS`, and `number`: the number with the gap under it). Undefined for a view of natural height, which
+ * shows every row, and where a part stands with the rows whose height is its content's. */
+function rowsRoom(fit: Fit, room: Rooms, em: number, number: number | undefined): Room | undefined {
+  let block = room.view.block;
+  if (block == null) return undefined;
+  for (const p of fit.parts) {
+    const takes = p === 'rows' ? 0 : p === 'number' ? number : WITH_ROWS[p] != null ? WITH_ROWS[p]! * em : undefined;
+    if (takes == null) return undefined;
+    block -= takes;
+  }
+  return { inline: room.view.inline, block: Math.max(0, block) };
 }
 
 /** What a view gives up under a rule's `fallback`, as `via` holds it: the rule's layout, and with it the mark where the rule is for one. */

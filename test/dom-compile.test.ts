@@ -84,12 +84,12 @@ describe('compileFitRules', () => {
     for (const r of ASKED) for (const part of r.show ?? []) expect(css).toContain('.uav-' + part + ' { display: block; }');
   });
   // A need that is the content's own is no number of em, and no query holds one: the number's rules are applied by the
-  // measured pass, which hands core what the ruler read.
-  it('passes over a rule whose need is the content\'s own: the number\'s', () => {
+  // measured pass, which hands core what the ruler read, and a list's whole rows by the list's own stylesheet.
+  it('passes over a rule whose need is the content\'s own: the number\'s, and a list\'s whole rows', () => {
     const own = FIT_RULES.filter((r) => !queried(r));
-    expect(own.map((r) => r.id)).toEqual(['value', 'short', 'delta', 'note', 'number']);
+    expect(own.map((r) => r.id)).toEqual(['value', 'short', 'delta', 'note', 'number', 'whole-rows']);
     expect(compileFitRules(own)).toBe('');
-    expect(compileFitRules(FIT_RULES)).not.toMatch(/data-layout="none"|uav-prose/);
+    expect(compileFitRules(FIT_RULES)).not.toMatch(/uav-rows \(|data-layout="none"|uav-prose/);
   });
 
   it('refuses a name that would escape its selector, and says what a name is', () => {

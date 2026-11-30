@@ -252,9 +252,9 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
 
 /** A view at a room, with no browser: what resolve() and buildScene() make of the spec with no limits, and what the fit
  * rules make of that at the room (`fitTo`). Where a rule's `fallback` holds there, this is the view the spec gives way
- * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, so the view
- * it gives way to is asked nothing of its plot. Its number is the same query's, and what a surface read of it is
- * asked of both. */
+ * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, and so is the
+ * room a list's rows have, so the view it gives way to is asked nothing of either. Its number is the same query's, and
+ * what a surface read of it is asked of both. */
 export function viewAt(spec: Spec, result: Result, catalog: Catalog, room: Rooms, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS, via: string[] = []): { spec: Spec; plan: Plan; scene: Scene; fit: Fit; gave: string[] } {
   const plan = resolve(spec, result, catalog, rules, presets), full = expand(spec, presets), q = full.query;
   const scene = buildScene(plan, q, result, catalog), custom = customMarks().get(plan.layout);

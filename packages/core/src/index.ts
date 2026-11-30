@@ -22,6 +22,6 @@ export { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, un
 export { COLUMN_PAD, columnRoom } from './scene.ts';
 export { BAND_BAR, BARE_PAD, DELTA_FULL, GRID_LEAST, NOTE_LEAST, NOTICE_HEIGHT, NUMBER_SHORT, PLOT_TOP, POINT_INSET, RAMP_BLOCK, SEATS_LEAST, SIZE_KEY_BLOCK, X_AXIS_BLOCK } from './sizes.ts';
 export { numberNeed, queried, ruleFor } from './fit.ts';
-export { CELL, DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, numberSizes, type NumberForm, type NumberSizes } from './sizes.ts';
+export { CELL, DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, UNIT_KEY_BLOCK, numberSizes, type NumberForm, type NumberSizes } from './sizes.ts';
 export { inProgressNote } from './prose.ts';
 export { boardSelect, boardViews, holds, select, whereOf, type Board, type BoardView, type Gesture, type Proposal, type Shared } from './board.ts';

@@ -57,6 +57,15 @@ describe('explain', () => {
     const read = { forms: [{ fit: '', inline: 150, block: 52 }], delta: null, note: null };
     expect(of('trend', { inline: 120, number: read }).entries.find((b) => b.rule === 'number')!.why).toBe('rule "number" needs 150 px wide and 52 px tall of the view, and it has 120 × natural height');
   });
+  it('says how many of a list\'s rows show in a box, and that nobody asked where the rows\' room is their surface\'s to say', () => {
+    const rows = (name: string, room: ExplainRoom) => of(name, room).entries.filter((b) => b.rule === 'whole-rows').map((b) => [b.part, b.what, b.why, b.lever ?? ''].join(' | '));
+    expect(rows('pages', { inline: 346, block: 100 })).toEqual(['rows | 3 of 8 rows shown | rule "whole-rows" needs 28 px tall of the room the rows have for the first and 32 px for each one after, and it has what the view\'s 100 px leave it | give the rows 252 px tall']);
+    expect(rows('pages', { inline: 346, block: 400, rows: { inline: 346, block: 61 } })[0]).toMatch(/^rows \| 2 of 8 rows shown \| .* and it has 61 px \|/);
+    expect([rows('pages', { inline: 346 }), rows('pages', { inline: 346, block: 400 })]).toEqual([[], []]);
+    // A list divided into series has a legend that wraps under its rows, as tall as its content.
+    expect(rows('likert', { inline: 346, block: 300 })).toEqual(['rows | not asked | rule "whole-rows" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask | ']);
+    expect(rows('likert', { inline: 346, block: 100 })[0]).toMatch(/^rows \| 2 of \d+ rows shown/);
+  });
   it('says a view a rule hands to another preset is drawn as that preset', () => {
     const e = of('units', { inline: 200 });
     expect(e.entries.at(-1)!.what).toMatch(/^drawn as "/);

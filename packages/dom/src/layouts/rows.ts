@@ -1,4 +1,4 @@
-import { COLUMNS_BLOCK, EM, columnRooms, inColumn, ruleFor, type PathNode, type RowNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { COLUMNS_BLOCK, EM, SLACK, columnRooms, inColumn, ruleFor, type PathNode, type RowNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { LEGEND_FIT, paintLegend } from '../chrome/legend.ts';
 import { attr, ensure, ensureSvg, keyed, prop, svg, text } from '../dom.ts';
 import { token } from '../tokens.ts';
@@ -75,10 +75,21 @@ const css = `
   block-size: calc(var(--uav-n) * (var(--uav-row-block) + var(--uav-row-gap))); overflow: visible; }
 /* A track is read from the side the page starts on, and a turned plot from the left: where the page reads from the right, it is turned over. */
 .uav-track:dir(rtl) svg { scale: -1 1; }
+/* Whole rows: core's \`whole-rows\` rule, as a stylesheet says it. The rows' room is the track they stand in (100%), the
+ * first row needs its own height of it and each one after a gap and a row more, and the need is read half a px under,
+ * as every rule's is (core's SLACK). fitTo() is the same sum at the same room (rowsRoom, below). */
 ${IN_BOX} {
-  :is(.uav-rows, .uav-track) { max-block-size: calc(round(down, 100% + var(--uav-row-gap), var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }
+  :is(.uav-rows, .uav-track) { max-block-size: calc(round(down, 100% + var(--uav-row-gap) + ${SLACK}px, var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }
   .uav-track { overflow: hidden; }
 }`;
+
+/** The room a list's rows have, in px: the track of the body's grid they stand in, before it is cut to whole rows.
+ * Null where the body is no list's, or is not laid out. It is what core's `whole-rows` rule is asked of (`Rooms.rows`). */
+export function rowsRoom(body: HTMLElement): number | null {
+  if (!body.querySelector(':scope > .uav-rows')) return null;
+  const track = parseFloat(getComputedStyle(body).gridTemplateRows.split(' ')[1] ?? '');
+  return Number.isFinite(track) ? track : null;
+}
 
 /** What the measured pass needs to set each column's room again from the widths it reads: the scene, the label's room,
  * and the cells that hold a room, by the rank of their column. */

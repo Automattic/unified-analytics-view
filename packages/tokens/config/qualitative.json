@@ -1,0 +1,17 @@
+{
+  "description": "The steps of a qualitative ramp that are chosen by hand, with a value per theme. Each takes the place of the step Leonardo makes for it (leonardo.colors.js), or stands after the last of them. Chartreuse, the first series, is Spacefast's brand green, and these are the colours Spacefast paints with beside it. In light: a tint (100), the green at 40% over white, which is fainter against the page than a tint's 1.35; a line (200); text (300), which is Spacefast's text green; and the readout of a number in dots (400), the hue at its deepest. In dark: the tint, and for the readout the green itself. But for the light tint, Leonardo's own steps come within a few digits of these, and they are not the same. Leonardo's dark steps for a line and for text stand, and no chart reads them: in dark the constant holds the contrast.",
+  "steps": {
+    "chartreuse": {
+      "light": {
+        "100": "#a5ffbc",
+        "200": "#01a433",
+        "300": "#007d26",
+        "400": "#0a160b"
+      },
+      "dark": {
+        "100": "#133116",
+        "400": "#1efe57"
+      }
+    }
+  }
+}

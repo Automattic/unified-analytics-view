@@ -1,7 +1,7 @@
 {
   "color": {
     "$type": "color",
-    "$description": "Spacefast's colour variables, by their names, as aliases into our ramps. Values here are the light theme; common.dark.tokens.json holds only the tokens that sit on a different step in dark. Translucent tokens are a color-mix() of another token, a deliberate deviation from the DTCG colour type so the alpha survives aliasing. The seq-* names are ours, not Spacefast's: the sequential ramp by step number, lowest value first, and seq-none for a cell with no data, which is not a step. So are the band-* names: three neutral steps for the parts a metric's range is divided into behind a mark, the strongest first. The neutral ramp flips with the theme, so they need no dark values.",
+    "$description": "Spacefast's colour variables, by their names, as aliases into our ramps. Values here are the light theme; common.dark.tokens.json holds only the tokens that sit on a different step in dark. Translucent tokens are a color-mix() of another token, a deliberate deviation from the DTCG colour type so the alpha survives aliasing. The seq-* names are ours, not Spacefast's: the sequential ramp by step number, lowest value first, and seq-none for a cell with no data, which is not a step. So are the band-* names: three neutral steps for the parts a metric's range is divided into behind a mark, the strongest first. The neutral ramp flips with the theme, so they need no dark values. A green word is the first series' green as text: success-text in light is the text step of its ramp, which is Spacefast's text green, and live is the first series' own text colour, which has a value per theme already.",
     "background": {
       "$value": "{surface.page}"
     },
@@ -78,7 +78,7 @@
       "$value": "{color.constant.green}"
     },
     "success-text": {
-      "$value": "{color.green.700}"
+      "$value": "{color.qual-chartreuse.300}"
     },
     "success-soft": {
       "$value": "{color.green.200}"
@@ -102,7 +102,7 @@
       "$value": "{color.constant.lime}"
     },
     "live": {
-      "$value": "{color.lime.700}"
+      "$value": "{mark.chartreuse-text}"
     },
     "seq-1": {
       "$value": "{color.seq.100}"

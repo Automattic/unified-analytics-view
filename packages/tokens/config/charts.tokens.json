@@ -188,8 +188,8 @@
         "$description": "The crosshair's word for a comparison: quieter than the surface, and the same in both themes."
       },
       "label-screen": {
-        "$value": "{color.lime.1000}",
-        "$description": "The lit cells of a number in dots, and at a tenth of it the unlit ones: the lime ramp's last step in both themes."
+        "$value": "{color.qual-chartreuse.400}",
+        "$description": "The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark."
       }
     },
     "border-radius": {

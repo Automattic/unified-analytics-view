@@ -80,7 +80,7 @@ h2 small { display: inline; }
 .elevation.sunk { background: var(--ua-color-well); }
 /* Something for glass to be over: the grid, and three discs of series colour. */
 .backdrop { padding: var(--ua-space-xl); border-radius: var(--ua-radius-lg);
-  background: radial-gradient(circle at 18% 30%, var(--ua-color-constant-rose) 0 44px, transparent 45px), radial-gradient(circle at 82% 28%, var(--ua-color-constant-lime) 0 36px, transparent 37px),
+  background: radial-gradient(circle at 18% 30%, var(--ua-color-constant-rose) 0 44px, transparent 45px), radial-gradient(circle at 82% 28%, var(--ua-color-constant-chartreuse) 0 36px, transparent 37px),
     radial-gradient(circle at 62% 84%, var(--ua-color-constant-teal) 0 52px, transparent 53px); }
 .panels :is(.ua-frost, .ua-crystal-surface) { box-sizing: border-box; inline-size: 260px; display: grid; gap: var(--ua-space-5xs); padding: var(--ua-space-s) var(--ua-space-m); }
 .panels :is(.ua-frost, .ua-crystal-surface) b { font-size: 36px; line-height: 1.1; font-variant-numeric: tabular-nums; }

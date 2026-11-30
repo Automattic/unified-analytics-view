@@ -1,7 +1,7 @@
 {
   "color": {
     "$type": "color",
-    "$description": "The colours that sit outside the ramps, the same in both themes. White and black are for where a design means white or black and not the end of a ramp. The constants are Spacefast's signal fills, which keep one value in light and dark: its marker, success and warning. Chartreuse, grass, teal, steel, rose and orange are the six colours a chart paints its series with, chosen by hand; each is also the seed of the qualitative ramp of its name (leonardo.colors.js).",
+    "$description": "The colours that sit outside the ramps, the same in both themes. White and black are for where a design means white or black and not the end of a ramp. The constants are Spacefast's signal fills, which keep one value in light and dark: its marker, success and warning. Chartreuse, grass, teal, steel, rose and orange are the six colours a chart paints its series with, chosen by hand; each is also the seed of the qualitative ramp of its name (leonardo.colors.js). Chartreuse is Spacefast's brand green, and keeps the name it had while it was the marker's lime.",
     "white": {
       "$value": {
         "colorSpace": "srgb",
@@ -64,7 +64,16 @@
         }
       },
       "chartreuse": {
-        "$value": "{color.constant.lime}"
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.9961,
+            0.3412
+          ],
+          "alpha": 1,
+          "hex": "#1efe57"
+        }
       },
       "grass": {
         "$value": {

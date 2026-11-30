@@ -70,9 +70,10 @@
   --ua-color-qual-grass-100: #8de7aa; /** Contrast ratio: 1.35 */
   --ua-color-qual-grass-200: #00a275; /** Contrast ratio: 3.00 */
   --ua-color-qual-grass-300: #007763; /** Contrast ratio: 5.00 */
-  --ua-color-qual-chartreuse-100: #c0e22b; /** Contrast ratio: 1.35 */
-  --ua-color-qual-chartreuse-200: #689d00; /** Contrast ratio: 3.00 */
-  --ua-color-qual-chartreuse-300: #4b750d; /** Contrast ratio: 5.00 */
+  --ua-color-qual-chartreuse-100: #a5ffbc; /** Chosen by hand. Contrast ratio: 1.09 */
+  --ua-color-qual-chartreuse-200: #01a433; /** Chosen by hand. Contrast ratio: 3.03 */
+  --ua-color-qual-chartreuse-300: #007d26; /** Chosen by hand. Contrast ratio: 4.86 */
+  --ua-color-qual-chartreuse-400: #0a160b; /** Chosen by hand. Contrast ratio: 17.01 */
   --ua-color-qual-orange-100: #ffc9a5; /** Contrast ratio: 1.35 */
   --ua-color-qual-orange-200: #f8580a; /** Contrast ratio: 3.00 */
   --ua-color-qual-orange-300: #c4312a; /** Contrast ratio: 5.00 */
@@ -87,9 +88,9 @@
   --ua-color-div-above-200: #b54f15; /** Contrast ratio: 4.70 */
   --ua-color-div-above-300: #894018; /** Contrast ratio: 6.85 */
   --ua-color-div-above-400: #5f3017; /** Contrast ratio: 10.00 */
-  --ua-color-seq-100: #cbed00;
-  --ua-color-seq-200: #80e955;
-  --ua-color-seq-300: #22de7e;
+  --ua-color-seq-100: #1efe57;
+  --ua-color-seq-200: #11ec76;
+  --ua-color-seq-300: #05db8c;
   --ua-color-seq-400: #00c99d;
   --ua-color-seq-500: #00b3ab;
   --ua-color-seq-600: #009dae;
@@ -102,6 +103,7 @@
   --ua-color-constant-lime: #d8f24b;
   --ua-color-constant-green: #8be583;
   --ua-color-constant-amber: #fbb605;
+  --ua-color-constant-chartreuse: #1efe57;
   --ua-color-constant-grass: #45d289;
   --ua-color-constant-teal: #00a09a;
   --ua-color-constant-steel: #395c85;
@@ -181,7 +183,6 @@
   --ua-charts-motion-delay-tooltip: 500ms;
   --ua-charts-motion-duration-roll: 384ms;
   --ua-charts-motion-duration-draw: 1400ms;
-  --ua-color-constant-chartreuse: var(--ua-color-constant-lime);
   --ua-color-foreground: var(--ua-color-neutral-1000);
   --ua-color-card-foreground: var(--ua-color-neutral-1000);
   --ua-color-popover-foreground: var(--ua-color-neutral-1000);
@@ -203,7 +204,7 @@
   --ua-color-destructive-text: var(--ua-color-red-700);
   --ua-color-destructive-soft: var(--ua-color-red-400);
   --ua-color-success: var(--ua-color-constant-green);
-  --ua-color-success-text: var(--ua-color-green-700);
+  --ua-color-success-text: var(--ua-color-qual-chartreuse-300);
   --ua-color-success-soft: var(--ua-color-green-200);
   --ua-color-warning: var(--ua-color-constant-amber);
   --ua-color-warning-text: var(--ua-color-amber-700);
@@ -211,7 +212,6 @@
   --ua-color-info: var(--ua-color-blue-700);
   --ua-color-info-soft: var(--ua-color-blue-300);
   --ua-color-marker: var(--ua-color-constant-lime);
-  --ua-color-live: var(--ua-color-lime-700);
   --ua-color-seq-1: var(--ua-color-seq-100);
   --ua-color-seq-2: var(--ua-color-seq-200);
   --ua-color-seq-3: var(--ua-color-seq-300);
@@ -298,7 +298,7 @@
   --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
   --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
   --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
-  --ua-charts-color-label-screen: var(--ua-color-lime-1000); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the lime ramp's last step in both themes. */
+  --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-charts-border-radius-bar: var(--ua-radius-xs);
   --ua-charts-border-radius-swatch: var(--ua-radius-xs);
   --ua-charts-font-family-tick: var(--ua-font-family-mono);
@@ -311,6 +311,7 @@
   --ua-color-card: var(--ua-surface-card);
   --ua-color-card-raised: var(--ua-surface-raised);
   --ua-color-popover: var(--ua-surface-raised);
+  --ua-color-live: var(--ua-mark-chartreuse-text);
   --ua-color-sidebar: var(--ua-surface-page);
   --ua-color-foreground-70: var(--ua-color-muted-foreground);
   --ua-color-foreground-60: var(--ua-color-muted-foreground);
@@ -371,12 +372,12 @@
   --ua-charts-color-delta-good: var(--ua-color-success-text);
   --ua-charts-color-delta-bad: var(--ua-color-destructive-text);
   --ua-charts-color-trend-neutral: var(--ua-color-muted-foreground);
-  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
+  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
@@ -454,9 +455,10 @@
   --ua-color-qual-grass-100: #0c2f2b; /** Contrast ratio: 1.35 */
   --ua-color-qual-grass-200: #006a5b; /** Contrast ratio: 3.00 */
   --ua-color-qual-grass-300: #009270; /** Contrast ratio: 5.00 */
-  --ua-color-qual-chartreuse-100: #212e11; /** Contrast ratio: 1.35 */
-  --ua-color-qual-chartreuse-200: #446811; /** Contrast ratio: 3.00 */
-  --ua-color-qual-chartreuse-300: #5c8e01; /** Contrast ratio: 5.00 */
+  --ua-color-qual-chartreuse-100: #133116; /** Chosen by hand. Contrast ratio: 1.38 */
+  --ua-color-qual-chartreuse-200: #0a6d22; /** Contrast ratio: 3.00 */
+  --ua-color-qual-chartreuse-300: #00952b; /** Contrast ratio: 5.00 */
+  --ua-color-qual-chartreuse-400: #1efe57; /** Chosen by hand. Contrast ratio: 14.30 */
   --ua-color-qual-orange-100: #590020; /** Contrast ratio: 1.35 */
   --ua-color-qual-orange-200: #b2262c; /** Contrast ratio: 3.00 */
   --ua-color-qual-orange-300: #e7491c; /** Contrast ratio: 5.00 */
@@ -478,14 +480,15 @@
   --ua-color-seq-500: #009dae;
   --ua-color-seq-600: #00b3ab;
   --ua-color-seq-700: #00c99d;
-  --ua-color-seq-800: #22de7e;
-  --ua-color-seq-900: #80e955;
-  --ua-color-seq-1000: #cbed00;
+  --ua-color-seq-800: #05db8c;
+  --ua-color-seq-900: #11ec76;
+  --ua-color-seq-1000: #1efe57;
   --ua-color-white: #ffffff;
   --ua-color-black: #000000;
   --ua-color-constant-lime: #d8f24b;
   --ua-color-constant-green: #8be583;
   --ua-color-constant-amber: #fbb605;
+  --ua-color-constant-chartreuse: #1efe57;
   --ua-color-constant-grass: #45d289;
   --ua-color-constant-teal: #00a09a;
   --ua-color-constant-steel: #395c85;
@@ -493,7 +496,6 @@
   --ua-color-constant-orange: #ff701e;
   --ua-light-hi: 0.8;
   --ua-light-lo: 0;
-  --ua-color-constant-chartreuse: var(--ua-color-constant-lime);
   --ua-color-foreground: var(--ua-color-neutral-1000);
   --ua-color-card-foreground: var(--ua-color-neutral-1000);
   --ua-color-popover-foreground: var(--ua-color-neutral-1000);
@@ -523,7 +525,6 @@
   --ua-color-info: var(--ua-color-blue-900);
   --ua-color-info-soft: var(--ua-color-blue-500);
   --ua-color-marker: var(--ua-color-constant-lime);
-  --ua-color-live: var(--ua-color-lime-1000);
   --ua-color-seq-1: var(--ua-color-seq-100);
   --ua-color-seq-2: var(--ua-color-seq-200);
   --ua-color-seq-3: var(--ua-color-seq-300);
@@ -583,6 +584,8 @@
   --ua-mark-grass: var(--ua-color-constant-grass);
   --ua-mark-grass-text: var(--ua-color-constant-grass);
   --ua-mark-grass-soft: var(--ua-color-qual-grass-100);
+  --ua-mark-chartreuse: var(--ua-color-constant-chartreuse);
+  --ua-mark-chartreuse-text: var(--ua-color-constant-chartreuse);
   --ua-mark-chartreuse-soft: var(--ua-color-qual-chartreuse-100);
   --ua-mark-orange: var(--ua-color-constant-orange);
   --ua-mark-orange-text: var(--ua-color-constant-orange);
@@ -593,11 +596,12 @@
   --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
   --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
   --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
-  --ua-charts-color-label-screen: var(--ua-color-lime-1000); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the lime ramp's last step in both themes. */
+  --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
   --ua-color-card-raised: var(--ua-surface-raised);
   --ua-color-popover: var(--ua-surface-raised);
+  --ua-color-live: var(--ua-mark-chartreuse-text);
   --ua-color-sidebar: var(--ua-surface-page);
   --ua-color-foreground-70: var(--ua-color-muted-foreground);
   --ua-color-foreground-60: var(--ua-color-muted-foreground);
@@ -605,11 +609,11 @@
   --ua-color-well: var(--ua-surface-screen);
   --ua-color-row-hover: color-mix(in srgb, var(--ua-color-muted) var(--ua-opacity-muted), transparent); /** Translucent on purpose: it lies behind a row of marks on whatever surface the view stands on, page, card or screen, so no one solid step is right. */
   --ua-color-ring: var(--ua-color-muted-foreground);
-  --ua-mark-chartreuse: var(--ua-color-constant-chartreuse);
-  --ua-mark-chartreuse-text: var(--ua-color-constant-chartreuse);
   --ua-charts-color-label: var(--ua-color-foreground);
   --ua-charts-color-grid: var(--ua-color-border);
   --ua-charts-color-axis-x: var(--ua-color-foreground-50);
+  --ua-charts-color-series-1: var(--ua-mark-chartreuse);
+  --ua-charts-color-series-1-text: var(--ua-mark-chartreuse-text);
   --ua-charts-color-series-1-soft: var(--ua-mark-chartreuse-soft);
   --ua-charts-color-series-2: var(--ua-mark-grass);
   --ua-charts-color-series-2-text: var(--ua-mark-grass-text);
@@ -654,14 +658,12 @@
   --ua-charts-color-delta-good: var(--ua-color-success-text);
   --ua-charts-color-delta-bad: var(--ua-color-destructive-text);
   --ua-charts-color-trend-neutral: var(--ua-color-muted-foreground);
-  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
-  --ua-charts-color-series-1: var(--ua-mark-chartreuse);
-  --ua-charts-color-series-1-text: var(--ua-mark-chartreuse-text);
+  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
@@ -738,9 +740,10 @@
   --ua-color-qual-grass-100: #0c2f2b; /** Contrast ratio: 1.35 */
   --ua-color-qual-grass-200: #006a5b; /** Contrast ratio: 3.00 */
   --ua-color-qual-grass-300: #009270; /** Contrast ratio: 5.00 */
-  --ua-color-qual-chartreuse-100: #212e11; /** Contrast ratio: 1.35 */
-  --ua-color-qual-chartreuse-200: #446811; /** Contrast ratio: 3.00 */
-  --ua-color-qual-chartreuse-300: #5c8e01; /** Contrast ratio: 5.00 */
+  --ua-color-qual-chartreuse-100: #133116; /** Chosen by hand. Contrast ratio: 1.38 */
+  --ua-color-qual-chartreuse-200: #0a6d22; /** Contrast ratio: 3.00 */
+  --ua-color-qual-chartreuse-300: #00952b; /** Contrast ratio: 5.00 */
+  --ua-color-qual-chartreuse-400: #1efe57; /** Chosen by hand. Contrast ratio: 14.30 */
   --ua-color-qual-orange-100: #590020; /** Contrast ratio: 1.35 */
   --ua-color-qual-orange-200: #b2262c; /** Contrast ratio: 3.00 */
   --ua-color-qual-orange-300: #e7491c; /** Contrast ratio: 5.00 */
@@ -762,14 +765,15 @@
   --ua-color-seq-500: #009dae;
   --ua-color-seq-600: #00b3ab;
   --ua-color-seq-700: #00c99d;
-  --ua-color-seq-800: #22de7e;
-  --ua-color-seq-900: #80e955;
-  --ua-color-seq-1000: #cbed00;
+  --ua-color-seq-800: #05db8c;
+  --ua-color-seq-900: #11ec76;
+  --ua-color-seq-1000: #1efe57;
   --ua-color-white: #ffffff;
   --ua-color-black: #000000;
   --ua-color-constant-lime: #d8f24b;
   --ua-color-constant-green: #8be583;
   --ua-color-constant-amber: #fbb605;
+  --ua-color-constant-chartreuse: #1efe57;
   --ua-color-constant-grass: #45d289;
   --ua-color-constant-teal: #00a09a;
   --ua-color-constant-steel: #395c85;
@@ -777,7 +781,6 @@
   --ua-color-constant-orange: #ff701e;
   --ua-light-hi: 0.8;
   --ua-light-lo: 0;
-  --ua-color-constant-chartreuse: var(--ua-color-constant-lime);
   --ua-color-foreground: var(--ua-color-neutral-1000);
   --ua-color-card-foreground: var(--ua-color-neutral-1000);
   --ua-color-popover-foreground: var(--ua-color-neutral-1000);
@@ -807,7 +810,6 @@
   --ua-color-info: var(--ua-color-blue-900);
   --ua-color-info-soft: var(--ua-color-blue-500);
   --ua-color-marker: var(--ua-color-constant-lime);
-  --ua-color-live: var(--ua-color-lime-1000);
   --ua-color-seq-1: var(--ua-color-seq-100);
   --ua-color-seq-2: var(--ua-color-seq-200);
   --ua-color-seq-3: var(--ua-color-seq-300);
@@ -867,6 +869,8 @@
   --ua-mark-grass: var(--ua-color-constant-grass);
   --ua-mark-grass-text: var(--ua-color-constant-grass);
   --ua-mark-grass-soft: var(--ua-color-qual-grass-100);
+  --ua-mark-chartreuse: var(--ua-color-constant-chartreuse);
+  --ua-mark-chartreuse-text: var(--ua-color-constant-chartreuse);
   --ua-mark-chartreuse-soft: var(--ua-color-qual-chartreuse-100);
   --ua-mark-orange: var(--ua-color-constant-orange);
   --ua-mark-orange-text: var(--ua-color-constant-orange);
@@ -877,11 +881,12 @@
   --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
   --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
   --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
-  --ua-charts-color-label-screen: var(--ua-color-lime-1000); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the lime ramp's last step in both themes. */
+  --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
   --ua-color-card-raised: var(--ua-surface-raised);
   --ua-color-popover: var(--ua-surface-raised);
+  --ua-color-live: var(--ua-mark-chartreuse-text);
   --ua-color-sidebar: var(--ua-surface-page);
   --ua-color-foreground-70: var(--ua-color-muted-foreground);
   --ua-color-foreground-60: var(--ua-color-muted-foreground);
@@ -889,11 +894,11 @@
   --ua-color-well: var(--ua-surface-screen);
   --ua-color-row-hover: color-mix(in srgb, var(--ua-color-muted) var(--ua-opacity-muted), transparent); /** Translucent on purpose: it lies behind a row of marks on whatever surface the view stands on, page, card or screen, so no one solid step is right. */
   --ua-color-ring: var(--ua-color-muted-foreground);
-  --ua-mark-chartreuse: var(--ua-color-constant-chartreuse);
-  --ua-mark-chartreuse-text: var(--ua-color-constant-chartreuse);
   --ua-charts-color-label: var(--ua-color-foreground);
   --ua-charts-color-grid: var(--ua-color-border);
   --ua-charts-color-axis-x: var(--ua-color-foreground-50);
+  --ua-charts-color-series-1: var(--ua-mark-chartreuse);
+  --ua-charts-color-series-1-text: var(--ua-mark-chartreuse-text);
   --ua-charts-color-series-1-soft: var(--ua-mark-chartreuse-soft);
   --ua-charts-color-series-2: var(--ua-mark-grass);
   --ua-charts-color-series-2-text: var(--ua-mark-grass-text);
@@ -938,14 +943,12 @@
   --ua-charts-color-delta-good: var(--ua-color-success-text);
   --ua-charts-color-delta-bad: var(--ua-color-destructive-text);
   --ua-charts-color-trend-neutral: var(--ua-color-muted-foreground);
-  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
-  --ua-charts-color-series-1: var(--ua-mark-chartreuse);
-  --ua-charts-color-series-1-text: var(--ua-mark-chartreuse-text);
+  --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);

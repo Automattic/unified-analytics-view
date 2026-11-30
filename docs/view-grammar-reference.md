@@ -843,18 +843,7 @@ The tldr prose is the last rung of every view, its accessible description, and w
 
 ## 17. Acceptance set
 
-The first six sample specs, `samples` in `packages/fixtures`, are the first acceptance tests. The rest are `moreSamples`, one for each form the bench shows.
-
-| Sample | Spec | Covers |
-|---|---|---|
-| Visitors over time | `use: "line"`, visitors by day, compared | A time series, a comparison, a partial bucket |
-| Top pages | `use: "bar-list"`, page views by page, limit 8 | A ranked list |
-| Channel mix | `use: "share-bar"`, visitors by channel | Part to whole |
-| Page views total | A query with no dimension and no layers | The tldr value alone, with its delta |
-| Present now | `use: "bar-list"`, present by page | An instant metric, so the number sits above the list |
-| Bars and a target | Layers written out: a bar and a rule | Authored layers and roles |
-
-Fixture facts to assert: visitors total 10,531 against 9,437 before (up 12%); page views 25,061 against 21,974 (up 14%); 28 daily rows, the last one partial; channel shares of 41, 28, 14, 8, 6 and 3 percent; 7 people present across 4 pages.
+Removed: the first six samples are `samples` in `packages/fixtures`, and the fixture facts they are held to are in `test/core.test.ts` ("fixture facts"). The number is kept so later sections keep theirs.
 
 ---
 

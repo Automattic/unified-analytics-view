@@ -37,12 +37,12 @@ const state = () => Object.fromEntries(new FormData(controls)) as { sample: stri
 
 type Box = [x: number, y: number, w: number, h: number];
 interface PartMeasure { box: Box; /** Reaches past the frame. */ outside: boolean; /** The most, in px, by which something in it holds more than its box shows: 0 when nothing is cut. */ clipped: number; /** Lines cut short with an ellipsis. */ ellipsis: number }
-export interface FrameMeasure { width: number; height: number; parts: Record<string, PartMeasure>; /** Parts whose boxes cross, where neither holds the other. */ overlaps: [string, string][] }
+export interface FrameMeasure { width: number; height: number; /** The view's type size, in px: what a fit rule's need is counted in. A capture from before it was kept has none. */ em?: number; parts: Record<string, PartMeasure>; /** Parts whose boxes cross, where neither holds the other. */ overlaps: [string, string][] }
 
 /** What shows in a frame once the container and the measured pass have had their say, in px from the frame's corner.
  * The readout under each frame and the capture script (capture.ts) both read this. */
 function measure(frame: HTMLElement): FrameMeasure {
-  const f = frame.getBoundingClientRect(), root = frame.querySelector('ua-view')?.shadowRoot, parts: Record<string, PartMeasure> = {}, els: Record<string, Element[]> = {};
+  const f = frame.getBoundingClientRect(), view = frame.querySelector('ua-view'), root = view?.shadowRoot, parts: Record<string, PartMeasure> = {}, els: Record<string, Element[]> = {};
   for (const p of PARTS) {
     const shown = [...(root?.querySelectorAll(`.uav-${p}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
     if (!shown.length) continue;
@@ -66,7 +66,9 @@ function measure(frame: HTMLElement): FrameMeasure {
     const [ax, ay, aw, ah] = parts[a]!.box, [bx, by, bw, bh] = parts[b]!.box;
     if (Math.min(ax + aw, bx + bw) - Math.max(ax, bx) > 1 && Math.min(ay + ah, by + bh) - Math.max(ay, by) > 1 && !nested(a, b)) overlaps.push([a, b]);
   }
-  return { width: Math.round(f.width), height: Math.round(f.height), parts, overlaps };
+  // The bench's label is fluid, so a view's em is not the same at every width, and a need of so many em is not so many px.
+  const em = view ? +parseFloat(getComputedStyle(view).fontSize).toFixed(2) : 0;
+  return { width: Math.round(f.width), height: Math.round(f.height), ...(em > 0 && { em }), parts, overlaps };
 }
 Object.assign(window, { benchMeasure: measure });
 

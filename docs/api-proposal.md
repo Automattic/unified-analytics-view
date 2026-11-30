@@ -46,6 +46,7 @@ A view needs `{ rows, totals, meta }`, and holds an answer to this:
 | How fresh it is | `meta.asOf`: the instant the data is complete to. `meta.stale: true` where the engine knows it is behind | Says so, by the engine's word. A view has no clock of its own, so it cannot tell | Not built |
 | What was left out of it | `meta.excluded: ["bots", "no-consent"]` | Says that the number is of less than everything, and of what | Not built |
 | That a metric is not available here | `meta.unavailable: { "revenue": "No store is connected" }`, with a null total | Shows the reason where it would show a dash | Not built |
+| Which buckets a total covers | `meta.totals: "to-date"` where `totals`, and each `@previous` beside them, count the unfinished bucket, and `"whole"` where they stop before it | Says "so far" of a total that counts an unfinished bucket, and can trust that the period before was cut at the same point. A view never sums its rows, so it cannot tell which it was given | Not built |
 | The zone its buckets were cut in | Each bucket named by the clock where it was cut: `2026-09-08` for a day in the site's zone | Writes "Sep 8" on every machine and never asks the viewer's zone. An instant in another zone would be written a day off | Built for bare dates; a site's time zone is yours to add |
 
 ## 5. What follows an agreement

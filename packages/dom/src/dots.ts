@@ -13,7 +13,8 @@
  * A page loads the face (packages/tokens/fonts/ans-mono-scroll.css). Where it has not, a number is set in the page's
  * own face, as a value the face has no character for is, and is set in the face when it arrives.
  *
- * A cell is CELL px, everywhere: the face's size does not move it, so two screens side by side have the same dots.
+ * A cell is CELL em of the view's type, set on a whole px: the number's own face does not move it, so two screens in
+ * views of one type have the same dots, and a view set in larger type has larger ones.
  * The lit cells have a colour of their own, the screen's label, and the unlit ones are a tenth of it.
  *
  * A screen is as wide as its room, to a whole cell, so screens in a row of equal rooms are equal. Where the number
@@ -33,10 +34,11 @@
  * painter is ported (packages/dots) they move to where both can read them. */
 import { once } from './motion.ts';
 import { token } from './tokens.ts';
-import { SHOWN, VISUALLY_HIDDEN } from './layout.ts';
+import { EM } from '@unified-analytics/core';
+import { SHOWN, VISUALLY_HIDDEN, em } from './layout.ts';
 
-/** A cell, in px: a dot of 3 and a gap of 1. */
-export const CELL = 4;
+/** A cell, in em of the view's type: 4 px at the default type, a dot of 3 and a gap of 1. The stylesheet sets it on a whole px. */
+export const CELL = 0.3;
 
 /** The characters a number is made of. The figures and the marks between them are the face's; the letters and signs
  * are units, set in type beside the cells (below). */
@@ -89,7 +91,8 @@ const U = 'var(--uav-u)', OPSZ = token('font-optical-size-display'), at = (scrol
  * cells that are left, whole. */
 const FIELD = Array.from({ length: 4 }, () => '█'.repeat(80)).join('\\A ');
 
-/** It joins the base sheet inside `@layer uav`. `--uav-u` is a cell.
+/** It joins the base sheet inside `@layer uav`. `--uav-u` is a cell: so much of the view's em, to the nearest whole px
+ * and never less than one, and its px at the default type where an engine cannot round.
  * The unlit cells are the face's own: its full cell, at the size and optical size the lit characters are set at, so an
  * unlit dot is drawn by the outline a lit one is and lies exactly under it. They are set in "Ans Mono", which a page
  * loads beside the scroll face (packages/tokens/fonts): the numerals' subset has no full cell, and the field never rolls.
@@ -104,7 +107,8 @@ const FIELD = Array.from({ length: 4 }, () => '█'.repeat(80)).join('\\A ');
  * The words stay in the document for a screen reader and for a copy, and are what shows where a shadow is not
  * drawn: under forced colours. */
 export const DOTS_CSS = `
-.uav-glyphs, .uav-number { --uav-u: ${CELL}px; }
+.uav-glyphs, .uav-number { --uav-u: ${Math.round(EM * CELL)}px; }
+@supports (inline-size: round(1px, 1px)) { .uav-glyphs, .uav-number { --uav-u: max(1px, round(${em(CELL)}, 1px)); } }
 .uav-glyphs { position: relative; isolation: isolate; display: flex; direction: ltr; box-sizing: border-box; overflow: hidden; vertical-align: middle; color: ${token('color-label-screen')};
   inline-size: round(down, 100%, var(--uav-u)); }
 .uav-hole .uav-glyphs { display: inline-flex; inline-size: auto; }

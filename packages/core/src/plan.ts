@@ -151,7 +151,9 @@ function checkReadout(readout: unknown, q: Query, catalog: Catalog, result: Resu
       + (Object.hasOwn(catalog.metrics, of) ? 'A metric is read out once the query asks for it: add "' + of + '" to query.metrics' + (f === of ? ', and remove it from "readout".' : '.') : 'Name one of those, or remove it from "readout".'));
     if (f === of + '@previous') throw new Error(n + ', which is the period before, and that is read out wherever the query compares. ' + (q.compare === 'previous' ? 'Remove it from "readout".' : 'Write "compare": "previous" in the query, and remove it from "readout".'));
     // The engine's to send, as a companion on a channel is, so it is looked for in the result. An empty result has none to show.
-    if (row && !(f in row)) throw new Error(n + ', which the result does not return. With "' + of + '" it returns: ' + (Object.keys(row).filter((c) => baseOf(c) === of && c !== of).join(', ') || 'nothing') + '.');
+    // What it could name instead: what came with the metric, less the period before, which the list refuses above.
+    const others = Object.keys(row ?? {}).filter((c) => baseOf(c) === of && c !== of && c !== of + '@previous').join(', ');
+    if (row && !(f in row)) throw new Error(n + ', which the result does not return. With "' + of + '" it returns: ' + (others ? others + '. Name one of those, or remove it from "readout".' : 'nothing. Remove it from "readout".'));
   }
   return [...new Set(readout as string[])];
 }

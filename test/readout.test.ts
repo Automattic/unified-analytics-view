@@ -20,11 +20,16 @@ describe('a metric that no mark draws', () => {
   it('and where the view has a crosshair, which says its lines alone, the readout stands with it', () => {
     const count = (s: Spec) => {
       const q = expand(s).query, result = runQuery(q), plan = resolve(s, result, catalog), scene = buildScene(plan, q, result, catalog), at = rowsAt(scene, q, result);
-      return [q.metrics.flatMap((m) => saidOf(m, at.rows[1]![0]!, q, plan.layers, plan.readout)).length, crossMarks(scene, plan.layers, at.rows, catalog).get(scene.rows![1]!)!.length];
+      const fields = q.metrics.flatMap((m) => saidOf(m, at.rows[1]![0]!, q, plan.layers, plan.readout)), marks = crossMarks(scene, plan.layers, at.rows, catalog).get(scene.rows![1]!)!;
+      // The last is the element's own test: the crosshair stands alone where its lines say every field the row does.
+      return [fields.length, marks.length, fields.every((f) => marks.some((m) => m.field === f))];
     };
-    expect(count(samples.trend!.spec)).toEqual([2, 2]);      // each line is said on its axis, and there is no more
-    expect(count(spec)).toEqual([4, 2]);                    // the sign-ups, and theirs of the period before
-    expect(count(moreSamples.fan!.spec)).toEqual([5, 1]);    // the interval's ends, which an area draws and no axis says, and the two read out
+    expect(count(samples.trend!.spec)).toEqual([2, 2, true]);      // each line is said on its axis, and there is no more
+    expect(count(spec)).toEqual([4, 2, false]);                   // the sign-ups, and theirs of the period before
+    expect(count(moreSamples.fan!.spec)).toEqual([5, 1, false]);   // the interval's ends, which an area draws and no axis says, and the two read out
+    // Two lines of one field are two marks and say one field: by count the crosshair would stand alone, and the least would be said nowhere.
+    const twice: Spec = { ...moreSamples.fan!.spec, layers: [{ mark: 'line', encode: { x: 'date.day', y: 'response_time' } }, { mark: 'line', encode: { x: 'date.day', y: 'response_time' } }], readout: ['response_time@min'] };
+    expect(count(twice)).toEqual([2, 2, false]);
   });
 });
 
@@ -76,7 +81,7 @@ describe('what a spec\'s readout cannot name is refused, with where it is said f
     const { compare: _compare, ...alone } = dumbbell.query;
     expect(err({ spec: 'view/0', use: 'bar-list', query: alone, readout: ['pageviews@previous'] })).toMatch(/Write "compare": "previous" in the query, and remove it from "readout"\.$/);
   });
-  it('a companion the result does not return', () => expect(no(['pageviews@p99'])).toBe('The spec\'s "readout" names "pageviews@p99", which the result does not return. With "pageviews" it returns: pageviews@previous, pageviews@rank.'));
+  it('a companion the result does not return', () => expect(no(['pageviews@p99'])).toBe('The spec\'s "readout" names "pageviews@p99", which the result does not return. With "pageviews" it returns: pageviews@rank. Name one of those, or remove it from "readout".'));
   it('and an empty result, which has no row to look in, refuses none', () => {
     const q = dumbbell.query;
     expect(err({ ...dumbbell, readout: ['pageviews@p99'] }, runQuery(q, 'empty'))).toBeUndefined();

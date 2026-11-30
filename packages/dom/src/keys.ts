@@ -140,7 +140,7 @@ export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][];
 
 /** A value a crosshair marks at one point of a plot: how far up the plot it is, what it says, which y axis it is read
  * on (the second unit's is the far one), and the line it is a point of. */
-export interface CrossMark { t: number; text: string; side: 0 | 1; role?: string; series?: string }
+export interface CrossMark { t: number; text: string; side: 0 | 1; role?: string; series?: string; /** The field of the row it says. */ field: string }
 
 /** What each line of a plot draws at each of its rows, by row: a line's value there, in its metric's format, and where
  * the scene set it. A line is read against the axes, so these are what a crosshair says on them. A filled area says
@@ -163,7 +163,7 @@ export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog
         if (row?.[field] == null || seen.has(id)) continue;
         seen.add(id);
         const partial = prev ? '' : partialNote(row, F);
-        out.set(p.row, (out.get(p.row) ?? []).concat({ t: p.y, text: F.value(row[field] as number, def) + (partial && ' ' + partial), side, ...(n.role && { role: n.role }), ...(n.series != null && { series: n.series }) }));
+        out.set(p.row, (out.get(p.row) ?? []).concat({ t: p.y, text: F.value(row[field] as number, def) + (partial && ' ' + partial), side, field, ...(n.role && { role: n.role }), ...(n.series != null && { series: n.series }) }));
       }
     }
   });
@@ -232,8 +232,9 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
 :is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) ${IS.hover} { ${HOVER.around} }
 svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
-/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. */
-.uav-readout { z-index: 1; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); }
+/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. It stands
+ * over a plot raised for its crosshair (below), which it may be shown with, where it is not in the top layer. */
+.uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); }
 /* At a point of a split plot it is a head and a line to each series: a swatch of its paint, its name, and its value at the end. */
 .uav-readout[data-lines] { display: grid; grid-template-columns: ${em(SWATCH.readout)} minmax(0, 1fr) auto; column-gap: 0.5em; align-items: center; min-inline-size: min(20em, 100%); }
 .uav-readout[data-lines] > b { grid-column: 1 / -1; font-weight: inherit; }
@@ -487,7 +488,9 @@ export class Keys {
     const marks = point ? this.#crossAt(key!, series) : [], i = this.#keys.indexOf(key ?? ''), pair = this.#pair(i);
     // A crosshair says each line's value there and no more. Where the row says more, a metric or a companion that no
     // line draws, it would be said nowhere a reader looks: the readout stands with the crosshair.
-    const at = pair ?? this.#rows[i]?.[0], cross = marks.length > 0 && (!at || this.#q!.metrics.flatMap((m) => saidOf(m, at, this.#q!, this.#layers, this.#also)).length <= marks.length);
+    // By field and not by count: two lines of one field say it twice, and a field neither says.
+    const at = pair ?? this.#rows[i]?.[0], drawn = new Set(marks.map((m) => m.field));
+    const cross = marks.length > 0 && (!at || this.#q!.metrics.flatMap((m) => saidOf(m, at, this.#q!, this.#layers, this.#also)).every((f) => drawn.has(f)));
     if (!point || cross) hideReadout(tip);
     this.#drawCross(point, marks, how);
     if (!point) return;

@@ -334,7 +334,7 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | A metric on x, and no dimension | `band` | The same grid, lit up to the metric's place in its `domain` | A hundredth of the domain |
 | A metric on `angle`, a dimension on `color`, `sweep: "half"` | `radial` | Seats round a half circle | One, up to a hundred seats, and beyond that a round number |
 
-Glyphs are counted, so they are never drawn smaller than can be told apart: short of the room it needs, a form becomes the plainer preset of the same query (section 9). A line under the glyphs says what one is worth, "Each is 500".
+Glyphs are counted, so they are never drawn smaller than can be told apart: short of the room they need, a form becomes the plainer preset of the same query (section 9). That room is one, whatever the form: 21 em wide and 12 tall, which is ten glyphs with an axis and the line under them (section 10.1 and Decided 78). The line says what a glyph is worth, "Each is 500".
 
 ### A custom mark is a candidate
 
@@ -637,8 +637,9 @@ Some of the room the default rules ask, in em of the view's type, with what that
 | A list's row | 2.1, with 6.75 for its label | 28, and 90 |
 | A share bar | 8.25 wide, and 12.75 for its whole legend | 110, and 170 |
 | A circle | 5.4 by 4.8 | 72 by 64 |
+| Counted glyphs, in any form | 21 wide, 12 tall | 280 by 160 |
 
-Every need is one of forty picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58).
+Every need is one of thirty-six picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58, and 78 for the four that went).
 
 **Known to be weak:** a bar list keeps every row and then jumps to the number, with no step between (Open 6). The thresholds are still picked by eye.
 

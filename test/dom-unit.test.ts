@@ -27,6 +27,6 @@ describe('a unit\'s glyphs in the DOM', () => {
     expect(css).not.toContain('.uav-unit-key');
     const fig = '.uav[data-layout="band"]', swap = (id: string) => '  ' + fig + ':has(~ .uav-fallback[data-rule="' + id + '"]) { display: none; }\n  ' + fig + ' ~ .uav-fallback[data-rule="' + id + '"] { display: block; }\n}';
     expect(css).toContain('/* band unit */\n@container uav-view (inline-size < calc(21em - 0.5px)) {\n' + swap('unit'));
-    expect(css).toContain('/* band unit-alone */\n@container uav-view (block-size < calc(16.5em - 0.5px)) {\n' + swap('unit-alone'));
+    expect(css).toContain('/* band unit-alone */\n@container uav-view (block-size < calc(12em - 0.5px)) {\n' + swap('unit-alone'));
   });
 });

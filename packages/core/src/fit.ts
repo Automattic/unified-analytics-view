@@ -74,8 +74,8 @@ const LEAST = {
   grid: { inline: 11.25, block: 6.75 }, gridKeys: { inline: 18, block: 11.25 },
   /** A notice. */
   notice: { inline: 11.25, block: 3 },
-  /** Counted glyphs, across, and each form of them, tall: a stack, a run of rows, a grid of a hundred with its legend, one under the number, seats. */
-  glyphs: 21, stack: 12, run: 9, hundred: 13.5, hundredAlone: 16.5, seats: 15,
+  /** Counted glyphs, whatever their form: across, what a plot with its axes needs, and tall, ten of them with an axis and the line that says what one is worth. */
+  glyphs: { inline: 21, block: 12 },
 };
 /** Every part of a plot's body, and of a list's: what a rule takes where the view is its number alone. */
 const PLOT = ['plot', 'points', 'point-labels', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'legend', 'ramp', 'size', 'unit-key'];
@@ -154,23 +154,20 @@ export const FIT_RULES: FitRule[] = [
     hide: ROWS, show: ['number'] },
   /* The `unit` mark, in each layout it draws in. Glyphs are counted, so under the room that takes they are not drawn
    * smaller: the view becomes the preset of the same query that needs less, whole, and that one steps down to the
-   * number by its own rules. What a glyph is worth is said in a line under the glyphs, and that line is the key to
-   * them: a count of dots says nothing with no word of what one is. So no rule takes the line alone, and the room a
-   * form needs is its glyphs' and the line's together. A rule names the mark, so the layout's other views are not
-   * asked. A grid with no dimension has no share bar to become, so the rule after it gives it the gauge, which reads
-   * the same metric against the same range. A grid divided by a dimension has no line: its cells are hundredths.
-   * ponytail: a form whose glyph is worth one has no line, and gives way at the height one would need all the same.
-   * A rule cannot ask what a view shows. Let one name a part it is for (`has`), if those 3 em are ever missed. */
-  { id: 'unit',       layout: 'cartesian', mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.stack },                           // a stack, where a plot has its axes, and the line
-    hide: [], fallback: 'bar' },
-  { id: 'unit',       layout: 'rows',      mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.run },                           // a run of ten beside its label and its value: three rows and the line
-    hide: [], fallback: 'bar-list' },
-  { id: 'unit',       layout: 'band',      mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.hundred },                           // a hundred cells, and a legend under them
-    hide: [], fallback: 'share-bar' },
-  { id: 'unit-alone', layout: 'band',      mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.hundredAlone },                           // a hundred cells under the number, and the line
-    hide: [], fallback: 'gauge' },
-  { id: 'unit',       layout: 'radial',    mark: 'unit', container: 'view', needs: { inline: LEAST.glyphs, block: LEAST.seats },                           // up to a hundred seats, the line and the legend
-    hide: [], fallback: 'pie-semi-circle' },
+   * number by its own rules. The room is one, whatever the form: a stack's, which is ten glyphs with an axis and the
+   * line under them. That line says what a glyph is worth, and is the key to them: a count of dots says nothing with
+   * no word of what one is. So no rule takes the line alone, and the room is the glyphs' and the line's together. A
+   * legend under the glyphs is not counted: it has a ladder of its own (`legend`, above), and in a box the element has
+   * it down to its one line before the glyphs go. A rule names the mark, so the layout's other views are not asked. A
+   * grid with no dimension has no share bar to become, so the rule after it gives it the gauge, which reads the same
+   * metric against the same range.
+   * ponytail: one height for every form. A run could keep its glyphs in less, three rows and the line, and a grid
+   * under the number is drawn smaller than a grid alone before it goes. Give a form a need of its own if either is missed. */
+  { id: 'unit',       layout: 'cartesian', mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'bar' },               // a stack, where a plot has its axes
+  { id: 'unit',       layout: 'rows',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'bar-list' },          // a run of ten beside its label and its value
+  { id: 'unit',       layout: 'band',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'share-bar' },         // a hundred cells, and a legend under them
+  { id: 'unit-alone', layout: 'band',      mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'gauge' },             // a hundred cells under the number
+  { id: 'unit',       layout: 'radial',    mark: 'unit', container: 'view', needs: LEAST.glyphs, hide: [], fallback: 'pie-semi-circle' },   // up to a hundred seats, and a legend under them
 ];
 
 /** The rule a layout has under an id. A part with no rule needs no room. */

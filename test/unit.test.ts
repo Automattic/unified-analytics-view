@@ -341,10 +341,17 @@ describe('refusals, each naming its fix', () => {
 describe('fallbacks: under the room its glyphs need, a form becomes the preset of the same query that needs less', () => {
   it('each form has a rule that names the mark and the preset, by the room a plot with axes needs across', () => {
     expect(FIT_RULES.filter((r) => r.fallback).map((r) => [r.layout, r.id, r.mark, r.fallback, r.needs])).toEqual([
-      // Each form's height is its glyphs' and the line's that says what one is worth. A grid divided by a dimension has no line.
-      ['cartesian', 'unit', 'unit', 'bar', { inline: 21, block: 12 }], ['rows', 'unit', 'unit', 'bar-list', { inline: 21, block: 9 }],
-      ['band', 'unit', 'unit', 'share-bar', { inline: 21, block: 13.5 }], ['band', 'unit-alone', 'unit', 'gauge', { inline: 21, block: 16.5 }],
-      ['radial', 'unit', 'unit', 'pie-semi-circle', { inline: 21, block: 15 }]]);
+      // One room for every form: ten glyphs tall with an axis and the line that says what one is worth, which is a stack's.
+      ['cartesian', 'unit', 'unit', 'bar', { inline: 21, block: 12 }], ['rows', 'unit', 'unit', 'bar-list', { inline: 21, block: 12 }],
+      ['band', 'unit', 'unit', 'share-bar', { inline: 21, block: 12 }], ['band', 'unit-alone', 'unit', 'gauge', { inline: 21, block: 12 }],
+      ['radial', 'unit', 'unit', 'pie-semi-circle', { inline: 21, block: 12 }]]);
+  });
+  it('so in a box every form draws its glyphs at 160 px tall, and a px under that none does', () => {
+    for (const name of NAMES) {
+      const [fits, short] = [160, 159].map((h) => run(specs[name]!, 346, h));
+      expect([fits!.gave, short!.gave, short!.plan.preset], name).toEqual([[], [GAVE(name)], FORMS[name]![1]]);
+      expect(fits!.plan.layers.some((l) => l.mark === 'unit'), name).toBe(true);
+    }
   });
   for (const name of NAMES) it(name + ': at 279 px it is that preset\'s scene to the node, and from there steps down by that preset\'s own rules', () => {
     const spec = specs[name]!, [layout, fallback] = FORMS[name]!, other: Spec = { ...spec, layers: undefined, use: fallback };

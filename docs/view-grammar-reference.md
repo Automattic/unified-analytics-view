@@ -538,7 +538,7 @@ Where it appears is the container's decision:
 
 - It is the whole view where there are no layers, and what remains when the marks go.
 - It stands beside the plot when the axes go.
-- It sits above the marks by the rule `tldrValue.above`: by default only for an instant metric, and a context can pass `always`.
+- It sits above the marks by the rule `tldrValue.above`. By default, `trend`, that is over a plot along time, whatever its marks, and for an instant metric (Decided 80). A context can pass `instant`, for an instant metric alone, or `always`.
 
 A delta is up or down with a percentage, "No change" (under 0.5%), "New" (the period before was zero), or "No prior period" (it is null). Its colour follows the metric's polarity.
 
@@ -622,7 +622,7 @@ A `{name}` is filled with what the view has for it, already in the locale. An en
 Each part has a rule that says the room it needs, and gives way on its own when its container is short of it. For a plot the effect is a ladder:
 
 1. Labels on points go, and a legend becomes a label at each line's end.
-2. The axes and the grid go. The number stands beside the bare plot in their place.
+2. The axes and the grid go. The number stands beside the bare plot in their place: over a plot along time it stood above the plot until then.
 3. The layers that are not `primary` go, by the plot's own box.
 4. The marks go. The number stays.
 5. The number takes its shorter forms, and then the tldr prose is all that is left.
@@ -945,6 +945,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
+80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number. (November 30)
 
 ### Open
 
@@ -954,7 +955,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 4. Settled: Decided 23.
 5. Label collision: build or source.
 6. A bar list when narrow, and what a collapsed ranking should show.
-7. Whether a trend shows the tldr value above the plot by default. It is the rule `tldrValue.above`, and the default says no. Answered November 30, and not built yet: it does, by default.
+7. Settled: Decided 80.
 8. Settled: Decided 72.
 9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waits for a look; whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
 10. Settled: Decided 24.

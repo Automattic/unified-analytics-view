@@ -3,7 +3,7 @@ import { SLACK, fitTo, needAt, type FitRule, type Room } from './fit.ts';
 import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
-import { facets, layoutOf, resolve } from './plan.ts';
+import { alongTime, facets, layoutOf, resolve } from './plan.ts';
 import { filterSaid } from './prose.ts';
 import { buildScene, layerKeys, measuresOf } from './scene.ts';
 import { baseOf } from './types.ts';
@@ -97,7 +97,8 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
 
   // Where each part comes from: a guide from the field on its channel, a part of marks from the layers drawn in it.
   const keys = layerKeys(plan.layers), source = (part: string): { from: string; why: string } => {
-    if (part === 'number' || part === 'hole') return { from: 'query.metrics[0]', why: 'the total of "' + q.metrics[0] + '", from the engine' };
+    // Over a plot along time the number is there by the container's rule, which no spec sets.
+    if (part === 'number' || part === 'hole') return { from: 'query.metrics[0]', why: 'the total of "' + q.metrics[0] + '", from the engine' + (part === 'number' && alongTime(plan.layout, plan.layers, catalog) ? ', which a plot along time carries over its marks by the container\'s rule (tldrValue.above)' : '') };
     if (part === 'notice') return { from: 'result', why: 'no rows came back' };
     const ch = GUIDE_CHANNEL[part], on = plan.layers.map((l, k) => ((l.encode as Record<string, unknown> | undefined)?.[ch!] != null ? k : -1)).filter((k) => k >= 0);
     // The second y axis is the last layer's to measure on y; every other guide is the first's.

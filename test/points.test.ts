@@ -110,7 +110,7 @@ describe('size', () => {
   it('dots on a time axis keep their sizes while the key says what a size is, and in the bare plot they are one size', () => {
     const spec: Spec = { query: { metrics: ['visitors', 'pageviews'], by: ['date.day'], range: '28d' }, layers: [{ mark: 'dot', encode: { x: 'date.day', y: 'visitors', size: 'pageviews' } }] };
     const wide = run(spec, 346), bare = run(spec, 250), dots = (r: typeof wide) => r.ratio.nodes.filter((n) => n.kind === 'circle' && n.part === 'plot') as { size?: number; opacity?: number }[];
-    expect(wide.ratio.parts).toEqual(['y-axis', 'plot', 'x-axis', 'size']);
+    expect(wide.ratio.parts).toEqual(['number', 'y-axis', 'plot', 'x-axis', 'size']);
     expect(new Set(dots(wide).map((n) => n.size)).size).toBeGreaterThan(1);
     // Bare beside the number there is no room for the key, so no dot is said to be bigger than another: the rule that takes the key has them drawn at one size.
     expect(shown(bare)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', dots: 'one' } });

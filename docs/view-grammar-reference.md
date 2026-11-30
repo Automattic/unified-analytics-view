@@ -718,7 +718,6 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 **Status: the HTML and CSS painter is Proven (`packages/dom`, the `<ua-view>` element). No other is built.**
 
 - **Tokens, not colours.** A painter maps paint tokens to CSS custom properties, in the token structure of `@automattic/charts` under our own prefix: `series.1` is `--ua-charts-color-series-1`. `packages/dom/src/tokens.ts` lists the public tokens with the value each falls back to, so a page that loads none still gets a legible view. Light and dark are token sets.
-- **Intrinsic sizing.** The element plans once for each change of data, and CSS fits the view on resize. Bars are HTML placed by custom properties, and lines and areas are a stretched SVG. Every size is in em (section 10.2), so a theme's type is the one thing that sets how large a view is drawn.
 - **Text stays in the DOM,** so it stays crisp, takes tokens and is reachable by keyboard.
 - **Isolation.** A view must not inherit or leak styles on a page it does not own: it is a custom element with shadow DOM.
 - **Direction.** A plot's frame runs left to right whichever way the page reads, and a circle runs clockwise. What mirrors with the page is the legend, the keys, the number's block, the prose, a band and a list of rows.
@@ -797,7 +796,6 @@ Owed: a pass with a screen reader. What to do and what should be heard is writte
 - Positions are registered custom properties, so the **design system's motion tokens** animate them in plain CSS.
 - **What needs script:** a line's shape when its data changes, and a switch between layouts.
 - Nothing animates while a container is being resized. A change of data or of spec does.
-- Reduced motion is respected everywhere.
 
 ---
 
@@ -819,7 +817,7 @@ Three answers have a sentence of their own:
 | Empty | "Visitors: nothing recorded in the last 28 days." |
 | A total the engine does not give | "Correlation: no figure in the last 28 days." |
 
-It is derived because a view's data is live and an authored sentence is not: "up 12%" is false tomorrow. It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
+It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
 
 Every word is the catalog's or the query's. The words that are not, such as "right now" and "no figure", are entries of the view's own table (`WORDS`, section 10), which a container may replace.
 

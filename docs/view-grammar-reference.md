@@ -2,7 +2,7 @@
 
 For the author of a view, a person or an agent: what a spec may say, what becomes of it, and why. As of November 30, 2026.
 
-`docs/vision.md` says what the project is for, and every Decided and Open item here is weighed against it. The same contract is data: the schemas in `packages/core/schema/`, and `describe()` in `packages/agent`. How each part came to be built is in `docs/archive/` and in git.
+`docs/vision.md` says what the project is for, and every Decided and Open item here is weighed against it. The same contract is data: the schemas in `packages/core/schema/`, and `describe()` in `packages/agent`. How each part came to be built is in `docs/focus-plan.md`, in `docs/archive/` and in git.
 
 **Status labels.** A section or an item is one of:
 
@@ -866,7 +866,7 @@ Removed: what was built is in `README.md` and `CLAUDE.md`. The number is kept so
 
 ## 19. Decisions and open questions
 
-Each entry is the decision. What led to it, and what building it found, is in git and in `docs/archive/`.
+Each entry is the decision, in a sentence or two, with the section that says the rule. What led to it, and what building it found, is not written here: it is in `docs/focus-plan.md`, in `docs/archive/` for the plans built before it, and in git, which has each entry's date. An entry that no longer holds stays, as a stub with its number.
 
 ### Decided
 

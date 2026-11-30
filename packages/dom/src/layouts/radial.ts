@@ -43,7 +43,7 @@ const css = `
 /* What the plot draws about a centre (core's ROUND_MARKS): a line round the circle and the fill in from it, drawn by the
  * plot's painter over the arcs, and dots at their places in the part's box, as seats are. None takes the pointer: a
  * place round the circle is chosen by its slice, or by the share of the circle that stands in for one. */
-.uav-radial .uav-round path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.uav-radial .uav-round path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-dasharray: var(--uav-pattern-dash, none); stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .uav-radial .uav-round path[data-fill] { fill: var(--uav-paint); stroke: none; }
 .uav-radial > .uav-dots { inset: var(--uav-rim, 0px); }
 .uav-radial > .uav-dots i:not([data-unit]) { pointer-events: none; }

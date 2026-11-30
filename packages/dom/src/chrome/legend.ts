@@ -1,6 +1,7 @@
 import { lineOf } from '../layout.ts';
 import { TINT, type Scene, type TextNode } from '@unified-analytics/core';
 import { attr, ensure, keyed, nodePaint, pageWay, paintVar, prop, text } from '../dom.ts';
+import { PATTERN_PLAIN } from './pattern.ts';
 import { SWATCH, swatch as asSwatch } from './swatch.ts';
 
 /* The legend: what each colour is. One component, in the two forms a scene asks for, told apart by its nodes.
@@ -37,9 +38,10 @@ export const LEGEND_CSS = `
 
 /** A view with no legend left and nothing in its place, for a layout's `fit` under the rule that sets `split: plain`:
  * every mark whose colour the legend was the key to is in the first series' paint, over what each wrote on itself, and
- * a tint among them in that paint's tint. The series are still parted, by their gaps and their lines. */
+ * a tint among them in that paint's tint. With the paint goes the pattern that told a series by more than its colour
+ * (chrome/pattern.ts). The series are still parted, by their gaps and their lines. */
 export const SPLIT_PLAIN: Record<string, string> = {
-  '[data-legend]:not([data-tone])': '--uav-paint: ' + paintVar('series.1') + ' !important;',
+  '[data-legend]:not([data-tone])': '--uav-paint: ' + paintVar('series.1') + ' !important; ' + PATTERN_PLAIN,
   '[data-legend][data-tone]': '--uav-paint: ' + nodePaint({ paint: 'series.1', kind: 'rect', tone: TINT.tone, opacity: TINT.opacity }) + ' !important;',
 };
 

@@ -4,6 +4,7 @@ import { paintAxes, thinAxis } from '../chrome/axes.ts';
 import { SPLIT_PLAIN, paintLegend } from '../chrome/legend.ts';
 import { paintRamp } from '../chrome/ramp.ts';
 import { SIZE_MOST, paintSize } from '../chrome/size.ts';
+import { FILL } from '../chrome/pattern.ts';
 import { RULE } from '../chrome/rule.ts';
 import { token } from '../tokens.ts';
 import { LABEL, cut } from '../chrome/label.ts';
@@ -61,7 +62,7 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
  * it, and a value below zero hangs from the zero line. With no start it rises from the bottom. */
 .uav-bars i { position: absolute; inset-inline-start: calc(var(--uav-x) * 100%); inline-size: calc(var(--uav-w) * 100% - var(--uav-gap-x, 0px));
   inset-block-end: calc(min(var(--uav-v0, 0), var(--uav-v)) * 100%); block-size: max(0px, calc(max(var(--uav-v) - var(--uav-v0, 0), var(--uav-v0, 0) - var(--uav-v)) * 100% - var(--uav-gap-y, 0px)));
-  background: var(--uav-paint); border-radius: ${token('border-radius-bar')}; }
+  ${FILL} border-radius: ${token('border-radius-bar')}; }
 /* Bars that share a row are parted by a line's width, as a pie's segments are: the ones side by side give it up at
  * their far edge, and the ones in a stack at their top. The scene sets them edge to edge, and the gap is px, so it is here. */
 .uav-bars i[data-beside] { --uav-gap-x: ${token('stroke-width-rule')}; }
@@ -70,8 +71,9 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
 /* A point scale puts its first and last marks 2 px inside the plot. */
 .uav-body[data-scale="point"] svg { inset-inline-start: ${POINT_INSET}em; inline-size: calc(100% - ${2 * POINT_INSET}em); }
 .uav-body[data-scale="point"] .uav-x-axis { margin-inline: ${POINT_INSET}em; }
-/* A path is drawn so wherever the plot's painter draws one: in a plot, and down the rows of a list (rows.ts). */
-:is(.uav-plot, .uav-track) path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+/* A path is drawn so wherever the plot's painter draws one: in a plot, and down the rows of a list (rows.ts). A line
+ * has its series' dash where patterns show (chrome/pattern.ts), under the one a scene gives it: a tail not yet whole. */
+:is(.uav-plot, .uav-track) path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-dasharray: var(--uav-pattern-dash, none); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 :is(.uav-plot, .uav-track) path[data-fill] { fill: var(--uav-paint); stroke: none; }
 /* When a plot first shows, its lines and the fills under them draw in from the start of x to its end, as the readout
  * sketch's curve does. Only then: paint() marks the SVG it has just made, and the mark comes off when the drawing is

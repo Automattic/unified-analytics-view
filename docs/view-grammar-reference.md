@@ -18,14 +18,11 @@ Section 19 is the log of what is decided and what is open. Section numbers and i
 
 A small grammar of marks, a spec format, and renderers, for showing the answer to an analytics query. Collection, storage and the query engine are built elsewhere.
 
-1. **A view is specified once.** An author writes a spec and decides where it renders. The spec carries no size, no breakpoint and no presentation switch: the container it lands in decides how it is presented.
-2. **Chart types are presets, not primitives.** A "bar chart" is a saved combination of marks and encodings. The grammar never sees a chart type's name.
-3. **A valid spec always draws something meaningful.** An invalid one fails with a message that names the fix.
-4. **Specs are mostly written by agents.** So: a small closed vocabulary, plain JSON, a published schema, and errors an agent can act on.
-5. **Structure and rendering are apart.** A scene stands between them, so the look of every mark can be designed and replaced.
-6. **Polish is part of the system.** Accessibility, transitions and label collision are written once against the grammar, not once for each chart.
-7. **The core has no DOM and no framework.** The first container is a browser, and the same spec serves an agent, a canvas painter and a native shell.
-8. **It works on any site.** A view cannot rely on its page's styles, and depends on no feature of one browser without a fallback.
+`docs/vision.md` says what it holds to, and Decided 1, 4, 7, 11 and 14 are the decisions that follow from it. Three principles the vision does not say:
+
+- **Specs are mostly written by agents.** So: a small closed vocabulary, plain JSON, a published schema, and errors an agent can act on.
+- **Polish is part of the system.** Accessibility, transitions and label collision are written once against the grammar, not once for each chart.
+- **It works on any site.** A view cannot rely on its page's styles, and depends on no feature of one browser without a fallback.
 
 ---
 
@@ -50,7 +47,7 @@ spec ──► expand ──► plan ──► scene ──► fit ──► pai
 | **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set (section 10) |
 | **Painter** | The scene, the fit | Pixels. HTML and CSS today (`packages/dom`) |
 
-Everything up to and including the fit is pure and has no DOM. d3 is used for scales, path geometry and array helpers, and there is no chart library.
+Everything up to and including the fit is pure, and has no DOM and no framework. d3 is used for scales, path geometry and array helpers, and there is no chart library.
 
 ---
 

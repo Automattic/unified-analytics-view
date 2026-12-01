@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, EM, FIT_RULES, applies, explain, fitTo, hasOf, needAt, type FitRule } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, applies, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, type FitRule } from '@unified-analytics/core';
 import { catalog, moreSamples, samples, scenarios } from '@unified-analytics/fixtures';
 import { heights, run, shown, specs, trend, widths } from './helpers.ts';
 
@@ -102,6 +102,20 @@ describe('fitTo: a view at a room, read off its rules', () => {
     expect(at(299, [list, bar], { fills: () => true })).toMatchObject({ parts: [], fallback: list });
     expect(at(299, [list, bar], { fills: (use: string) => use === 'share-bar' }).fallback).toBe(bar);
     expect(at(300, [list, bar], { fills: () => true }).fallback).toBeUndefined();
+    expect(at(299, [list, bar], { fills: () => true }).becomes).toBe('bar-list');
+  });
+  it('a rule of no layout is its mark\'s in whatever layout draws it, and names the preset for each', () => {
+    const glyphs = R('glyphs', { inline: 300 }, { layout: undefined, mark: 'unit', fallback: { toy: ['share-bar', 'gauge'], other: 'bar' } }), holds = { marks: ['unit'], fills: () => true };
+    expect(at(299, [glyphs], holds)).toMatchObject({ parts: [], fallback: glyphs, becomes: 'share-bar' });
+    expect(at(299, [glyphs], { ...holds, fills: (use: string) => use !== 'share-bar' }).becomes).toBe('gauge');
+    expect(fitTo({ ...scene, layout: 'other' }, { view: { inline: 299 }, em: 1 }, [glyphs], holds).becomes).toBe('bar');
+    // Not of a view that does not hold the mark, nor in a layout it names no preset for, nor where the query fills none of them.
+    expect(at(299, [glyphs], { marks: ['bar'], fills: () => true }).fallback).toBeUndefined();
+    expect(fitTo({ ...scene, layout: 'matrix' }, { view: { inline: 299 }, em: 1 }, [glyphs], holds).fallback).toBeUndefined();
+    expect(at(299, [glyphs], { ...holds, fills: () => false }).fallback).toBeUndefined();
+    // What it gave up is said by the layout it was drawn in, and one that hides is asked the same way.
+    expect([gaveWay(glyphs, 'toy'), fallbackOf(glyphs, 'toy'), fallbackOf(glyphs, 'matrix')]).toEqual(['toy (unit)', 'share-bar', undefined]);
+    expect(at(299, [R('key', { inline: 300 }, { layout: undefined, mark: 'unit', hide: ['legend'] })], holds).parts).toEqual(['plot', 'axis']);
   });
 });
 

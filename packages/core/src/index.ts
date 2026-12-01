@@ -15,7 +15,7 @@ export { LOCALE, UNITS, formatBin, formatDimension, formatUnit, formatValue, for
 export type { Delta, Formats } from './format.ts';
 export { SERIES, SIZES, TINT, common, seqScale, sizeKey, sizeStep, tooManySeries } from './scene.ts';
 export { radius as dotRadius } from './sizes.ts';
-export { fallbackRule, gaveWay } from './fit.ts';
+export { fallbackOf, fallbackRule, gaveWay } from './fit.ts';
 export { customMarks, registerMark, type CustomMark, type MarkView } from './marks.ts';
 export { FIELDS, NEEDS, READS, type Field, type Held, type Reads } from './reads.ts';
 export { GUIDES, guidesOf, type Guide } from './guides.ts';

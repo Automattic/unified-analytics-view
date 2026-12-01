@@ -39,7 +39,10 @@ const anyOf = (sel: string[]) => (sel.length > 1 ? ':is(' + sel.join(', ') + ')'
  * Rules are written in order, so where two set the same thing the later one wins. */
 export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): string {
   return rules.map((r) => {
-    name(r.id, r, 'the id'); name(r.layout, r, 'the layout');
+    name(r.id, r, 'the id');
+    // A rule is of a layout, or of a mark in whatever layout draws it. One of neither would be asked of every view.
+    if (r.layout != null) name(r.layout, r, 'the layout');
+    else if (!r.mark) throw new Error('Fit rule "' + r.id + '" names no layout. Give "layout", or "mark" for a rule that is its mark\'s in whatever layout draws it.');
     if (!r.needs || typeof r.needs !== 'object') throw new Error('Fit rule "' + r.id + '" has no "needs". Give the room its part needs, in em, for example { "inline": 21 }.');
     for (const k of ['hide', 'show'] as const) if (r[k] != null && !Array.isArray(r[k])) throw new Error('Fit rule "' + r.id + '" gives "' + k + '" as ' + JSON.stringify(r[k]) + '. It is a list: write ' + JSON.stringify([r[k]]) + '.');
     if (r.container !== 'view' && r.container !== 'plot') throw new Error('Fit rule "' + r.id + '" names the container ' + JSON.stringify(r.container) + '. Use "view" or "plot".');
@@ -47,8 +50,8 @@ export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): strin
     // such word: the view beside the figure is there only where the rule is this view's (view.ts). The word is in
     // :where(), which weighs nothing: rules override one another by their order, and one for a mark is no heavier.
     // A rule for a kind of view (`has`) asks the same way, of what the figure says it has (core's hasOf).
-    const fig = '.uav[data-layout="' + r.layout + '"]' + (r.mark && !r.fallback ? ':where([data-marks~="' + name(r.mark, r, 'the mark') + '"])' : '') + (r.has ? ':where([data-has~="' + name(r.has, r, 'what the view has') + '"])' : '');
-    const more = extras[r.layout]?.[r.id] ?? {};
+    const fig = '.uav' + (r.layout != null ? '[data-layout="' + r.layout + '"]' : '') + (r.mark && !r.fallback ? ':where([data-marks~="' + name(r.mark, r, 'the mark') + '"])' : '') + (r.has ? ':where([data-has~="' + name(r.has, r, 'what the view has') + '"])' : '');
+    const more = (r.layout != null && extras[r.layout]?.[r.id]) || {};
     const own = Object.entries(r.set ?? {}).map(([k, v]) => '--uav-' + name(k, r, 'the switch') + ': ' + name(v, r, 'the switch value') + ';').concat(more[''] ?? []).join(' ');
     const body = [
       r.hide?.length ? fig + ' ' + anyOf(r.hide.map((t) => target(t, r, 'the hide target'))) + ' { display: none; }' : '',
@@ -63,7 +66,7 @@ export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): strin
     return Object.entries(r.needs ?? {}).filter(([, em]) => em != null).map(([axis, em]) => {
       if ((axis !== 'inline' && axis !== 'block') || !Number.isFinite(em)) throw new Error('Fit rule "' + r.id + '" needs ' + JSON.stringify(r.needs) + '. Give "inline" or "block" as a number of em.');
       // A sum of needs is said to four places: 5.7 + 0.9 + 4.8 is 11.4, and not the float it adds up to.
-      return '/* ' + r.layout + ' ' + r.id + ' */\n@container uav-' + r.container + ' (' + axis + '-size < calc(' + +em.toFixed(4) + 'em - ' + SLACK + 'px)) {\n' + body + '\n}';
+      return '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */\n@container uav-' + r.container + ' (' + axis + '-size < calc(' + +em.toFixed(4) + 'em - ' + SLACK + 'px)) {\n' + body + '\n}';
     }).join('\n');
   }).filter(Boolean).join('\n');
 }

@@ -78,7 +78,7 @@ describe('compileFitRules', () => {
     const css = compileFitRules(FIT_RULES);
     const needs = FIT_RULES.reduce((n, r) => n + Object.keys(r.needs).length, 0);
     expect(css.match(/@container /g)).toHaveLength(needs);
-    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(FIT_RULES.map((r) => '/* ' + r.layout + ' ' + r.id + ' */'));
+    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(FIT_RULES.map((r) => '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */'));
     for (const r of FIT_RULES) for (const part of r.show ?? []) expect(css).toContain('.uav-' + part + ' { display: block; }');
   });
 
@@ -86,6 +86,12 @@ describe('compileFitRules', () => {
     const bad: FitRule = { id: 'x', layout: 'cartesian', container: 'view', needs: { inline: 100 }, hide: ['plot } :host { display: none'] };
     expect(() => compileFitRules([bad])).toThrow(/not a name\. Use letters, digits/);
     expect(() => compileFitRules([{ ...bad, hide: [], needs: { inline: '1px) or (x' as unknown as number } }])).toThrow(/as a number of em/);
+  });
+
+  it('a rule of no layout is its mark\'s in whatever layout draws it, and one of neither is refused', () => {
+    const forDots: FitRule = { id: 'dots', mark: 'dot', container: 'view', needs: { inline: 15 }, hide: ['legend'] };
+    expect(compileFitRules([forDots])).toBe('/* dot dots */\n@container uav-view (inline-size < calc(15em - 0.5px)) {\n  .uav:where([data-marks~="dot"]) .uav-legend { display: none; }\n}');
+    expect(() => compileFitRules([{ ...forDots, mark: undefined }])).toThrow('Fit rule "dots" names no layout. Give "layout", or "mark" for a rule that is its mark\'s in whatever layout draws it.');
   });
 
   it('says how to write a list given as a bare value, and a rule with no needs', () => {

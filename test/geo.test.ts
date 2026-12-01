@@ -5,7 +5,7 @@ import { catalog, countries, moreSamples, runQuery, scenarios } from '@unified-a
 import { GEO_RULES, geoMark, type Shapes } from '@unified-analytics/geo';
 import { geoPainter, zoomBox } from '@unified-analytics/geo/dom';
 import world from '@unified-analytics/geo/countries-110m.json';
-import { errOf as err, run, shapes, shown, validView as view } from './helpers.ts';
+import { errOf as err, run, shapes, shown, validView as view, strays } from './helpers.ts';
 
 // Step 8 of docs/archive/chart-coverage-plan.md: the `geo` mark, which is a custom mark, registered by the fixtures with their
 // boundary shapes. It is held to a sweep, facts and golden scenes of its own. The registry
@@ -24,7 +24,7 @@ describe('the sweep', () => {
         const all = ratio.nodes.map((n) => n.key);
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
         for (const n of dots(ratio)) expect(n.x! >= 0 && n.x! <= 1 && n.y! >= 0 && n.y! <= 1 && n.size! >= 1 && n.size! <= 4, 'symbol: ' + at + ' ' + n.key).toBe(true);
         if (plan.layout === 'geo') expect(ratio.aspect, at).toBe(ASPECT);
       }

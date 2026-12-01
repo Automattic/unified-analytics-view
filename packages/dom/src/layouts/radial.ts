@@ -3,6 +3,7 @@ import { LEGEND_FIT, LEGEND_SWAP, hideCutLegends, legendBlock, paintLegend } fro
 import { attr, ensure, hits, keyed, svg, paintVar, prop, text } from '../dom.ts';
 import { FROM_TOP, IN_BOX, NUMBER_ALONE, holdShape, type LayoutPainter } from '../layout.ts';
 import { FOCUS, HOVER, token } from '../tokens.ts';
+import { paintHatch } from '../chrome/pattern.ts';
 import { paintUnitKey, unitDot } from '../chrome/unit.ts';
 import { LABEL } from '../chrome/label.ts';
 import { thinLabels } from '../measure.ts';
@@ -40,10 +41,13 @@ const css = `
 .uav-radial svg { pointer-events: none; }
 .uav-radial svg path { pointer-events: auto; }
 .uav-radial svg:is(.uav-under, .uav-round) { position: absolute; inset: var(--uav-rim, 0px); inline-size: auto; block-size: auto; }
+/* The patterns over the arcs (chrome/pattern.ts) lie where the arcs are drawn: the SVG keeps its view box's shape in the
+ * middle of the part's own box, which the rim's room all round leaves another shape where the circle is a half. */
+.uav-radial > .uav-hatch { inset: var(--uav-rim, 0px); margin: auto; inline-size: min(100cqi, 100cqi + 2 * var(--uav-rim, 0px) * (1 - var(--uav-aspect, 1))); aspect-ratio: var(--uav-aspect, 1); }
 /* What the plot draws about a centre (core's ROUND_MARKS): a line round the circle and the fill in from it, drawn by the
  * plot's painter over the arcs, and dots at their places in the part's box, as seats are. None takes the pointer: a
  * place round the circle is chosen by its slice, or by the share of the circle that stands in for one. */
-.uav-radial .uav-round path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.uav-radial .uav-round path { fill: none; stroke: var(--uav-paint); stroke-width: ${token('stroke-width-line')}; stroke-dasharray: var(--uav-pattern-dash, none); stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .uav-radial .uav-round path[data-fill] { fill: var(--uav-paint); stroke: none; }
 .uav-radial > .uav-dots { inset: var(--uav-rim, 0px); }
 .uav-radial > .uav-dots i:not([data-unit]) { pointer-events: none; }
@@ -130,6 +134,7 @@ export const radial: LayoutPainter = {
     let own = part.querySelector<SVGSVGElement>(':scope > svg:not(.uav-under)');
     if (!own) own = part.appendChild(svg('svg'));
     own.setAttribute('viewBox', box);
+    const hatch = ensure(part, 'div', 'uav-hatch');
     let below = part.querySelector<SVGSVGElement>(':scope > svg.uav-under');
     if (!below && under.length) { below = part.insertBefore(svg('svg'), own); below.setAttribute('class', 'uav-under'); below.setAttribute('aria-hidden', 'true'); }
     if (below) { below.setAttribute('viewBox', box); keyed(below, under, () => 'path', (el, n) => turn(el as SVGElement, n)); }
@@ -150,6 +155,8 @@ export const radial: LayoutPainter = {
     part.toggleAttribute('data-half', aspect !== 1);
     prop(part, '--uav-aspect', aspect); prop(body, '--uav-rows', rows.length); prop(part, '--uav-radial-most', seats.length ? '18em' : null);
     keyed(own, points.concat(bare), () => 'path', (el, n) => { turn(el as SVGElement, n); el.toggleAttribute('data-bare', bare.includes(n)); });
+    // An arc is drawn about the origin at a radius of 50, in a view box 100 across and 100 / aspect down.
+    paintHatch(hatch, below ? [own, below] : [own], arcs, `translate(.5 ${0.5 * aspect}) scale(.01 ${0.01 * aspect})`);
     const dots = ensure(part, 'div', 'uav-dots');
     attr(dots, 'data-hits', seats.length ? 'x' : null);
     keyed(dots, circles, () => 'i', (el, n) => { prop(el, '--uav-x', n.x); prop(el, '--uav-t', n.y); unitDot(el, n); });

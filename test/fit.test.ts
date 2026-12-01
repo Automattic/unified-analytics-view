@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, EM, FIT_RULES, applies, explain, fitTo, hasOf, needAt, type FitRule } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, PULSE_ROOM, applies, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, numberNeed, numberSizes, type FitRule, type NumberSizes } from '@unified-analytics/core';
 import { catalog, moreSamples, samples, scenarios } from '@unified-analytics/fixtures';
-import { heights, run, shown, specs, trend, widths } from './helpers.ts';
+import { heights, run, shown, specs, strays, trend, widths } from './helpers.ts';
 
 /* How a view gives way when room is short is data, the fit rules, and one function reads them at a room with no
  * browser: fitTo(). A stylesheet compiled from the same rules reads them the same way (test/dom-compile.test.ts), and
@@ -102,6 +102,20 @@ describe('fitTo: a view at a room, read off its rules', () => {
     expect(at(299, [list, bar], { fills: () => true })).toMatchObject({ parts: [], fallback: list });
     expect(at(299, [list, bar], { fills: (use: string) => use === 'share-bar' }).fallback).toBe(bar);
     expect(at(300, [list, bar], { fills: () => true }).fallback).toBeUndefined();
+    expect(at(299, [list, bar], { fills: () => true }).becomes).toBe('bar-list');
+  });
+  it('a rule of no layout is its mark\'s in whatever layout draws it, and names the preset for each', () => {
+    const glyphs = R('glyphs', { inline: 300 }, { layout: undefined, mark: 'unit', fallback: { toy: ['share-bar', 'gauge'], other: 'bar' } }), holds = { marks: ['unit'], fills: () => true };
+    expect(at(299, [glyphs], holds)).toMatchObject({ parts: [], fallback: glyphs, becomes: 'share-bar' });
+    expect(at(299, [glyphs], { ...holds, fills: (use: string) => use !== 'share-bar' }).becomes).toBe('gauge');
+    expect(fitTo({ ...scene, layout: 'other' }, { view: { inline: 299 }, em: 1 }, [glyphs], holds).becomes).toBe('bar');
+    // Not of a view that does not hold the mark, nor in a layout it names no preset for, nor where the query fills none of them.
+    expect(at(299, [glyphs], { marks: ['bar'], fills: () => true }).fallback).toBeUndefined();
+    expect(fitTo({ ...scene, layout: 'matrix' }, { view: { inline: 299 }, em: 1 }, [glyphs], holds).fallback).toBeUndefined();
+    expect(at(299, [glyphs], { ...holds, fills: () => false }).fallback).toBeUndefined();
+    // What it gave up is said by the layout it was drawn in, and one that hides is asked the same way.
+    expect([gaveWay(glyphs, 'toy'), fallbackOf(glyphs, 'toy'), fallbackOf(glyphs, 'matrix')]).toEqual(['toy (unit)', 'share-bar', undefined]);
+    expect(at(299, [R('key', { inline: 300 }, { layout: undefined, mark: 'unit', hide: ['legend'] })], holds).parts).toEqual(['plot', 'axis']);
   });
 });
 
@@ -124,12 +138,129 @@ describe('the rule set', () => {
     const swap = (id: string, needs: FitRule['needs']) => ({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.id === id ? { ...r, needs } : r)) });
     const at = (rules = CONTAINER_RULES, w = 250, h: number | null = null, sc: (typeof scenarios)[number] = 'typical') => shown(run(trend, w, h, sc, { rules }));
     expect(at().parts).toEqual(['number', 'plot']);
-    expect(at({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.layout === 'cartesian' && r.id === 'axes' ? { ...r, needs: { inline: 15 } } : r)) }).parts).toEqual(['y-axis', 'plot', 'x-axis']);
+    expect(at({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.layout === 'cartesian' && r.id === 'axes' ? { ...r, needs: { inline: 15 } } : r)) }).parts).toEqual(['number', 'y-axis', 'plot', 'x-axis']);
     // A part with no rule needs no room, so it is never given up.
-    expect(at({ ...CONTAINER_RULES, fit: [] }, 20, 10)).toEqual({ parts: ['y-axis', 'plot', 'x-axis'], set: {}, hidden: [], rules: [] });
+    expect(at({ ...CONTAINER_RULES, fit: [] }, 20, 10)).toEqual({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {}, hidden: [], rules: [] });
     // A context that moves a rule moves what it takes: the middle date, and the room a notice has.
     expect([at(CONTAINER_RULES, 346).hidden, at(swap('mid-tick', { inline: 22.5 }), 346).hidden]).toEqual([['x-tick.mid'], []]);
-    expect([at(CONTAINER_RULES, 346, 30, 'empty').parts, at(swap('notice', { inline: 11.25, block: 1.5 }), 346, 30, 'empty').parts]).toEqual([['number'], ['notice']]);
+    // Under a notice's room the view is its number, and a box of 30 px has not that either: it is the sentence.
+    expect([at(CONTAINER_RULES, 346, 30, 'empty').parts, at(swap('notice', { inline: 11.25, block: 1.5 }), 346, 30, 'empty').parts]).toEqual([['prose'], ['notice']]);
+  });
+});
+
+/* The number's forms were the measured pass's to decide. They are rules now (reference, Decided 79): a need that is the
+ * size of the number's own text, which a surface that set the type says with the room, and core reckons where none does. */
+describe('the number\'s own rules: a need that is the size of its text', () => {
+  // About what a browser reads off "10,482" and "10.5k" in type, with a change and a note: what test/dom-measure.test.ts holds the element to.
+  const sizes: NumberSizes = { forms: [{ fit: '', inline: 130, block: 52 }, { fit: 'short', inline: 105, block: 52 }, { fit: 'small short', inline: 74, block: 42 }], delta: 190, note: { inline: 100, block: 16 } };
+  const alone = { layout: 'none', parts: ['number'], nodes: [] };
+  const at = (inline: number, block: number | null = null, rules = FIT_RULES) => fitTo(alone, { view: { inline, block }, number: sizes }, rules);
+  const held = (inline: number, block: number | null = null) => at(inline, block).held.map((h) => h.rule.id);
+
+  it('each holds from one em under the size it asks for, and not at that size', () => {
+    // Across: the change in full, the value whole, its short form in the number's face, the note, and the least the number is set at.
+    for (const [id, inline] of [['delta', 190], ['value', 130], ['short', 105], ['note', 100], ['number', 74]] as const) {
+      expect(held(inline), id + ' at its need').not.toContain(id);
+      expect(held(inline - EM), id + ' an em under').toContain(id);
+    }
+    // And tall, in a box: the note needs its line under the number, and the number its own height without it.
+    for (const [id, block] of [['note', 68], ['number', 52]] as const) {
+      expect(held(346, block), id + ' at its need').not.toContain(id);
+      expect(held(346, block - EM), id + ' an em under').toContain(id);
+    }
+    expect(held(346)).toEqual([]);
+  });
+  it('they are the ladder: a shorter value, a smaller one, a shorter change, no note, and then the sentence', () => {
+    expect(at(346)).toMatchObject({ parts: ['number'], set: {}, hidden: [] });
+    expect(at(170)).toMatchObject({ parts: ['number'], set: { delta: 'short' }, hidden: [] });
+    expect(at(120)).toMatchObject({ parts: ['number'], set: { number: 'short', delta: 'short' }, hidden: [] });
+    expect(at(104)).toMatchObject({ parts: ['number'], set: { number: 'small', delta: 'short' }, hidden: [] });
+    expect(at(80)).toMatchObject({ parts: ['number'], set: { number: 'small', delta: 'short' }, hidden: ['number.note'] });
+    expect(at(73)).toMatchObject({ parts: ['prose'], hidden: ['number.note', 'number'] });
+    expect(at(73).held.at(-1)).toMatchObject({ rule: { id: 'number' }, hid: ['number'], showed: ['prose'] });
+  });
+  it('a height is asked of the number as the rules before have set it', () => {
+    // In its smaller face the number is 42 tall, so its note has room in 58 and it stands in 42. Whole, it is 52.
+    expect([at(104, 58).hidden, at(120, 58).hidden]).toEqual([[], ['number.note']]);
+    expect([at(104, 42).parts, at(120, 42).parts, at(346, 51).parts]).toEqual([['number'], ['prose'], ['prose']]);
+  });
+  it('a rule that holds says what it needed, in em, as any rule does', () => {
+    const [value, , , note] = at(80).held.map((h) => h.rule);
+    expect(value).toMatchObject({ id: 'value', of: 'value', needs: { inline: 130 / EM } });
+    expect(note).toMatchObject({ id: 'note', needs: { inline: 100 / EM, block: (42 + 16) / EM } });
+    expect(numberNeed('number', sizes, { number: 'small' })).toEqual({ inline: 74, block: 42 });
+    // On a screen of dots the number is cut to its room before it is given up: the least screen is eleven cells.
+    expect(numberNeed('number', { ...sizes, screen: 4 }).inline).toBe(44);
+    // A shorter form is never asked for more room than a fuller one, and a number with no change or note has no rule for one.
+    expect(numberNeed('short', { ...sizes, forms: [sizes.forms[0]!, { fit: 'short', inline: 140, block: 52 }] }).inline).toBe(130);
+    expect([numberNeed('delta', { ...sizes, delta: null }), numberNeed('note', { ...sizes, note: null })]).toEqual([{ inline: undefined }, {}]);
+  });
+  it('are the container\'s to replace, as every rule is: with none of them the number gives way to nothing', () => {
+    expect(at(20, 20, FIT_RULES.filter((r) => !r.of))).toMatchObject({ parts: ['number'], set: {}, held: [] });
+    expect(FIT_RULES.filter((r) => r.of).map((r) => [r.id, r.layout, r.of])).toEqual([['value', 'none', 'value'], ['short', 'none', 'short'], ['delta', 'none', 'delta'], ['note', 'none', 'note'], ['number', 'none', 'number']]);
+  });
+  it('are asked of any layout, where the number shows alone or over its marks: beside them its layout sets it', () => {
+    const ids = (w: number, h: number | null = null, spec = trend) => run(spec, w, h).fit.held.map((x) => x.rule.id).filter((id) => FIT_RULES.some((r) => r.of && r.id === id));
+    // A trend at 250 is its number beside a bare plot, and at 120 its number alone. With its axes it shows no number.
+    expect([run(trend, 250).fit.parts, ids(250), ids(700)]).toEqual([['number', 'plot'], [], []]);
+    expect([run(trend, 120).fit.parts, ids(120), ids(100)]).toEqual([['number'], ['delta'], ['value', 'short', 'delta', 'note']]);
+    // Over a list, the number that has no room takes the list with it.
+    expect([run(specs.live!, 346, 100).fit.parts, run(specs.live!, 346, 30).fit.parts]).toEqual([['number', 'rows'], ['prose']]);
+  });
+  it('core reckons the sizes from the scene\'s text where no surface says them: the value in cells of its own face, the words by their characters', () => {
+    const nodes = [{ part: 'number', key: 'value', text: '10,482', short: '10.5k' }, { part: 'number', key: 'delta', text: '↑ 12% on previous period', short: '↑ 12%' }, { part: 'number', key: 'sub', text: 'Sum of daily counts' }];
+    // A cell is 0.3 em on a whole px, 4 at the default type. Five slots of six and a comma of four, less the last column, and a cell on each side: 35.
+    const said = numberSizes(nodes)!;
+    expect(said.forms).toEqual([{ fit: '', inline: 140, block: 60 }, { fit: 'short', inline: 116, block: 60 }, { fit: 'small short', inline: 116, block: 60 }]);
+    expect([said.screen, said.note!.block, Math.round(said.delta!), Math.round(said.note!.inline)]).toEqual([4, 16, 158, 110]);
+    // In larger type the cells are larger, on a whole px still.
+    expect([numberSizes(nodes, 20)!.forms[0], numberSizes(nodes, 15)!.screen]).toEqual([{ fit: '', inline: 210, block: 90 }, 5]);
+    // A value alone is its seven rows and a cell over and under. One with a note keeps the row that parts them. A pulse before it is counted on both sides, as the ruler counts it.
+    expect(numberSizes([nodes[0]!])!.forms[0]!.block).toBe(36);
+    expect(numberSizes([{ part: 'number', key: 'pulse' }, { part: 'number', key: 'value', text: '7' }, nodes[2]!])!.forms[0]).toEqual({ fit: '', inline: 7 * 4 + 2 * PULSE_ROOM * EM, block: 40 });
+    expect(numberSizes([{ part: 'plot' }])).toBeNull();
+    // What a surface read is asked in its place.
+    const scene = { layout: 'none', parts: ['number'], nodes };
+    expect([fitTo(scene, { view: { inline: 135 } }, FIT_RULES).set.number, fitTo(scene, { view: { inline: 135 }, number: sizes }, FIT_RULES).set.number]).toEqual(['short', undefined]);
+  });
+});
+
+/* A list in a box shows whole rows, which was its stylesheet's alone to say. It is a rule now, of the room the rows have. */
+describe('whole rows', () => {
+  const rule = FIT_RULES.find((r) => r.id === 'whole-rows')!;
+  const list = (parts = ['rows'], rows = 9) => ({ layout: 'rows', parts, rows: Array<string>(rows).fill('r'), nodes: parts.map((part) => ({ part })) });
+  // An em of 10 px: a row is 21 and the gap 3, so three rows are 69.
+  const at = (block: number | null, scene = list(), rows?: number) => fitTo(scene, { view: { inline: 346, block }, ...(rows != null && { rows: { inline: 346, block: rows } }), em: 10 }, FIT_RULES);
+
+  it('the first needs a row of the room the rows have, and each one after it a gap and a row more: the sizes a list is built to', () => {
+    expect([rule.container, rule.needs.block, rule.each]).toEqual(['rows', CONTAINER_RULES.rows.rowHeight, CONTAINER_RULES.rows.rowHeight + CONTAINER_RULES.rows.gap]);
+    for (const n of [1, 2, 3, 8]) {
+      const need = 21 + (n - 1) * 24;
+      expect(at(need).rows, n + ' rows at their need').toBe(n);
+      if (n > 1) expect(at(need - 10).rows, n + ' rows an em under').toBe(n - 1);
+    }
+    // Half a px under is read as the need, as it is for every rule.
+    expect([at(68.6).rows, at(68.4).rows]).toEqual([3, 2]);
+  });
+  it('holds where the room has not every row, and says how many stay', () => {
+    expect(at(69)).toMatchObject({ parts: ['rows'], rows: 3 });
+    expect(at(69).held.at(-1)).toMatchObject({ rule: { id: 'whole-rows' }, hid: [], showed: [] });
+    expect([at(213).rows, at(213).held.map((h) => h.rule.id)]).toEqual([9, []]);
+    // A view of natural height shows every row, and one too short for a row is its number, by the rule that takes the marks.
+    const numbered = { ...list(), nodes: [{ part: 'rows' }, { part: 'number' }] };
+    expect([at(null).rows, at(11, numbered).parts, at(11, numbered).rows]).toEqual([undefined, ['number'], undefined]);
+  });
+  it('is asked of the view\'s height less what stands with the rows, where that can be said, and of the room a surface gives', () => {
+    // The headers take 1.5 em and the legend's one line 1.8.
+    expect([at(84, list(['columns', 'rows'])).rows, at(83, list(['columns', 'rows'])).rows]).toEqual([3, 2]);
+    expect(at(87, list(['rows', 'legend-top'])).rows).toBe(3);
+    // A legend that wraps is as tall as its content: the rows' room is then the surface's to say.
+    expect([at(300, list(['rows', 'legend'])).rows, at(300, list(['rows', 'legend']), 69).rows, at(300, list(), 45).rows]).toEqual([undefined, 3, 2]);
+  });
+  it('counts the number over a list as it is set, with the gap under it', () => {
+    // A live count over its pages in a box of 100 px: 56 for the number in dots, 16 under it, and a row of 28.
+    const live = specs.live!;
+    expect([run(live, 346, 100).fit.rows, run(live, 346, 132).fit.rows, run(live, 346).fit.rows]).toEqual([1, 2, undefined]);
   });
 });
 
@@ -144,13 +275,19 @@ describe('what the rules promise, of every sample at every room', () => {
 
   it('a view always shows something, and only parts its scene has', { timeout: 60000 }, () => {
     const wrong: string[] = [];
-    sweep((r, at) => { if (!r.fit.parts.length || r.fit.parts.some((p) => !r.ratio.nodes.some((n) => n.part === p))) wrong.push(at + ': ' + r.fit.parts.join(' ')); });
+    sweep((r, at) => { if (!r.fit.parts.length || strays(r.fit, r.ratio).length) wrong.push(at + ': ' + r.fit.parts.join(' ')); });
     expect(wrong).toEqual([]);
   });
   // A reader with no browser has no nesting to go by, so a rule that takes the marks names all that stands with them.
-  it('where a rule takes its marks, a view is its number alone', { timeout: 60000 }, () => {
+  // And where the number itself has no room, its own rule has the sentence stand for the whole view.
+  it('where a rule takes its marks, a view is its number alone, or its sentence where the number has no room', { timeout: 60000 }, () => {
     const wrong: string[] = [];
-    sweep((r, at, full) => { const marks = full.find((p) => DATA.includes(p)); if (marks && !r.fit.parts.includes(marks) && r.fit.parts.join() !== 'number') wrong.push(at + ': ' + r.fit.parts.join(' ')); });
+    sweep((r, at, full) => { const marks = full.find((p) => DATA.includes(p)); if (marks && !r.fit.parts.includes(marks) && !['number', 'prose'].includes(r.fit.parts.join())) wrong.push(at + ': ' + r.fit.parts.join(' ')); });
+    expect(wrong).toEqual([]);
+  });
+  it('the sentence stands alone, and only where the number\'s own rule put it', { timeout: 60000 }, () => {
+    const wrong: string[] = [];
+    sweep((r, at) => { if (r.fit.parts.includes('prose') && (r.fit.parts.length > 1 || r.fit.held.at(-1)?.rule.id !== 'number')) wrong.push(at + ': ' + r.fit.parts.join(' ')); });
     expect(wrong).toEqual([]);
   });
   // The reader's account of test/guides.test.ts: a key leaves no sooner than the marks it keys, at any room, in any sample.

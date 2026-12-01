@@ -23,10 +23,10 @@ describe('a unit\'s glyphs in the DOM', () => {
     expect(UNIT_CSS).toContain('.uav[data-parts~="unit-key"] .uav-unit-key { display: block; }');
   });
   it('the rules compile to the swap for the rule\'s own view beside the figure, and none takes the key alone', () => {
-    const css = compileFitRules(FIT_RULES.filter((r) => r.id.startsWith('unit')));
+    const css = compileFitRules(FIT_RULES.filter((r) => r.mark === 'unit'));
     expect(css).not.toContain('.uav-unit-key');
-    const fig = '.uav[data-layout="band"]', swap = (id: string) => '  ' + fig + ':has(~ .uav-fallback[data-rule="' + id + '"]) { display: none; }\n  ' + fig + ' ~ .uav-fallback[data-rule="' + id + '"] { display: block; }\n}';
-    expect(css).toContain('/* band unit */\n@container uav-view (inline-size < calc(21em - 0.5px)) {\n' + swap('unit'));
-    expect(css).toContain('/* band unit-alone */\n@container uav-view (block-size < calc(16.5em - 0.5px)) {\n' + swap('unit-alone'));
+    // One rule, of no layout: the figure is asked nothing of its layout, since the view beside it is there only where the rule is this view's.
+    const swap = '  .uav:has(~ .uav-fallback[data-rule="glyphs"]) { display: none; }\n  .uav ~ .uav-fallback[data-rule="glyphs"] { display: block; }\n}';
+    expect(css).toBe('/* unit glyphs */\n@container uav-view (inline-size < calc(21em - 0.5px)) {\n' + swap + '\n/* unit glyphs */\n@container uav-view (block-size < calc(12em - 0.5px)) {\n' + swap);
   });
 });

@@ -5,7 +5,7 @@ import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { catalog, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { delta } from '../packages/core/src/format.ts';
-import { ALWAYS, err, heights, ofUnbounded, run, shown, specs, trend, validView, widths } from './helpers.ts';
+import { ALWAYS, err, heights, ofUnbounded, run, shown, specs, trend, validView, widths, strays } from './helpers.ts';
 
 // The row node (chart-coverage-plan, step 2, part 6; feedback, rows, finding 5). A `rows` scene holds a node per row, of
 // kind `row`, for a painter to key. The golden scenes recorded before it are held to what they were by leaving it out.
@@ -33,7 +33,7 @@ describe('the sweep', () => {
     it(name + ': at every room its parts are ones the scene has', () => {
       for (const sc of scenarios) for (const h of heights) for (const w of widths) {
         const { ratio, fit } = run(spec, w, h, sc, { rules: name === 'headed' ? ALWAYS : CONTAINER_RULES });
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), [name, sc, w, h].join(' ')).toEqual([]);
+        expect(strays(fit, ratio), [name, sc, w, h].join(' ')).toEqual([]);
       }
     });
   }
@@ -133,10 +133,10 @@ describe('fitting the container (reference section 10.1)', () => {
 
   it('a trend steps from chart, to tldr value beside sparkline, to tldr value', () => {
     const full = run(trend, 346);
-    expect(full.plan).toMatchObject({ layout: 'cartesian', tldrValue: false, guides: { x: true, y: true, grid: true } });
+    expect(full.plan).toMatchObject({ layout: 'cartesian', tldrValue: true, guides: { x: true, y: true, grid: true } });
     expect(full.plan.layers.map((l) => l.role)).toEqual(['context', 'comparison', 'primary']);
     // At 346 the one thing a rule takes is the middle date.
-    expect(shown(full)).toEqual({ parts: ['y-axis', 'plot', 'x-axis'], set: {}, hidden: ['x-tick.mid'], rules: ['mid-tick'] });
+    expect(shown(full)).toEqual({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {}, hidden: ['x-tick.mid'], rules: ['mid-tick'] });
     expect(shown(run(trend, 380)).rules).toEqual([]);
 
     expect(at('trend', 250)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
@@ -157,10 +157,15 @@ describe('fitting the container (reference section 10.1)', () => {
     expect(at('mix', 150)).toMatchObject({ parts: ['band', 'legend-top'], rules: ['legend'] });
     expect(at('mix', 100).parts).toEqual(['number']);
   });
-  it('the tldr value sits above the marks for an instant metric, or wherever the context says always', () => {
+  it('the tldr value sits above the marks for an instant metric and over a plot along time, or wherever the context says', () => {
     expect(run(specs.live!, 346).plan).toMatchObject({ layout: 'rows', tldrValue: true });
     expect(run(specs.pages!, 346).plan.tldrValue).toBe(false);
     expect(run(trend, 346, null, 'typical', { rules: ALWAYS })).toMatchObject({ plan: { layout: 'cartesian', tldrValue: true }, fit: { parts: ['number', 'y-axis', 'plot', 'x-axis'] } });
+    // A trend carries its number by default (reference, Decided 80), and a container says where it does not.
+    expect(run(trend, 346)).toMatchObject({ plan: { tldrValue: true }, fit: { parts: ['number', 'y-axis', 'plot', 'x-axis'] } });
+    expect(run(trend, 346, null, 'typical', { rules: { ...CONTAINER_RULES, tldrValue: { above: 'instant' } } })).toMatchObject({ plan: { tldrValue: false }, fit: { parts: ['y-axis', 'plot', 'x-axis'] } });
+    // A plot along anything but time has none: the bars of a histogram are counts of a bin, and no total of them is the point.
+    expect(run({ spec: 'view/0', layers: [{ mark: 'bar', encode: { x: 'channel', y: 'visitors' } }], query: { metrics: ['visitors'], by: ['channel'], range: '28d' } }, 346).plan).toMatchObject({ layout: 'cartesian', tldrValue: false });
   });
   it('reports a comparison it could not draw', () => {
     expect(run(trend, 346, null, 'no-prior').plan.dropped).toContain('comparison series (no prior data)');
@@ -244,7 +249,7 @@ describe('the ratio scene (dom-painter-plan section 3)', () => {
   it('needs no size, and drops nothing', () => {
     for (const name of Object.keys(samples)) expect(unbounded(specs[name]!).plan.dropped, name).toEqual([]);
     const { ratio } = unbounded(trend);
-    expect(ratio).toMatchObject({ layout: 'cartesian', parts: ['y-axis', 'plot', 'x-axis'], scale: 'point' });
+    expect(ratio).toMatchObject({ layout: 'cartesian', parts: ['number', 'y-axis', 'plot', 'x-axis'], scale: 'point' });
     expect(ratio.nodes.filter((n) => n.rank).map((n) => n.key)).toEqual(['sub', 'xtick:2026-09-21']);
     expect(unbounded(specs.layers!).ratio.nodes.filter((n) => n.rank).map((n) => n.key)).toEqual(['grid:500', 'ytick:500', 'grid:1500', 'ytick:1500', 'xtick:2026-09-21']);
     expect(ratio.nodes.filter((n) => n.role).map((n) => n.key + ' ' + n.role)).toEqual(['context:area context', 'comparison:line comparison', 'primary:line primary', 'primary:line:partial primary']);

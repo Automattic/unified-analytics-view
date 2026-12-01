@@ -139,6 +139,9 @@ function checkWhere(q: Query, result: Result, catalog: Catalog): void {
 /** A spec's read-out fields, each once: companions the result returns with one of the query's metrics. One that is said
  * without a place here, a metric of the query's or its period before, is refused by name, with where it is said from:
  * a list that changed nothing would read as though it had. */
+/** A plot along time: a trend, whatever its marks. Its number stands over it by the container's rule (`tldrValue.above`). */
+export const alongTime = (layout: string, layers: Layer[], catalog: Catalog): boolean => layout === 'cartesian' && layers.some((l) => catalog.dimensions[l.encode?.x as string]?.type === 'time');
+
 function checkReadout(readout: unknown, q: Query, catalog: Catalog, result: Result): string[] {
   if (readout == null) return [];
   const eg = '"' + q.metrics[0] + '@rank"';
@@ -228,7 +231,9 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   // Glyphs with no dimension say how far along its range a metric is, and not what it is: the number stands above them.
   // The view's text is in its container's locale, and so is its scene's, which is built from this plan.
   const F = formats(rules.locale, rules.words);
-  const p: PlanShape = { layout: laid, layers, guides: guidesOf(laid, layers, catalog), tldrValue: rules.tldrValue.above === 'always' || !!M.instant || !layers.length || (unit && !by),
+  // A trend is a plot along time: its number says what the line cannot, how much in all, so it stands over the plot unless a container says not.
+  const trend = rules.tldrValue.above === 'trend' && alongTime(laid, layers, catalog);
+  const p: PlanShape = { layout: laid, layers, guides: guidesOf(laid, layers, catalog), tldrValue: rules.tldrValue.above === 'always' || trend || !!M.instant || !layers.length || (unit && !by),
                          share, text: tldrProse(q, result, share, catalog, F), ...(rules.locale != null && { locale: rules.locale }), ...(rules.words && { words: rules.words }) };
   // What the answer is filtered to is said last, of everything before it: a view of some rows never reads as one of all.
   const only = filterSaid(result.meta.where, catalog, F);
@@ -252,15 +257,16 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
 
 /** A view at a room, with no browser: what resolve() and buildScene() make of the spec with no limits, and what the fit
  * rules make of that at the room (`fitTo`). Where a rule's `fallback` holds there, this is the view the spec gives way
- * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, so the view
- * it gives way to is asked nothing of its plot. */
+ * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, and so is the
+ * room a list's rows have, so the view it gives way to is asked nothing of either. Its number is the same query's, and
+ * what a surface read of it is asked of both. */
 export function viewAt(spec: Spec, result: Result, catalog: Catalog, room: Rooms, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS, via: string[] = []): { spec: Spec; plan: Plan; scene: Scene; fit: Fit; gave: string[] } {
   const plan = resolve(spec, result, catalog, rules, presets), full = expand(spec, presets), q = full.query;
   const scene = buildScene(plan, q, result, catalog), custom = customMarks().get(plan.layout);
   const fit = fitTo(scene, room, custom ? rules.fit.concat(custom.rules) : rules.fit, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets), via });
   if (!fit.fallback) return { spec, plan, scene, fit, gave: via };
   const { layers: _layers, ...rest } = spec;
-  return viewAt({ ...rest, use: fit.fallback.fallback! }, result, catalog, { view: room.view }, rules, presets, via.concat(gaveWay(fit.fallback)));
+  return viewAt({ ...rest, use: fit.becomes! }, result, catalog, { view: room.view, ...(room.number && { number: room.number }) }, rules, presets, via.concat(gaveWay(fit.fallback, plan.layout)));
 }
 
 /** One view of a facet: what it is of, and the spec and result a surface draws it from, as it draws any view. */

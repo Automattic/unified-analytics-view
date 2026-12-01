@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, FIT_RULES } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, SLACK, fitTo } from '@unified-analytics/core';
 import { compileFitRules } from '@unified-analytics/dom';
 import { rows } from '../packages/dom/src/layouts/rows.ts';
 
@@ -18,7 +18,16 @@ describe('the rows layout', () => {
 
   it('keeps its headers in a short box: no rule takes them but the ones that take the rows, and the rows under them are clipped to whole rows', () => {
     expect(compileFitRules(FIT_RULES.filter((r) => r.layout === 'rows' && !r.hide.includes('rows')), { rows: rows.fit! })).not.toContain('.uav-columns');
-    expect(rows.css).toContain(':is(.uav-rows, .uav-track) { max-block-size: calc(round(down, 100% + var(--uav-row-gap), var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }');
+    // Whole rows is core's `whole-rows` rule, and the stylesheet is the same sum at the same sizes: a row of the room
+    // the rows have for the first and a gap and a row more for each after, read half a px under.
+    expect(rows.css).toContain(':is(.uav-rows, .uav-track) { max-block-size: calc(round(down, 100% + var(--uav-row-gap) + 0.5px, var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }');
+    const whole = FIT_RULES.find((r) => r.id === 'whole-rows')!, { rowHeight, gap } = CONTAINER_RULES.rows;
+    expect([whole.needs.block, whole.each, SLACK]).toEqual([rowHeight, rowHeight + gap, 0.5]);
+    // floor((room + gap + slack) / (row + gap)) is one more than floor((room + slack - row) / (row + gap)): the stylesheet's count and fitTo's.
+    for (const room of [0, 20, 27.4, 27.6, 28, 59.4, 59.6, 60, 91.6, 100, 400]) {
+      const css = Math.max(0, Math.floor((room + gap * EM + SLACK) / ((rowHeight + gap) * EM)));
+      expect(fitTo({ layout: 'rows', parts: ['rows'], rows: Array<string>(20).fill('r'), nodes: [{ part: 'rows' }] }, { view: { inline: 300, block: 400 }, rows: { inline: 300, block: room } }, [whole]).rows, room + ' px').toBe(css);
+    }
   });
 
   it('sets no column\'s width: the headers and the rows are subgrids, and a ranked column goes by a need written on its cell', () => {

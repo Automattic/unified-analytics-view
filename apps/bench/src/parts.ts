@@ -1,5 +1,5 @@
-import { buildScene, expand, hasOf, resolve, type Catalog, type Result, type Spec } from '@unified-analytics/core';
-import { UaView } from '@unified-analytics/dom';
+import { buildScene, expand, hasOf, resolve, type Catalog, type NumberSizes, type Result, type Spec } from '@unified-analytics/core';
+import { UaView, readNumber, rowsRoom } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
 import { el } from './page.ts';
 import { resizable } from './resizer.ts';
@@ -33,11 +33,15 @@ for (const [k, v] of params) {
   if (input instanceof HTMLSelectElement) input.value = v;
   else controls.querySelector<HTMLInputElement>(`[name="${k}"][value="${v}"]`)?.click();
 }
-const state = () => Object.fromEntries(new FormData(controls)) as { sample: string; part: string; scenario: Scenario; height: string };
+const state = () => Object.fromEntries(new FormData(controls)) as { sample: string; part: string; scenario: Scenario; height: string; patterns: string };
 
 type Box = [x: number, y: number, w: number, h: number];
 interface PartMeasure { box: Box; /** Reaches past the frame. */ outside: boolean; /** The most, in px, by which something in it holds more than its box shows: 0 when nothing is cut. */ clipped: number; /** Lines cut short with an ellipsis. */ ellipsis: number }
-export interface FrameMeasure { width: number; height: number; /** The view's type size, in px: what a fit rule's need is counted in. A capture from before it was kept has none. */ em?: number; parts: Record<string, PartMeasure>; /** Parts whose boxes cross, where neither holds the other. */ overlaps: [string, string][] }
+export interface FrameMeasure { width: number; height: number; /** The view's type size, in px: what a fit rule's need is counted in. A capture from before it was kept has none. */ em?: number; parts: Record<string, PartMeasure>; /** Parts whose boxes cross, where neither holds the other. */ overlaps: [string, string][];
+  /** The number, where its own fit rules set it (alone, or over its marks): the form it shows in (`data-fit`), whether the view is its sentence in its place, and what the ruler read of it, which is what those rules were asked at. A capture from before they were rules has none. */
+  number?: { fit: string; prose: boolean; read: NumberSizes };
+  /** A list: the room its rows have, which the `whole-rows` rule is asked of, and how many of them show whole. */
+  rows?: { room: number; shown: number } }
 
 /** What shows in a frame once the container and the measured pass have had their say, in px from the frame's corner.
  * The readout under each frame and the capture script (capture.ts) both read this. */
@@ -68,7 +72,13 @@ function measure(frame: HTMLElement): FrameMeasure {
   }
   // The bench's label is fluid, so a view's em is not the same at every width, and a need of so many em is not so many px.
   const em = view ? +parseFloat(getComputedStyle(view).fontSize).toFixed(2) : 0;
-  return { width: Math.round(f.width), height: Math.round(f.height), ...(em > 0 && { em }), parts, overlaps };
+  // What the rules of the content's own were asked at, and what the view shows by them: the checker reads the same rules at the same sizes.
+  const fig = root?.querySelector<HTMLElement>('.uav'), number = fig?.querySelector<HTMLElement>(':scope > .uav-number'), body = fig?.querySelector<HTMLElement>(':scope > .uav-body');
+  const prose = fig?.dataset.fit === 'prose', px = (n: number) => +n.toFixed(2), read = root && (number?.hasAttribute('data-fit') || prose) ? readNumber([...root.querySelectorAll<HTMLElement>('.uav-ruler > .uav-number')]) : null;
+  const list = body?.querySelector<HTMLElement>(':scope > .uav-rows'), room = body && list?.checkVisibility() ? rowsRoom(body) : null, foot = list ? list.getBoundingClientRect().bottom + 0.5 : 0;
+  return { width: Math.round(f.width), height: Math.round(f.height), ...(em > 0 && { em }), parts, overlaps,
+    ...(read && { number: { fit: number?.getAttribute('data-fit') ?? '', prose, read: { forms: read.forms.map((v) => ({ fit: v.fit, inline: px(v.inline), block: px(v.block) })), delta: read.delta == null ? null : px(read.delta), note: read.note && { inline: px(read.note.inline), block: px(read.note.block) }, ...(read.screen != null && { screen: read.screen }) } } }),
+    ...(room != null && { rows: { room: px(room), shown: [...list!.querySelectorAll(':scope > .uav-row')].filter((row) => row.getBoundingClientRect().bottom <= foot).length } }) };
 }
 Object.assign(window, { benchMeasure: measure });
 
@@ -100,14 +110,16 @@ if (!embed) {
   apply();
 } else {
   document.body.classList.add('embed');
-  const { sample, part, scenario, height } = state(), spec = samples[sample]!.spec;
+  const { sample, part, scenario, height, patterns } = state(), spec = samples[sample]!.spec;
   // A view that was handed in is drawn on the answer and the catalog it came with, where it came with them.
   const mine = given?.name === sample ? given : undefined, cat = mine?.catalog ?? catalog, answer = () => mine?.result ?? runQuery(spec.query, scenario);
   // What the view plans with no limits: its layout and every part it can show. The capture keeps it beside the frames, for the checker.
   try {
     const result = answer(), plan = resolve(spec, result, cat), scene = buildScene(plan, spec.query, result, cat);
     // And what a fit rule may ask of the scene: what kind of view it is, and which parts it has anything for.
-    Object.assign(window, { benchPlan: { layout: plan.layout, parts: scene.parts, marks: (expand(spec).layers ?? []).map((l) => l.mark), has: hasOf(scene), drawn: [...new Set(scene.nodes.map((n) => n.part))] } });
+    // And the number's own words and how many rows a list has: what a reader with no browser reckons their needs from.
+    const number = scene.nodes.flatMap((n) => (n.part !== 'number' ? [] : [{ part: n.part, key: n.key, ...(n.kind === 'text' && { text: n.text, ...(n.short != null && { short: n.short }) }) }]));
+    Object.assign(window, { benchPlan: { layout: plan.layout, parts: scene.parts, marks: (expand(spec).layers ?? []).map((l) => l.mark), has: hasOf(scene), drawn: [...new Set(scene.nodes.map((n) => n.part))], number, ...(plan.layout === 'rows' && { rows: scene.rows?.length ?? 0 }) } });
   } catch { /* the frames say what went wrong */ }
   const strip = el('div', 'strip');
   for (const w of [...WIDTHS, 0]) {
@@ -117,7 +129,7 @@ if (!embed) {
     if (w) frame.style.inlineSize = w + 'px'; else cell.classList.add('free');
     boxIn(frame, height);
     resizable(frame);
-    view.catalog = cat; view.spec = spec;
+    view.catalog = cat; view.spec = spec; view.rules = { patterns: !!patterns };
     try { view.result = answer(); } catch (e) { caption.className = 'meta error'; caption.textContent = (e as Error).message; }
     frame.prepend(view);
     cell.append(frame, caption);

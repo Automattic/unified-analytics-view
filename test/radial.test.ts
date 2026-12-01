@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTAINER_RULES, FIT_RULES, applies, arcD, buildScene, expand, pathD, resolve, type ArcNode, type Room, type Spec } from '@unified-analytics/core';
 import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
-import { err, round, run, shown, validView as view } from './helpers.ts';
+import { err, round, run, shown, validView as view, strays } from './helpers.ts';
 
 // Step 6 of docs/archive/chart-coverage-plan.md: the `arc` mark and the `radial` layout. It
 // is held to its own sweep, facts and golden scenes, as test/coverage.test.ts holds the plots.
@@ -22,7 +22,7 @@ describe('the sweep, about a centre', () => {
         const all = ratio.nodes.map((n) => n.key);
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
         for (const n of ratio.nodes) if (n.kind === 'arc') {
           expect(n.a0 >= from && n.a0 <= n.a1 && n.a1 <= to && n.r0 >= 0 && n.r0 < n.r1 && n.r1 <= 1, 'arc: ' + at + ' ' + n.key).toBe(true);
           expect(n.d, at).toBe(arcD(n));

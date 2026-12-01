@@ -31,14 +31,16 @@
  * step. With reduced motion the number changes at once.
  *
  * ponytail: the glyphs are here and not in core because this is the only painter that sets them. When the dot-grid
- * painter is ported (packages/dots) they move to where both can read them. */
+ * painter is ported (packages/dots) they move to where both can read them. What a number takes in the face is in
+ * core already (sizes.ts): a cell, a slot, the narrow characters and the lines, which the fit rules reckon a number's
+ * room from with nothing measured. */
 import { once } from './motion.ts';
 import { token } from './tokens.ts';
-import { EM } from '@unified-analytics/core';
+import { CELL, DOT_LINES, EM, NARROW, SLOT } from '@unified-analytics/core';
 import { SHOWN, VISUALLY_HIDDEN, em } from './layout.ts';
 
-/** A cell, in em of the view's type: 4 px at the default type, a dot of 3 and a gap of 1. The stylesheet sets it on a whole px. */
-export const CELL = 0.3;
+/** A cell, in em of the view's type: 4 px at the default type, a dot of 3 and a gap of 1. The stylesheet sets it on a whole px. A slot is the cells a character advances by, a glyph of five and a column between. Both are core's. */
+export { CELL, SLOT };
 
 /** The characters a number is made of. The figures and the marks between them are the face's; the letters and signs
  * are units, set in type beside the cells (below). */
@@ -47,12 +49,6 @@ export const FACE = '0123456789.,-– kMB%$€£¥mshGTP';
 export const FAMILY = 'Ans Mono Scroll';
 /** The face the unlit cells and a unit are set in, which a page loads beside it, and the stack after either. */
 const MONO = '"Ans Mono", monospace';
-/** A slot: the cells a character advances by, a glyph of five and a column between. */
-export const SLOT = 6;
-
-/** A character that takes less than a glyph and its gap: how many cells it advances by, and how far its glyph is
- * set back to sit at the start of them. The rest advance by six. */
-const NARROW: Record<string, [advance: number, back: number]> = { '.': [4, 0], ',': [4, 0], ' ': [3, 0] };
 /** What a value is counted in, and the letter that shortens it: `k`, `%`, `s`, `$`. These are words about the number
  * and not the number, so they are set in type beside the cells, in capitals at the top of them, and do not roll. The
  * face keeps their glyphs: a donut's hole and the ruler are the same string either way. */
@@ -122,8 +118,8 @@ export const DOTS_CSS = `
 /* A cell of the screen is left clear on every side of what is set on it, so nothing is hard against its edge. */
 .uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); }
 .uav-number .uav-glyphs::before { content: none; }
-.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * 5); }
-.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * 4); }
+.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * ${DOT_LINES.delta}); }
+.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * ${DOT_LINES.note}); }
 .uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }
 .uav-glyph-run { display: flex; flex: none; min-inline-size: 100%; position: relative; left: round(to-zero, calc(var(--uav-e, 0) * 100%), var(--uav-u)); translate: round(to-zero, calc(var(--uav-s, 0) * -100%), var(--uav-u)) 0; }
 @keyframes uav-run { 0%, 10% { --uav-s: 0; --uav-e: 0; } 55% { --uav-s: 1; --uav-e: 0; } 55.001% { --uav-s: 0; --uav-e: 1; } 100% { --uav-s: 0; --uav-e: 0; } }
@@ -131,7 +127,7 @@ export const DOTS_CSS = `
 @media (prefers-reduced-motion: reduce) { .uav-glyphs[data-over]:hover .uav-glyph-run { animation: none; --uav-s: 1; --uav-e: 1; } }
 /* A slot is six cells by seven, and its character is set from the slot's corner at eight cells to the em: seven rows
  * of it are the slot's, and the eighth, where a comma's tail is, is the row under it. The face is as wide as a slot. */
-.uav-glyph-run i { position: relative; flex: none; inline-size: calc(${U} * ${SLOT}); block-size: calc(${U} * 7);
+.uav-glyph-run i { position: relative; flex: none; inline-size: calc(${U} * ${SLOT}); block-size: calc(${U} * ${DOT_LINES.value});
   font: normal 400 calc(${U} * 8) / 1 "${FAMILY}", ${MONO}; letter-spacing: 0; font-optical-sizing: none; }
 .uav-glyph-run i:last-child { margin-inline-end: calc(${U} * -1); }
 /* A unit, in type: in the face's small capitals, whichever case it was written in, at the number's own size and

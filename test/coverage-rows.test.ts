@@ -171,7 +171,8 @@ describe('the track', () => {
     expect(filled.points.every((p: any) => p.y2 === undefined)).toBe(true);
     // Read by where its marks are, such a list stands its track beside its labels, and under the room that needs it is its number.
     expect([160, 159].map((w) => shown(run(area, w)).parts)).toEqual([['rows', 'track'], ['number']]);
-    expect(shown(run(profile, 346, 20)).parts).toEqual(['number']);
+    // So do they in a box too short for a row. A number is taller than a row, so that box has no room for it either, and the view is its sentence.
+    expect([shown(run(profile, 346, 20)).parts, run(profile, 346, 20).fit.held.map((h) => h.rule.id).filter((id) => id === 'marks' || id === 'number')]).toEqual([['prose'], ['marks', 'number']]);
     expect(FIT_RULES.filter((r) => r.layout === 'rows' && r.hide.includes('rows')).every((r) => r.hide.includes('track'))).toBe(true);
   });
   it('errors name the fix: a line in another unit, one that is split, and one with nothing to run through', () => {

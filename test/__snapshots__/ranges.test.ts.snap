@@ -1874,6 +1874,7 @@ exports[`golden scenes > candlestick 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -1922,6 +1923,7 @@ exports[`golden scenes > candlestick, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -4058,6 +4060,7 @@ exports[`golden scenes > fan 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -4106,6 +4109,7 @@ exports[`golden scenes > fan, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -4846,6 +4850,7 @@ exports[`golden scenes > fans 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -4894,6 +4899,7 @@ exports[`golden scenes > fans, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -6292,6 +6298,7 @@ exports[`golden scenes > waterfall 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -6340,6 +6347,7 @@ exports[`golden scenes > waterfall, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",

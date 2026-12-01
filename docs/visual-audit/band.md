@@ -25,7 +25,7 @@ The share bar is sound. It is a steady 24 px at every width and in a 100 px box,
 - **What**: The `unit` and `unit-alone` rules for `band` need 280 px across, the same figure as the stack and the run. The grid is a 160 px square (built down to `GRID_LEAST` = 100), and the full legend under it needs 170 px. At 250 px both the waffle and the icon array would fit whole, but they have already become the share bar and the gauge.
 - **Evidence**: `sheets/band/light-natural-1.png` and `sheets/band/dark-natural-1.png` (the icons and waffle cells are empty from 250 down); `frames/waffle/light-natural-250.png` (share bar plus full legend, at a width where the 160 px grid would fit); capture.json, waffle and icons at 250 (no band part measured).
 - **Why it matters**: A fallback should come when the form stops working, not at a threshold borrowed from other forms. Swapping early costs the reader the counted view in common half-width dashboard tiles.
-- **Where to fix**: The `unit` / `unit-alone` band rules in `packages/core/src/fit.ts`. Derive the inline need from the grid and its legend (about 170) rather than 280.
+- **Where to fix**: The `unit` / `unit-alone` band rules in `packages/core/src/fit.ts`. Derive the inline need from the grid and its legend (about 170) rather than 280. Since November 30 those are one rule, `glyphs`, for every form of the mark (reference, Decided 78), and its width is still the stack's.
 
 ### B4. Small shares turn into slivers before the bar steps down
 - **Severity**: low

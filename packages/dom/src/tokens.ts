@@ -49,6 +49,8 @@ export const TOKENS: Record<string, string> = {
   'stroke-width-line': '1px',
   'stroke-width-rule': '1px',
   'stroke-width-focus': '2px',
+  // The frame of what is selected (SELECTED, below).
+  'stroke-width-selected': '2px',
   'stroke-width-halo': '1.5px',
 
   // The face of the axis labels and notes, and of the small numbers. Unthemed, the page's own.
@@ -128,6 +130,31 @@ export const HOVER = {
   row: `background: ${token('color-hover')}; border-radius: ${token('border-radius-bar')};`,
   around: `outline: ${token('stroke-width-rule')} solid ${token('color-label')};`,
   stroke: `stroke: ${token('color-label')}; stroke-width: ${token('stroke-width-rule')}; vector-effect: non-scaling-stroke;`,
+};
+
+/* What the reader picked and the host kept is framed: a line in the label's colour, as the pointer's hairline is, and
+ * at a width of its own, which is the heavier. It stays, and there may be many, so it is the atom's own edge and never
+ * past it where atoms lie edge to edge. It is one treatment, and where it sits is by what the thing is, never by which
+ * layout it is in. It is drawn with nothing that focus or the pointer draws with, so an atom wears it with either
+ * (keys.ts). Nothing else changes: what is not selected is not set back (docs/component-states-plan.md). */
+const FRAME = token('stroke-width-selected');
+/* Which way an inset shadow is moved to lie along one side of its box, across and down. */
+const SIDES = { top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0] } as const;
+export const SELECTED = {
+  width: FRAME, color: token('color-label'),
+  /** Round a mark that stands free and may be small, a bar of a plot or a dot: outside its edge, so it keeps its paint. */
+  around: `box-shadow: 0 0 0 ${FRAME} ${token('color-label')};`,
+  /** Inside the edge of a box that lies against the next or against the view's own edge: a cell, a segment, a swatch,
+   * and the share of a plot that a point of a line has. */
+  inside: `box-shadow: inset 0 0 0 ${FRAME} ${token('color-label')};`,
+  /** The same on some sides only: a box in a run of selected ones gives up the side it has against the next. */
+  sides: (...which: (keyof typeof SIDES)[]): string => 'box-shadow: ' + which.map((s) => `inset calc(${SIDES[s][0]} * ${FRAME}) calc(${SIDES[s][1]} * ${FRAME}) 0 ${token('color-label')}`).join(', ') + ';',
+  /** The same, as a box of its own over what the atom holds: a row's bar and text, the boxes inside a treemap's box.
+   * For `::after` of an atom that is positioned: the last thing in it, so over the rest. A border, which forced colours
+   * keep where they drop a shadow. */
+  over: `content: ""; position: absolute; inset: 0; pointer-events: none; border: ${FRAME} solid ${token('color-label')}; border-radius: inherit;`,
+  /** A shape in an SVG: its own edge. */
+  stroke: `stroke: ${token('color-label')}; stroke-width: ${FRAME}; vector-effect: non-scaling-stroke;`,
 };
 
 /** The faces, as lengths the element works out once for the whole view (view.ts) and every part of it reads. */

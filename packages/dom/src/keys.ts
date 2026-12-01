@@ -2,7 +2,7 @@ import { POINT_INSET, formats, holds, layerKeys, metricOf, most, partialNote, ro
 import { attr, ensure, paintVar, prop } from './dom.ts';
 import { centred, say, tip as chip } from './chrome/tip.ts';
 import { apart } from './measure.ts';
-import { FOCUS, HOVER, token } from './tokens.ts';
+import { FOCUS, HOVER, SELECTED, token } from './tokens.ts';
 import { SWATCH, swatch as swatchOf } from './chrome/swatch.ts';
 import { nearest } from './layouts/points.ts';
 import { IS, STATE, emphasise, gestureOf, hold, rove, type Emphasis, type How } from './rove.ts';
@@ -280,7 +280,41 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-row > i[data-series]${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 .uav-row > i${IS.highlighted} { opacity: 1 !important; }
 /* A legend's entry of the chosen row or series is Highlighted, and underlined. A line end's name is a plot label, which draws its own (chrome/label.ts). */
-:is(.uav-legend, .uav-legend-top) span${IS.highlighted} { text-decoration: underline; }`;
+:is(.uav-legend, .uav-legend-top) span${IS.highlighted} { text-decoration: underline; }
+/* Selected: what the host keeps picked is framed (SELECTED in tokens.ts), every atom of it that is a mark, a row or a
+ * swatch, in any layout: these rules name what a thing is, and no layout. Every one asks for the state, so a view with
+ * nothing selected is drawn by none of them. A mark that stands free wears the frame round it, and is lifted over its
+ * neighbours inside its own holder, so the frame is whole where bars are stacked. */
+:is(.uav-bars, .uav-dots, .uav-points) ${IS.selected} { ${SELECTED.around} z-index: 1; }
+:is(.uav-bars, .uav-dots, .uav-points):has(> ${IS.selected}) { isolation: isolate; }
+:is(.uav-bars, .uav-dots, .uav-points):has(> ${IS.selected}) > ${IS.held} { z-index: 2; }
+/* What lies against the next of its kind wears it inside its own edge: a cell, a segment of a band, a swatch, and the
+ * share of the plot that stands for a point of a line, which has no mark of its own there. Where a bar or a dot is
+ * there to wear it, that share does not, as with the rule of a held point. */
+:is(.uav-band, .uav-hits) > ${IS.selected}, [role="gridcell"]${IS.selected}, .uav-swatch${IS.selected}, .uav-swatch-before${IS.selected}::before { ${SELECTED.inside} }
+/* A run of points, the days a reader reached across with Shift, is one frame: a share gives up the side it has
+ * against a selected neighbour. The plot is set from the left whichever way the page reads, so the sides are left and right. */
+.uav-hits > ${IS.selected} + ${IS.selected} { ${SELECTED.sides('top', 'bottom', 'right')} }
+.uav-hits > ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom', 'left')} }
+.uav-hits > ${IS.selected} + ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom')} }
+.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.selected}) .uav-hits > ${IS.selected} { box-shadow: none; }
+/* A row, and a box that holds boxes, have their own content painted over their edge, so there the frame is a box of
+ * its own, over it, with the corners a row's tint has. A selected thing inside a selected thing says nothing more: a
+ * treemap's box is framed once. */
+.uav-row${IS.selected} { border-radius: ${token('border-radius-bar')}; }
+:is(.uav-row, [role="treeitem"])${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
+/* A shape is framed by its own edge, said over whatever its layout says of that edge. */
+.uav .uav-body :is([data-hits], .uav-over) > path${IS.selected} { ${SELECTED.stroke} }
+/* A selected atom that is also held wears both. Focus and the pointer's hairline keep their looks and stand a pixel
+ * clear of the frame: outside it round a free mark, and inside it where the frame is a box of its own, which steps in
+ * to leave them the edge. A shape has one edge to draw both on, so there the edge is as wide as the two, and focus has
+ * its colour. */
+:is(.uav-bars, .uav-dots, .uav-points) ${IS.selected}${IS.held} { outline-offset: calc(${SELECTED.width} + 1px); }
+:is(.uav-row, [role="treeitem"])${IS.selected}${IS.focus}::after { inset: calc(${FOCUS.width} + 1px); }
+.uav-row${IS.selected}${IS.focus}::after { ${FOCUS.around} }
+[role="treeitem"]${IS.selected}${IS.hover}::after { inset: calc(${HOVER.width} + 1px); }
+.uav .uav-body :is([data-hits], .uav-over) > path${IS.selected}${IS.hover} { stroke-width: calc(${SELECTED.width} + ${HOVER.width}); }
+.uav .uav-body :is([data-hits], .uav-over) > path${IS.selected}${IS.focus} { stroke: ${FOCUS.color}; stroke-width: calc(${SELECTED.width} + ${FOCUS.width}); }`;
 
 /** A view's readout: one element, the figure's own, which every layout that says what is under the pointer sets.
  * In the top layer where there is one, so nothing that holds the view can clip it: a card, a scrolling panel. */

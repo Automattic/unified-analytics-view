@@ -785,12 +785,24 @@ On a board the fold is `boardSelect`, and the host sets on each view what `board
 
 - **What a datum is.** A point of a plot or a row of a list is its value of the dimension along it. Where a series is chosen at a point it is both dimensions, as a grid's cell is.
 - **What is marked.** `selected` takes any filter, and the view marks every atom whose rows all hold it (`data-selected`, and `aria-selected` for assistive technology). A dimension the view does not draw marks nothing.
+- **How it looks.** What is selected is framed: a line in the label's colour, as the pointer's hairline is, at a width of its own (`stroke-width-selected`, 2 px where the hairline is 1). Nothing else changes, and nothing is set back for not being selected: `dimmed` is relayed onto an atom and never inferred (`docs/component-states-plan.md`). It is a first version, for design to judge (Decided 77). `SELECTED` in `packages/dom/src/tokens.ts` says it once, and the stylesheet of `keys.ts` applies it by what a thing is, in any layout:
+
+  | What is selected | Where its frame is |
+  |---|---|
+  | A bar of a plot, a dot | Round it, outside its edge, so a small one keeps its paint |
+  | A cell, a segment of a band, a legend's swatch | Inside its own edge, so two that touch do not run together |
+  | A point of a line | Inside the edge of its share of the plot, which stands in for the mark it does not have. A run of points is one frame. Where a bar or a dot is there to wear it, the share does not |
+  | A row of a list, a box of a treemap | Inside its edge, over what it holds. A box selected with everything in it is framed once |
+  | An arc, a region of a map, a ribbon | Its own edge. A region's is drawn again over its neighbours |
+
+  A name, a value and a label that are marked look as they did, and so do a series' line and an area: a series is told by the swatch of its legend entry.
+- **With the pointer, or under the keys,** an atom wears the frame and theirs, which keep their looks. Round a bar or a dot, the hairline and the focus outline stand a pixel clear of the frame. A cell's frame and a segment's are inside its edge and theirs outside. A row's frame, and a treemap box's, steps in and leaves focus the edge. A shape has one edge to draw both on, so there the edge is as wide as the two, and under the keys it is in focus's colour.
 - **A set of cells is a set on each dimension.** A proposal of two dimensions is folded one at a time, so two cells toggled are their columns and their rows.
 - **It filters nothing.** What a view is of is its query's `where`, which is the host's to ask for.
 - **It stays.** A selection outlives a new result where its data do, and Escape does not let it go.
 - **A touch has no modifier,** so a tap is a pick. A surface that wants several picked by touch passes `toggle` for a plain activation.
 
-Not built: a drag along a plot for a run, and a look for Selected, which is design's to set (Open 9).
+Not built: a drag along a plot for a run (Open 9).
 
 ---
 
@@ -950,6 +962,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
 76. Patterns beside colour hang on the paint. A series after the first has a pattern over its fills and a dash along its lines, the same wherever it is drawn, and the legend's swatch wears what its marks do. Nothing is added to a spec or to a scene: a painter reads the pattern off the paint a node already names. Whether they show is where the view lands: always under forced colours and where the reader asks for more contrast, and else by the container's rules (`rules.patterns`), which say nothing by default. A pattern is gaps in the fill, in the colour the view is on, so it has no colour and no token of its own. A tint has none, a dot is too small for one, and a treemap's boxes say their names on themselves. No dash is dots alone, which is the tail of a line whose last bucket is not whole. The table is the DOM painter's and not core's, until a second painter wants it. A first version, for design to look at. (November 30)
+77. What is selected is framed, and nothing is set back for it. The frame is a line in the label's colour at a width of its own (`stroke-width-selected`), on the atom's own edge: round a bar or a dot, inside a cell, a segment, a row, a treemap's box and a point's share of a plot, and as the edge of an arc or a region. It is drawn with nothing that focus or the pointer is drawn with, so an atom wears it with either, and it is said once, by what a thing is and never by its layout. A first version, for design to judge. (November 30)
 81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20. (November 30)
 
 ### Open
@@ -962,7 +975,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 6. A bar list when narrow, and what a collapsed ranking should show.
 7. Whether a trend shows the tldr value above the plot by default. It is the rule `tldrValue.above`, and the default says no. Answered November 30, and not built yet: it does, by default.
 8. Settled: Decided 72.
-9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waits for a look; whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
+9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waited for a look and has a first one to judge (Decided 77); whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
 10. Settled: Decided 24.
 11. Catalog properties beyond the stub. Among them what a metric counts, one and many ("person", "people"), without which an instant metric reads "Present now: 7 right now", and a colour for a value of a dimension. `domain`, `target`, `bands`, a `number` dimension and `totalsBy` are built here, and whether the API sends them is open (`docs/api-proposal.md`).
 12. Settled: Decided 45 and 49.

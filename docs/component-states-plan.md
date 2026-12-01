@@ -139,7 +139,7 @@ These were open, and were settled on October 15 so the build could go on. Each c
 
 - **One selection at a time.** Activating a selected datum again clears it.
 - **Escape lets go of Hover and Focus only.** Selected outlives it, as it outlives a re-render.
-- **The look of Active, Selected and Highlighted** where none is drawn yet is design's to set. Until then each state is present and looks the same as Default; the looks code already draws are kept.
+- **The look of Active, Selected and Highlighted** where none is drawn yet is design's to set. Until then each state is present and looks the same as Default; the looks code already draws are kept. Selected has a first look in code since November 30, for design to judge (section 9).
 
 ## 9. What building it found
 
@@ -162,5 +162,11 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **_Row state was not folded into a row.** Most of its instances sit straight in view frames, so it took the set as its own atom.
 - **Parents that have to gain a nested label can't be built remotely.** Rule (35:544) and Link / Column (39:475) still need their Plot labels. Paint × End will be drawn there, so for now it is still missing. The labels placed straight into views still need swapping for Line ends and Point labels. All are annotated.
 - **The underline of a highlighted label was never in Figma.** It still has to be drawn by hand.
+
+**A look for Selected, November 30.** Built in code alone, on the branch `selected-look`, for design to judge by eye (reference, section 13 and Decided 77). A selected atom is framed in the label's colour, at a width of its own. Figma has none of it. Against this plan:
+- **Emphasis is not inferred.** Nothing is set back for not being selected, and a test holds that no rule is for an atom without the state. The bench's board still lends the rest standing back, as the page's own doing.
+- **Selected travels with the datum,** and is drawn on the mark, the row and the legend's swatch. A name, a value and a label at a line's end are marked and look as they did. A series' line and an area are marked and have no look yet.
+- **Rule 6 holds for a box and not for a shape,** as it did in Figma for focus alone (below). Round a bar or a dot the focus outline stands clear of the frame, and in a row it keeps the edge while the frame steps in. An arc and a region have one edge, so a selected one under the keys wears focus's colour at the width of both, and its frame is not seen until the keys move on.
+- **A holder's own focus outline lies over the frames at its edge** while it has the keyboard: a band's segments at their top and foot, and a grid's outer cells.
 
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

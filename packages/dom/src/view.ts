@@ -470,6 +470,7 @@ export class UaView extends Base {
       const rules = lang == null ? given : { ...given, locale: lang };
       check(spec, result, catalog);
       if (!Array.isArray(rules.fit)) throw new Error('The rules need "fit", an array of fit rules. Leave it out to use the defaults.');
+      if (rules.patterns != null && typeof rules.patterns !== 'boolean') throw new Error('The rules give "patterns" as ' + JSON.stringify(rules.patterns) + '. It is true or false: write true to show a pattern beside each series\' colour, or leave it out.');
       if (spec.facet != null) return this.#facets(spec, result, catalog, rules);
       this.#board?.remove(); this.#board = null;
       // Every painter's extras and rules, the built-in ones' and those registered since this module loaded, for custom
@@ -485,6 +486,8 @@ export class UaView extends Base {
       this.#root.adoptedStyleSheets = [sheet(doc, allStyles()), sheet(doc, FALLBACK_CSS), fit];
       fig.dataset.layout = scene.layout; fig.dataset.parts = scene.parts.join(' '); fig.dataset.has = hasOf(scene).join(' ');
       fig.dataset.marks = [...new Set(plan.layers.map((l) => l.mark))].join(' ');
+      // Patterns beside colour are the container's to ask for. The stylesheet shows them unasked where the reader's settings do (chrome/pattern.ts).
+      fig.toggleAttribute('data-patterns', rules.patterns === true);
       if (spec.title) fig.setAttribute('aria-label', spec.title); else fig.removeAttribute('aria-label');
       // The plot's natural heights are the context's, read by the stylesheet. The painter hard-codes neither.
       fig.style.setProperty('--uav-axes-height', rules.axes.height + 'em'); fig.style.setProperty('--uav-bare-height', rules.bare.height + 'em');

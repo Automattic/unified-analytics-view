@@ -1,6 +1,7 @@
 import { dotRadius } from '@unified-analytics/core';
 import { attr } from '../dom.ts';
 import { em } from '../layout.ts';
+import { fill } from './pattern.ts';
 import { token } from '../tokens.ts';
 
 /* A plot's dot, across, by its size step: core's dotRadius() is a base and a step for each size, and a dot with no
@@ -24,7 +25,7 @@ export const DOT = `calc(var(--uav-em) * (${+(2 * BASE).toFixed(6)} + var(--uav-
 export const SWATCH = { readout: 0.6, pulse: 0.75, legend: 0.9 } as const;
 export const SWATCH_CSS = `
 .uav-swatch, .uav-swatch-before::before { display: inline-block; flex: none; inline-size: var(--uav-swatch-i); block-size: var(--uav-swatch-b); border-radius: var(--uav-swatch-r, ${token('border-radius-swatch')});
-  background: var(--uav-swatch, var(--uav-paint)); forced-color-adjust: none; }
+  ${fill('var(--uav-swatch, var(--uav-paint))')} forced-color-adjust: none; }
 .uav-swatch-before::before { content: ""; }
 ${Object.entries(SWATCH).map(([name, s]) => `[data-swatch~="${name}"] { --uav-swatch-i: ${em(s)}; --uav-swatch-b: ${em(s)}; }`).join('\n')}
 [data-swatch~="dot"] { --uav-swatch-i: ${DOT}; --uav-swatch-b: ${DOT}; }

@@ -16,13 +16,13 @@ const views = document.querySelector('#views')!;
 
 const params = new URLSearchParams(location.search);
 for (const [k, v] of params) { const input = controls.querySelector<HTMLInputElement>(`[name="${k}"][value="${v}"]`); if (input) input.checked = true; }
-const state = () => Object.fromEntries(new FormData(controls)) as { scenario: Scenario; range: string; height: string };
+const state = () => Object.fromEntries(new FormData(controls)) as { scenario: Scenario; range: string; height: string; patterns: string };
 
 // The page is the surface, and each frame a stack or a row of one.
 register();
 
 function paint(frame: HTMLElement) {
-  const { scenario, range, height } = state(), sample = all[frame.dataset.sample!]!.spec;
+  const { scenario, range, height, patterns } = state(), sample = all[frame.dataset.sample!]!.spec;
   // The range changes how many rows come back, which is what shows keys entering and leaving. A query with none keeps none.
   const spec = sample.query.range ? { ...sample, query: { ...sample.query, range } } : sample;
   const caption = frame.nextElementSibling!;
@@ -32,7 +32,7 @@ function paint(frame: HTMLElement) {
     caption.className = 'meta';
     // Planned once, with no limits. Nothing here runs when the frame is resized, so the caption says only what the plan holds.
     const view = frame.querySelector<UaView>('ua-view') ?? frame.appendChild(new UaView());
-    view.spec = spec; view.result = result; view.catalog = catalog;
+    view.spec = spec; view.result = result; view.catalog = catalog; view.rules = { patterns: !!patterns };
     // A facet has no one plan: it is a view for each value, and the caption says how many.
     if (spec.facet != null) { caption.textContent = 'a facet: ' + facets(spec, result, catalog).length + ' views, one for each value of "' + spec.facet + '", on the same scales · CSS wraps them at this size'; return; }
     const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog);

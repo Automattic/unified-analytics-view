@@ -123,8 +123,8 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   if (!room) return { layout: plan.layout, entries: out };
 
   // At this room: each fit rule of the layout that holds, and what it does to the parts the plan has.
-  // The number's own rules are every layout's.
-  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => r.layout === plan.layout || r.of);
+  // The number's own rules are every layout's, as a rule of no layout is.
+  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => !r.layout || r.layout === plan.layout || r.of);
   // Which rules hold is the reader's to say (fitTo), as it is for any surface. A plot nobody measured is asked nothing.
   const rooms: Rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }), ...(room.number && { number: room.number }), ...(room.rows !== undefined && { rows: room.rows }) };
   const fit = fitTo(scene, rooms, rules, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets) });
@@ -138,7 +138,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const lever = short ? 'give the ' + r.container + ' ' + short : undefined;
     if (r.fallback) {
       const j = plan.layers.findIndex((l) => !r.mark || l.mark === r.mark);
-      out.push({ what: 'drawn as "' + r.fallback + '"', from: of(j), why: said(r), rule: r.id, lever });
+      out.push({ what: 'drawn as "' + fit.becomes + '"', from: of(j), why: said(r), rule: r.id, lever });
       return { layout: plan.layout, entries: out };
     }
     // The number's own rules: each sets it in a shorter form and takes no part, and the last has the sentence stand for the whole view.

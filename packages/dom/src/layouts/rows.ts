@@ -1,6 +1,7 @@
 import { COLUMNS_BLOCK, EM, SLACK, columnRooms, inColumn, ruleFor, type PathNode, type RowNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { LEGEND_FIT, paintLegend } from '../chrome/legend.ts';
 import { attr, ensure, ensureSvg, keyed, prop, svg, text } from '../dom.ts';
+import { FILL } from '../chrome/pattern.ts';
 import { token } from '../tokens.ts';
 import { IN_BOX, NUMBER_ALONE, em, type LayoutPainter } from '../layout.ts';
 import { TRACK_CSS, TRACK_FIT, trackMark } from './track.ts';
@@ -56,7 +57,7 @@ const css = `
 .uav-rows { position: relative; grid-row: 2; align-content: start; row-gap: var(--uav-row-gap); overflow: hidden; }
 .uav-row { position: relative; align-items: center; block-size: var(--uav-row-block); }
 .uav-row > i { position: absolute; grid-column: var(--uav-track, 1 / 3); inset-block: 0; inset-inline-start: calc(var(--uav-x, 0) * 100%); inline-size: max(0.225em, calc(var(--uav-v) * 100%));
-  background: var(--uav-paint); border-radius: ${token('border-radius-bar', '3px')}; }
+  ${FILL} border-radius: ${token('border-radius-bar', '3px')}; }
 :is(.uav-row, .uav-columns) > span { position: relative; grid-row: 1; padding-inline: ${em(PAD)}; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--uav-paint); }
 .uav-row > .uav-f-label { grid-column: var(--uav-col, 1); padding-inline-end: 0; }
 :is(.uav-row, .uav-columns) > span:not(.uav-f-label) { grid-column: var(--uav-col); }

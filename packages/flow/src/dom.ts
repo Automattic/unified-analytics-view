@@ -1,5 +1,5 @@
 import { declutter, type PathNode, type RectNode, type TextNode } from '@unified-analytics/core';
-import { AXES_HEIGHT, attr, em, ensure, ensureSvg, hits, IS, keyed, LABEL as PLOT_LABEL, cut, prop, registerPainter, text, thinLabels, token, type LayoutPainter } from '@unified-analytics/dom';
+import { AXES_HEIGHT, FILL, attr, em, ensure, ensureSvg, hits, IS, keyed, LABEL as PLOT_LABEL, cut, prop, registerPainter, text, thinLabels, token, type LayoutPainter } from '@unified-analytics/dom';
 import { LABEL, NODE } from './index.ts';
 
 /* The `link` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -28,7 +28,7 @@ const css = `
 /* Ribbons lie over one another, and an SVG has no order but its children's, which is the list's. So the chosen one is
  * told by the rest standing back, Dimmed (data-dims, which keys.ts reads), as a chosen series is in a plot, as well as by its edge. */
 .uav[data-layout="link"] svg path${IS.dimmed} { opacity: ${token('opacity-dim')}; }
-.uav-nodes i { position: absolute; inset-block-start: calc(var(--uav-y) * 100%); block-size: calc(var(--uav-h) * 100%); inset-inline-start: calc(var(--uav-x) * (100% - ${NODE}em)); inline-size: ${NODE}em; background: var(--uav-paint); }
+.uav-nodes i { position: absolute; inset-block-start: calc(var(--uav-y) * 100%); block-size: calc(var(--uav-h) * 100%); inset-inline-start: calc(var(--uav-x) * (100% - ${NODE}em)); inline-size: ${NODE}em; ${FILL} }
 /* The labels are set from the left whichever way the page reads, as the plot they lie over is. One near the top or the
  * foot stays inside the part, and one the measured pass found no room for keeps its box and is not seen.
  * Each is a plot label (chrome/label.ts) in its node's paint, cut at 45% of the part, where a line end's is cut at 14

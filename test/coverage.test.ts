@@ -537,7 +537,7 @@ describe('a rule at a value of x', () => {
   });
 });
 
-// A metric on color in a plot (reference, section 7, "Colour by a metric in a plot"; Decided 47): each bar or dot is a
+// A metric on color in a plot (reference, section 6, "Colour by a metric in a plot"; Decided 47): each bar or dot is a
 // step of the ramp by its row's value, and the ramp is the key, as under a grid of cells.
 describe('a metric on color in a plot', () => {
   const tinted = moreSamples.tinted!.spec, rows = runQuery(tinted.query).rows, q3 = { metrics: ['visitors', 'page_conversion', 'pageviews'], by: ['page'], range: '28d' };

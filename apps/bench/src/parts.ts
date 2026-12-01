@@ -33,7 +33,7 @@ for (const [k, v] of params) {
   if (input instanceof HTMLSelectElement) input.value = v;
   else controls.querySelector<HTMLInputElement>(`[name="${k}"][value="${v}"]`)?.click();
 }
-const state = () => Object.fromEntries(new FormData(controls)) as { sample: string; part: string; scenario: Scenario; height: string };
+const state = () => Object.fromEntries(new FormData(controls)) as { sample: string; part: string; scenario: Scenario; height: string; patterns: string };
 
 type Box = [x: number, y: number, w: number, h: number];
 interface PartMeasure { box: Box; /** Reaches past the frame. */ outside: boolean; /** The most, in px, by which something in it holds more than its box shows: 0 when nothing is cut. */ clipped: number; /** Lines cut short with an ellipsis. */ ellipsis: number }
@@ -110,7 +110,7 @@ if (!embed) {
   apply();
 } else {
   document.body.classList.add('embed');
-  const { sample, part, scenario, height } = state(), spec = samples[sample]!.spec;
+  const { sample, part, scenario, height, patterns } = state(), spec = samples[sample]!.spec;
   // A view that was handed in is drawn on the answer and the catalog it came with, where it came with them.
   const mine = given?.name === sample ? given : undefined, cat = mine?.catalog ?? catalog, answer = () => mine?.result ?? runQuery(spec.query, scenario);
   // What the view plans with no limits: its layout and every part it can show. The capture keeps it beside the frames, for the checker.
@@ -129,7 +129,7 @@ if (!embed) {
     if (w) frame.style.inlineSize = w + 'px'; else cell.classList.add('free');
     boxIn(frame, height);
     resizable(frame);
-    view.catalog = cat; view.spec = spec;
+    view.catalog = cat; view.spec = spec; view.rules = { patterns: !!patterns };
     try { view.result = answer(); } catch (e) { caption.className = 'meta error'; caption.textContent = (e as Error).message; }
     frame.prepend(view);
     cell.append(frame, caption);

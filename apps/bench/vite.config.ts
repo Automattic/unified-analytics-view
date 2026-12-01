@@ -19,6 +19,8 @@ const shared: Plugin = {
       // The fixture engine's data states, and the box a frame is handed.
       data: radios('Data', 'scenario', [['typical', 'typical'], ['no-prior', 'no prior'], ['empty', 'empty']]),
       height: radios('Height', 'height', [['', 'natural'], ['160', '160'], ['100', '100'], ['60', '60'], ['40', '40']]),
+      // A pattern beside each series' colour: the container's to ask for, as `rules.patterns` (reference, section 14).
+      patterns: radios('Patterns', 'patterns', [['', 'off'], ['on', 'on']]),
     };
     return {
       html: html.replace(/<!-- bench:(\w+) -->/g, (_, name: string) => {

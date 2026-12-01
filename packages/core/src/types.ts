@@ -202,6 +202,10 @@ export interface ContainerRules {
   locale?: string;
   /** The view's own words in that language (words.ts): any of them, as templates, and English is said for the rest. */
   words?: Partial<Words>;
+  /** Whether a series is told from the next by a pattern beside its paint: over a fill, along a line and in the key.
+   * It is where the view lands, as its theme is, and never a spec's. A painter shows them whatever this says where the
+   * reader's own settings ask for it: forced colours, more contrast. Colour alone where none is given. */
+  patterns?: boolean;
 }
 
 /* Plan: what a spec asks to have drawn, with no size. */

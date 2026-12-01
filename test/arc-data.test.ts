@@ -3,7 +3,7 @@ import { FIT_RULES, arcD, buildScene, expand, resolve, tldrProse, type ArcNode, 
 import { compileFitRules } from '@unified-analytics/dom';
 import { catalog, moreSamples as written, runQuery, scenarios } from '@unified-analytics/fixtures';
 import { radial } from '../packages/dom/src/layouts/radial.ts';
-import { err, round, run, shown, validView as view } from './helpers.ts';
+import { err, round, run, shown, validView as view, strays } from './helpers.ts';
 import { inUse, useExamples } from './examples.ts';
 
 useExamples();   // the presets the library no longer ships, which these cases still write `use` with
@@ -26,7 +26,7 @@ describe('the sweep, with data on angle and radius', () => {
         const all = ratio.nodes.map((n) => n.key);
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
         for (const n of ratio.nodes) if (n.kind === 'arc') {
           expect(n.a0 >= 0 && n.a0 <= n.a1 && n.a1 <= 1 && n.r0 >= 0 && n.r0 < n.r1 && n.r1 <= 1, 'arc: ' + at + ' ' + n.key).toBe(true);
           expect(n.d, at).toBe(arcD(n));

@@ -10,7 +10,10 @@
  *   theme     light and dark lay a view out the same.
  *   steady    a part gone at one width stays gone at every narrower one, but for a part a fit rule shows in compensation.
  *   rule      what shows agrees with the fit rules for the frame's room: a part a rule hides is hidden ("hidden"),
- *             and a part the plan has and no rule hides is shown ("shown").
+ *             and a part the plan has and no rule hides is shown ("shown"). The number is in the form its own rules
+ *             read at what the frame measured of it ("form"), and a list shows the whole rows its rule reads in the
+ *             room they have ("rows"). And the same two with nothing measured, as a surface with no browser reads
+ *             them ("reckoned"): a frame there is where what core reckons of the content is not what the page set.
  *
  * Ellipses are counted beside them (`ellipsis`): a label cut short on purpose is a fallback, not a fault, but how
  * often a part leans on it is worth seeing.
@@ -20,7 +23,7 @@
  * With no capture, the latest. Writes check.json and check.md into the capture; with `against`, says what is new and
  * what is gone since that one. */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { FIT_RULES, fitTo, type FitRule } from '@unified-analytics/core';
+import { FIT_RULES, fitTo, type Fit, type FitRule, type Rooms } from '@unified-analytics/core';
 import type { Record } from './capture.ts';
 
 /** Pairs drawn one over the other on purpose: labels on their points, the ring's labels and its number on the ring, and what runs down a list over its rows. */
@@ -77,15 +80,27 @@ function check(records: Record[]): Finding[] {
  * the capture kept of the scene, so the checker has no reading of its own. A view a rule would hand to another preset
  * is that preset's to answer for, and the plan here is not its plan, so those frames are passed over. */
 function rules(r: Record, say: (r: Record, check: string, part: string, detail: string) => void): void {
-  const plan = r.plan!, { parts, width, height, em } = r.measure;
+  const plan = r.plan!, { parts, width, height, em } = r.measure, boxed = r.height !== 'natural', m = r.measure;
   // A need is in em, so the rules are read at the frame's own type size, as its stylesheet read them. A capture that kept none is read at the default.
-  const room = { view: { inline: width, block: r.height === 'natural' ? null : height }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box), ...(em && { em }) };
+  const room: Rooms = { view: { inline: width, block: boxed ? height : null }, plot: box(parts[plan.layout === 'radial' ? 'radial' : 'plot']?.box), ...(em && { em }) };
   // A layout with no rules here is a custom mark's, which fits itself in its own package.
   if (!FIT_RULES.some((f) => f.layout === plan.layout)) return;
-  // An older capture kept less of the scene: every part is taken to have something in it, and a track beside its label goes unsaid.
-  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(has.includes('track') && { track: 'beside' }), nodes: (plan.drawn ?? [...PARTS]).map((part) => ({ part })) };
-  const fit = fitTo(scene, room, FIT_RULES, { marks: plan.marks, fills: () => true });
+  // An older capture kept less of the scene: every part is taken to have something in it, a track beside its label goes unsaid, and so do the number's words and how many rows a list has.
+  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(has.includes('track') && { track: 'beside' }), ...(plan.rows != null && { rows: Array<string>(plan.rows).fill('') }), nodes: [...(plan.drawn ?? [...PARTS]).map((part) => ({ part })), ...(plan.number ?? [])] };
+  const view = { marks: plan.marks, fills: () => true };
+  // A need that is the content's own is asked at what the frame measured of it: what its number takes, and the room its rows have.
+  const fit = fitTo(scene, { ...room, ...(m.number && { number: m.number.read }), ...(boxed && m.rows && { rows: { inline: width, block: m.rows.room } }) }, FIT_RULES, view);
   if (fit.fallback) return;
+  // The number's form and a list's whole rows, as the frame shows them: against the rules at the frame's own sizes
+  // ("form", "rows"), and against the rules with nothing measured, as a surface with no browser reads them ("reckoned").
+  if (plan.number) {
+    const form = (f: Fit) => (f.parts.includes('prose') ? 'prose' : [f.set.number === 'small' ? 'small short' : f.set.number, f.set.delta && 'delta-short', f.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' '));
+    const shows = m.number ? (m.number.prose ? 'prose' : m.number.fit) : '', rows = boxed && m.rows && plan.rows != null ? m.rows : null, bare = fitTo(scene, room, FIT_RULES, view);
+    if (form(fit) !== shows) say(r, 'form', 'number', `set "${shows}", and its rules read "${form(fit)}" at what the frame measured of it`);
+    if (rows && fit.rows !== rows.shown) say(r, 'rows', 'rows', `${rows.shown} of ${plan.rows} show, and "whole-rows" reads ${fit.rows} in the ${rows.room} px the rows have`);
+    if (form(bare) !== shows) say(r, 'reckoned', 'number', `set "${shows}", and its rules read "${form(bare)}" with nothing measured`);
+    if (rows && bare.rows != null && bare.rows !== rows.shown) say(r, 'reckoned', 'rows', `${rows.shown} of ${plan.rows} show, and "whole-rows" reads ${bare.rows} with nothing measured`);
+  }
   const expected = new Set(fit.parts), took = (p: string) => [...fit.held].reverse().find((h) => h.rule.hide.includes(p))?.rule;
   const need = (f: FitRule) => `"${f.id}" needs ${[f.needs.inline && f.needs.inline + 'em wide', f.needs.block && f.needs.block + 'em tall'].filter(Boolean).join(', ')} of the ${f.container}`;
   for (const p of Object.keys(parts)) { const f = PARTS.has(p) && !expected.has(p) && took(p); if (f) say(r, 'hidden', p, `shown, but ${need(f)} and has ${room[f.container]?.inline ?? '?'}×${room[f.container]?.block ?? 'natural'}`); }

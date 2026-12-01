@@ -9,5 +9,6 @@ export { measurePoints, paintLabels } from './layouts/points.ts';
 export { ANCHOR, FILL, LABEL, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, paintHatch, paintAxes, paintLegend, paintRamp, paintSize, paintUnitKey, say, thinAxis, type Anchor } from './chrome/index.ts';
 export { chooseItem, hideReadout, placeReadout, readout, readoutOf, roveItems } from './keys.ts';
 export { ARROWS, IS, STATE, emphasise, heldBy, hold, hovers, pressed, rove, type Emphasis, type How, type Roving } from './rove.ts';
-export { thinLabels } from './measure.ts';
+export { readNumber, thinLabels } from './measure.ts';
+export { rowsRoom } from './layouts/rows.ts';
 export { emptyTable, fieldLabel, tableRow, valueText, type Cell } from './table.ts';

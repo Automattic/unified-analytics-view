@@ -36,8 +36,9 @@ const browser = await chromium.launch(), context = await browser.newContext({ vi
 // The page takes a view handed to it before its own script runs (src/parts.ts, `benchGiven`).
 if (given) await context.addInitScript((g) => { (window as unknown as { benchGiven: unknown }).benchGiven = g; }, given);
 
-/** What the view plans, and what a fit rule may ask of its scene: `has` is core's hasOf, and `drawn` the parts the scene has anything for. A capture taken before the two were kept has neither. */
-export interface Plan { layout: string; parts: string[]; marks: string[]; has?: string[]; drawn?: string[] }
+/** What the view plans, and what a fit rule may ask of its scene: `has` is core's hasOf, and `drawn` the parts the scene has anything for. A capture taken before the two were kept has neither.
+ * `number` is the scene's own nodes for the number, with their words, and `rows` how many rows a list has: what the rules of the content's own are reckoned from where nothing was measured. A capture from before those were rules has neither. */
+export interface Plan { layout: string; parts: string[]; marks: string[]; has?: string[]; drawn?: string[]; number?: { part: string; key: string; text?: string; short?: string }[]; rows?: number }
 export interface Record { sample: string; plan?: Plan; theme: string; height: string; width: string; error?: string; measure: FrameMeasure; frame: string; parts: { [part: string]: string } }
 const records: Record[] = [];
 

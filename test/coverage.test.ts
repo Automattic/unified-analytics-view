@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIT_RULES, buildScene, expand, resolve, type Catalog, type Result, type Spec } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
-import { err, ofUnbounded, run, shown, validView as view } from './helpers.ts';
+import { err, ofUnbounded, run, shown, validView as view, strays } from './helpers.ts';
 
 // What the grammar draws beyond the first six samples (docs/archive/chart-coverage-plan.md), held to its own sweep, facts and
 // golden scenes.
@@ -26,7 +26,7 @@ describe('the sweep, for the samples beyond the first six', () => {
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
         for (const n of ratio.nodes as any[]) for (const f of ['x', 'w', 'v', 'v0', 't']) if (n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + at + ' ' + n.key).toBe(true);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
       }
     });
     it(name + ': resolves in every data state, and steps down to the number', () => {

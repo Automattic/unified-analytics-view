@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { customMarks, expand, formats, type Spec } from '@unified-analytics/core';
 import sceneSchema from '@unified-analytics/core/schema/scene.schema.json';
 import { catalog, moreSamples, samples, scenarios } from '@unified-analytics/fixtures';       // registers the custom marks
-import { heights, run, widths } from './helpers.ts';
+import { heights, run, widths, strays } from './helpers.ts';
 
 /* A custom mark is a candidate for the system, and not a way round it (docs/focus-plan.md, step 9; reference, section
  * 7). So it is held to what a core mark is held to, from the day it is registered, and this is where: one suite, run
@@ -35,7 +35,7 @@ describe.each([...customMarks().keys()])('the custom mark "%s" is held to what a
     for (const [k, spec] of mine) for (const sc of scenarios) for (const h of heights) for (const w of widths) {
       const { ratio, fit } = run(spec, w, h, sc), at = [k, sc, w, h].join(' ');
       expect(fit.parts.length, at + ': shows nothing').toBeGreaterThan(0);
-      expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), at).toEqual([]);
+      expect(strays(fit, ratio), at).toEqual([]);
     }
   });
   it('gives way: in the least room it is its number, or the view it gave way to is', () => {

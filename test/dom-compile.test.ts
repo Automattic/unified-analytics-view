@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTAINER_RULES, FIT_RULES, type FitRule, type Spec } from '@unified-analytics/core';
+import { CONTAINER_RULES, FIT_RULES, queried, type FitRule, type Spec } from '@unified-analytics/core';
 import { UaView, check as checked, compileFitRules, defineUaView } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { GEO_RULES } from '@unified-analytics/geo';
@@ -9,12 +9,14 @@ import { BASE_CSS, FALLBACK_CSS, check, rulesOver } from '../packages/dom/src/vi
 
 // The compiler is string work, so it is held here with no DOM. What the browser makes of the CSS is checked on the bench.
 const only = (layout: string, id: string) => FIT_RULES.filter((r) => r.layout === layout && r.id === id);
+/** The rules a container query can ask: every one but those whose need is the content's own. */
+const ASKED = FIT_RULES.filter(queried);
 
 describe('compileFitRules', () => {
   // The view is set in its label face and its plot inherits that, so an em in a query on either is the size of the
   // view's type. Core's fitTo() is the same reading with no browser.
   it('asks every need in em, of the view and of its plot, so that it follows the type', () => {
-    for (const r of FIT_RULES) for (const [axis, px] of Object.entries(r.needs)) {
+    for (const r of ASKED) for (const [axis, px] of Object.entries(r.needs)) {
       const css = compileFitRules([r]);
       expect(css, r.layout + ' ' + r.id).toContain('@container uav-' + r.container + ' (' + axis + '-size < ' + 'calc(' + +px.toFixed(4) + 'em - 0.5px)) {');
     }
@@ -74,12 +76,20 @@ describe('compileFitRules', () => {
     expect(css.match(/@container (?!uav-(view|plot) \()[^{]*/g)).toBeNull();
     expect(css.match(/container(-name)?:\s*(?!\s|uav-(view|plot)\b)[^;]*/g)).toBeNull();
   });
-  it('handles every default rule, in order, one block per need', () => {
+  it('handles every default rule a query can ask, in order, one block per need', () => {
     const css = compileFitRules(FIT_RULES);
-    const needs = FIT_RULES.reduce((n, r) => n + Object.keys(r.needs).length, 0);
+    const needs = ASKED.reduce((n, r) => n + Object.keys(r.needs).length, 0);
     expect(css.match(/@container /g)).toHaveLength(needs);
-    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(FIT_RULES.map((r) => '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */'));
-    for (const r of FIT_RULES) for (const part of r.show ?? []) expect(css).toContain('.uav-' + part + ' { display: block; }');
+    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(ASKED.map((r) => '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */'));
+    for (const r of ASKED) for (const part of r.show ?? []) expect(css).toContain('.uav-' + part + ' { display: block; }');
+  });
+  // A need that is the content's own is no number of em, and no query holds one: the number's rules are applied by the
+  // measured pass, which hands core what the ruler read, and a list's whole rows by the list's own stylesheet.
+  it('passes over a rule whose need is the content\'s own: the number\'s, and a list\'s whole rows', () => {
+    const own = FIT_RULES.filter((r) => !queried(r));
+    expect(own.map((r) => r.id)).toEqual(['value', 'short', 'delta', 'note', 'number', 'whole-rows']);
+    expect(compileFitRules(own)).toBe('');
+    expect(compileFitRules(FIT_RULES)).not.toMatch(/uav-rows \(|data-layout="none"|uav-prose/);
   });
 
   it('refuses a name that would escape its selector, and says what a name is', () => {

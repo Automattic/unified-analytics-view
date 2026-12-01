@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fitNumber, thin, type NumberSizes } from '../packages/dom/src/measure.ts';
+import type { NumberSizes } from '@unified-analytics/core';
+import { fitNumber, thin } from '../packages/dom/src/measure.ts';
 
 // The measured pass's decisions are functions of sizes, so they are held here with no DOM. The reading of the
 // sizes, and that the pass settles at every width and height, is checked in a browser on the bench.
+// The number's form is no longer the pass's to decide: fitNumber hands what the ruler read to the number's own fit
+// rules (core's fitTo) and writes what they say. These are the cases it was held to when it decided for itself, and
+// the rules are held to every one of them.
 
 // About what a browser gives "10,482" and "10.5k" with a delta and a note.
 const sizes: NumberSizes = {

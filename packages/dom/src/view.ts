@@ -1,5 +1,5 @@
-import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_SHORT, buildScene, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, selectedBecause } from '@unified-analytics/core';
-import type { Because, Catalog, ContainerRules, Explanation, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, selectedBecause } from '@unified-analytics/core';
+import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
 import { CHROME_CSS, swatch } from './chrome/index.ts';
@@ -11,7 +11,8 @@ import { PIXELS_CSS, pixels } from './pixels.ts';
 import { paintTable } from './table.ts';
 import { KEYS_CSS, Keys, hideReadout, readoutOf } from './keys.ts';
 import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
-import { NUMBER_FITS, fitNumber, readNumber } from './measure.ts';
+import { fitNumber, readNumber } from './measure.ts';
+import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
 import { FACES, token } from './tokens.ts';
 import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, lineOf, shortForm, type LayoutPainter } from './layout.ts';
@@ -80,7 +81,7 @@ ${IN_BOX} { .uav-loading { block-size: 100%; } }
  * plan names it or a fit rule brings it in. */
 .uav-number { grid-area: number; display: none; white-space: nowrap; }
 .uav[data-parts~="number"] .uav-number { display: block; }
-.uav[data-parts~="number"]:not([data-layout="none"]) .uav-number { margin-block-end: 1.2em; }
+.uav[data-parts~="number"]:not([data-layout="none"]) .uav-number { margin-block-end: ${NUMBER_GAP}em; }
 .uav-number > * { color: var(--uav-paint); }
 .uav-number > b { display: inline-block; vertical-align: middle; max-inline-size: 100%; }
 /* A number in dots is a block, so its screen has the number's whole width to fill. The ruler's is as wide as its glyphs. */
@@ -91,7 +92,7 @@ ${IN_BOX} { .uav-loading { block-size: 100%; } }
 .uav-number > .uav-f-tick { line-height: ${lineOf('tick', 1.2)}; }
 .uav-pulse { vertical-align: middle; margin-inline: ${PULSE_MARGIN[0]}em ${PULSE_MARGIN[1]}em; }
 .uav-short { display: none; }
-/* What the measured pass found, as data-fit on the number: its size, its forms, and whether its note fits. */
+/* What the number's fit rules say at the sizes the measured pass read, as data-fit on the number: its size, its forms, and whether its note fits. */
 ${shortForm('.uav-number[data-fit~="short"] > .uav-f-display', '.uav-number[data-fit~="delta-short"] > .uav-f-value')}
 .uav-number[data-fit~="small"] > .uav-f-display { ${NUMBER_SMALL} }
 .uav-number[data-fit~="no-note"] > .uav-f-tick { display: none; }
@@ -124,7 +125,7 @@ ${PIXELS_CSS}
  * box. The body then takes the height left over. No attribute on the view. */
 ${IN_BOX} { .uav-body { block-size: auto; } }
 
-/* The prose alone: the last rung, set by the plan or, when the number itself does not fit, by the measured pass.
+/* The prose alone: the last rung, set by the plan or, when the number itself does not fit, by the number's own fit rule ("number"), which the measured pass applies.
  * It scrolls, unseen, in a box the view was handed, so its row is the box's and its words never paint past it. */
 .uav:is([data-layout="prose"], [data-fit="prose"]) > :not(.uav-prose, .uav-room) { display: none !important; }
 .uav:is([data-layout="prose"], [data-fit="prose"]) > .uav-prose { ${SHOWN} overflow: hidden; white-space: normal; font-size: var(--uav-font-label); }
@@ -277,6 +278,8 @@ export class UaView extends Base {
   // The timer that says, in the console, which input a view still waits for when it has waited long.
   #late = 0;
   #room: HTMLElement; #ruler: HTMLElement[]; #seen = '';
+  // The fit rules the view was last painted with: the number's own among them are read at each room (#measure).
+  #fits: FitRule[] = [];
   #keys: Keys;
   #fallback: UaView | null = null;
   // The grid of a facet's views, while the spec has a facet.
@@ -345,8 +348,9 @@ export class UaView extends Base {
   #selected: Where | null = null;
 
   /** Why the view looks as it does at the size it has now, in the words of its spec: core's explain() for this room,
-   * what it marks of the selection the host set on it, and after them what the measured pass decided here, which no
-   * rule says. An invalid spec is one entry, its error.
+   * with what the number takes and the room a list's rows have as they were read here, what it marks of the selection
+   * the host set on it, and after them what the measured pass decided here, which no rule says. An invalid spec is
+   * one entry, its error.
    * ponytail: core's default fit rules, as the plan is explained; a context's own `rules.fit` is not read here yet. */
   explain(): Explanation {
     const { spec, result, catalog } = this;
@@ -359,21 +363,20 @@ export class UaView extends Base {
     const plot = this.#body.querySelector(':scope > :is(.uav-plot, .uav-radial)')?.getBoundingClientRect();
     let e: Explanation;
     // A need is in em, so it is read at this view's type, as the stylesheet reads it: the figure is set in it, and a fallback inherits it.
-    const em = parseFloat(getComputedStyle(this.#fig).fontSize) || undefined;
-    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null, ...(em && { em }) }); }
+    const em = parseFloat(getComputedStyle(this.#fig).fontSize) || undefined, rows = box.height ? rowsRoom(this.#body) : null;
+    try { e = explain(spec, result, catalog, { inline: box.width, block: box.height || null, plot: plot?.width ? { inline: plot.width, block: plot.height } : null, ...(em && { em }), number: readNumber(this.#ruler), ...(rows != null && { rows: { inline: box.width, block: rows } }) }); }
     catch (err) { return { layout: 'none', entries: [{ what: 'not drawn', from: 'spec', why: (err as Error).message }] }; }
     // What is selected is the host's and no plan knows it, so it is said here: after the layout and the filter, which it is read beside.
     const marked = selectedBecause(this.#selected, spec.query.by ?? [], catalog), at = e.entries.findIndex((b) => b.from === 'query.where') + 1 || 1;
     return { ...e, entries: [...e.entries.slice(0, at), ...(marked ? [marked] : []), ...e.entries.slice(at), ...this.#measured(e)] };
   }
 
-  /* What the measured pass decided, read off what it wrote: the number's form, the prose rung, and labels given up or cut short. */
+  /* What the measured pass decided, read off what it wrote: labels given up or cut short. The number's form and the
+   * prose rung are its fit rules', and core's explain() has said them. Beside its marks the number is its layout's
+   * to set, and the pass only sees that it has not outgrown the room: that one is said here. */
   #measured(e: Explanation): Because[] {
     const out: Because[] = [], from = (part: string) => e.entries.find((b) => b.part === part)?.from ?? 'the layout';
-    if (this.#fig.dataset.fit === 'prose') return [{ what: 'shown as its sentence', from: 'query.metrics[0]', why: 'measured: the number fits the room in none of its forms' }];
-    const fit = this.#number.dataset.fit?.split(' ') ?? [];
-    const forms: Record<string, string> = { short: 'its value set shorter', small: 'its value set smaller', 'delta-short': 'its change set shorter', 'no-note': 'shown without its note' };
-    for (const f of fit) if (forms[f]) out.push({ part: 'number', what: forms[f]!, from: 'query.metrics[0]', why: 'measured: the fuller form is wider or taller than the room' });
+    if (this.#fig.dataset.fit === 'prose') return e.entries.some((b) => b.what === 'shown as its sentence') ? [] : [{ what: 'shown as its sentence', from: 'query.metrics[0]', why: 'measured: the number beside its marks is wider or taller than the room' }];
     // Labels by the part they are in: the parts the explanation names, which have a class of their name.
     // A label is its innermost part's: one in a part that stands inside another (a plot's labels, a circle's rim) is said once.
     const parts = new Map([...new Set(e.entries.map((b) => b.part).filter((p): p is string => !!p))].map((p) => [p, this.#fig.querySelector<HTMLElement>('.uav-' + p)]));
@@ -482,7 +485,7 @@ export class UaView extends Base {
       const plan = resolve(spec, result, catalog, rules);
       const scene = buildScene(plan, spec.query, result, catalog), fig = this.#fig;
 
-      painting = true;
+      painting = true; this.#fits = fits;
       this.#root.adoptedStyleSheets = [sheet(doc, allStyles()), sheet(doc, FALLBACK_CSS), fit];
       fig.dataset.layout = scene.layout; fig.dataset.parts = scene.parts.join(' '); fig.dataset.has = hasOf(scene).join(' ');
       fig.dataset.marks = [...new Set(plan.layers.map((l) => l.mark))].join(' ');
@@ -598,7 +601,8 @@ export class UaView extends Base {
 
   /* The measured pass: after each paint, and in the frame after the room or the ruler changes size. It reads sizes
    * and writes data-fit, on the number for its size and forms and on the figure for the prose rung, then hands the
-   * body to its layout. Nothing it reads depends on what it writes, so one run settles it. */
+   * body to its layout. Nothing it reads depends on what it writes, so one run settles it. What the number's data-fit
+   * is at those sizes is the fit rules' to say (fitNumber): the pass reads, and decides nothing of it. */
   #measure(painted: boolean): void {
     pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
@@ -622,7 +626,7 @@ export class UaView extends Base {
         const size = () => number.getBoundingClientRect(), tall = () => room.block != null && size().height > room.block;
         if (note && tall()) note.hidden = true;
         prose = size().width > room.inline || tall();
-      } else { fit = fitNumber(room, sizes); prose = fit == null; }
+      } else { fit = fitNumber(room, sizes, this.#fits); prose = fit == null; }
     }
     attr(number, 'data-fit', fit);
     // A number still wider than its screen in the form it stands in is one the pointer runs past (dots.ts).

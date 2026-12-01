@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene, expand, formatValue, resolve, sizeStep, type CircleNode, type RectNode, type Spec } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, scenarios } from '@unified-analytics/fixtures';
-import { err, run, shown, validView as view } from './helpers.ts';
+import { err, run, shown, validView as view, strays } from './helpers.ts';
 
 // The `cell` mark and the grid it is laid out in (docs/archive/chart-coverage-plan.md, step 5). It
 // is held to a sweep, facts and golden scenes of its own, as test/coverage.test.ts holds step 1.
@@ -21,7 +21,7 @@ describe('the sweep', () => {
       const all = ratio.nodes.map((n) => n.key);
       expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
       expect(JSON.stringify(ratio, nan), 'NaN: ' + at).not.toMatch(/NaN/);
-      expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+      expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
       for (const n of ratio.nodes as any[]) for (const f of ['x', 'w', 'y', 'h', 't']) if (n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + at + ' ' + n.key).toBe(true);
     }
   });
@@ -62,7 +62,7 @@ describe('the grids of the Uncommon types', () => {
         const all = ratio.nodes.map((n) => n.key);
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, nan), 'NaN: ' + at).not.toMatch(/NaN/);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
         for (const n of ratio.nodes as any[]) for (const f of ['x', 'w', 'y', 'h', 't']) if (n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + at + ' ' + n.key).toBe(true);
       }
       // Under the room its marks need a grid is its number, and so is a notice under its own.

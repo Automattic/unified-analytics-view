@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene, resolve, unitsOf, type Layer, type Result, type Spec } from '@unified-analytics/core';
 import { catalog, moreSamples as written, runQuery, scenarios } from '@unified-analytics/fixtures';
-import { errOf, run as runAt, shown, startingWith as of, validView as view } from './helpers.ts';
+import { errOf, run as runAt, shown, startingWith as of, validView as view, strays } from './helpers.ts';
 import { inUse, useExamples } from './examples.ts';
 
 useExamples();   // the presets the library no longer ships, which these cases still write `use` with
@@ -487,7 +487,7 @@ describe('the sweep, for the samples of step 4', () => {
         expect(new Set(all).size, 'duplicate keys: ' + where).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + where).not.toMatch(/NaN/);
         for (const n of ratio.nodes as any[]) for (const f of ['x', 'x2', 'w', 'v', 'v0', 't', 't2']) if (n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + where + ' ' + n.key).toBe(true);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + where).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + where).toEqual([]);
       }
     });
     it(name + ': is in the schema, resolves in every data state, and steps down to the number', () => {

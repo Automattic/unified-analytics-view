@@ -108,19 +108,24 @@ function zoomable(svg: SVGSVGElement): Zoom {
   return z;
 }
 
-/** Keep the chosen region's shape in the group that is drawn last, wearing the outline the region wears. An SVG has
- * no order but its children's, and the regions keep theirs, which is the list's. Bound once: the SVG outlives every paint. */
+/** Keep the shape of each region that is chosen or selected in the group that is drawn last, in the states the region
+ * is in, so it wears there the edge the region wears: the chosen one last, over the rest. An SVG has no order but its
+ * children's, and the regions keep theirs, which is the list's. Bound once: the SVG outlives every paint. */
 const outlined = new WeakSet<SVGSVGElement>();
 function outline(svg: SVGSVGElement, over: SVGElement): void {
   if (outlined.has(svg)) return;
   outlined.add(svg);
-  const copy = over.appendChild(svgOf('path'));
   const follow = () => {
-    const on = svg.querySelector(':scope > :not(.uav-over) > path' + IS.held), d = on?.getAttribute('d') ?? null;
-    if (copy.getAttribute('d') !== d) attr(copy, 'd', d);
-    if (heldBy(copy) !== (on && heldBy(on))) hold(copy, on && heldBy(on));
+    const on = Array.from(svg.querySelectorAll(`:scope > :not(.uav-over) > path:is(${IS.selected}, ${IS.held})`)).sort((a, b) => +a.matches(IS.held) - +b.matches(IS.held));
+    while (over.childElementCount > on.length) over.lastElementChild!.remove();
+    on.forEach((el, i) => {
+      const copy = over.children[i] ?? over.appendChild(svgOf('path'));
+      attr(copy, 'd', el.getAttribute('d'));
+      if (heldBy(copy) !== heldBy(el)) hold(copy, heldBy(el));
+      copy.toggleAttribute(STATE.selected, el.hasAttribute(STATE.selected));
+    });
   };
-  new MutationObserver(follow).observe(svg, { subtree: true, attributes: true, attributeFilter: [STATE.interaction, STATE.focus, 'd'] });
+  new MutationObserver(follow).observe(svg, { subtree: true, attributes: true, attributeFilter: [STATE.interaction, STATE.focus, STATE.selected, 'd'] });
   follow();
 }
 

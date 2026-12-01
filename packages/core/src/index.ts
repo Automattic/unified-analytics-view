@@ -7,6 +7,7 @@ export { explain, facetBecause, selectedBecause, type Because, type Explanation,
 export { buildScene, detailOf, isDim, isMetric, layerKeys, metricOf, roleOf, rowKeys, uniqueKeys, unitsOf } from './scene.ts';
 export { COLUMNS_BLOCK, EM, FACET_GAP, FACET_LEAST, columnRooms, declutter, facetColumns, inColumn, type LabelBox } from './sizes.ts';
 export { arcD, pathD, steady, type PathBox } from './path.ts';
+export { place, pathBox, type At, type Box } from './place.ts';
 export { filterSaid, most, notShownNote, partialNote, tldrProse } from './prose.ts';
 export { WORDS, checkWords, many, plural } from './words.ts';
 export type { Word, Words } from './words.ts';
@@ -14,13 +15,14 @@ export { LOCALE, UNITS, formatBin, formatDimension, formatUnit, formatValue, for
 export type { Delta, Formats } from './format.ts';
 export { SERIES, SIZES, TINT, common, seqScale, sizeKey, sizeStep, tooManySeries } from './scene.ts';
 export { radius as dotRadius } from './sizes.ts';
-export { fallbackRule, gaveWay } from './fit.ts';
+export { fallbackOf, fallbackRule, gaveWay } from './fit.ts';
 export { customMarks, registerMark, type CustomMark, type MarkView } from './marks.ts';
 export { FIELDS, NEEDS, READS, type Field, type Held, type Reads } from './reads.ts';
 export { GUIDES, guidesOf, type Guide } from './guides.ts';
 export { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 export { COLUMN_PAD, columnRoom } from './scene.ts';
 export { BAND_BAR, BARE_PAD, DELTA_FULL, GRID_LEAST, NOTE_LEAST, NOTICE_HEIGHT, NUMBER_SHORT, PLOT_TOP, POINT_INSET, RAMP_BLOCK, SEATS_LEAST, SIZE_KEY_BLOCK, X_AXIS_BLOCK } from './sizes.ts';
-export { ruleFor } from './fit.ts';
+export { numberNeed, queried, ruleFor } from './fit.ts';
+export { CELL, DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, UNIT_KEY_BLOCK, numberSizes, type NumberForm, type NumberSizes } from './sizes.ts';
 export { inProgressNote } from './prose.ts';
 export { boardSelect, boardViews, holds, select, whereOf, type Board, type BoardView, type Gesture, type Proposal, type Shared } from './board.ts';

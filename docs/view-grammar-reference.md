@@ -47,7 +47,7 @@ spec ──► expand ──► plan ──► scene ──► fit ──► pai
 | **Expand** | A spec with `use` | A spec with `layers` |
 | **Plan** | The spec, the result, the catalog | Layout, layers with roles, guides, the tldr prose. It takes no size |
 | **Scene** | The plan, the result | A flat list of shapes, in ratios of their part, with stable keys and paint tokens |
-| **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set (section 10) |
+| **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set, and how many rows of a list stay (section 10) |
 | **Painter** | The scene, the fit | Pixels. HTML and CSS today (`packages/dom`) |
 
 Everything up to and including the fit is pure and has no DOM. d3 is used for scales, path geometry and array helpers, and there is no chart library.
@@ -334,7 +334,7 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | A metric on x, and no dimension | `band` | The same grid, lit up to the metric's place in its `domain` | A hundredth of the domain |
 | A metric on `angle`, a dimension on `color`, `sweep: "half"` | `radial` | Seats round a half circle | One, up to a hundred seats, and beyond that a round number |
 
-Glyphs are counted, so they are never drawn smaller than can be told apart: short of the room it needs, a form becomes the plainer preset of the same query (section 9). A line under the glyphs says what one is worth, "Each is 500".
+Glyphs are counted, so they are never drawn smaller than can be told apart: short of the room they need, a form becomes the plainer preset of the same query (section 9). That room is one, whatever the form: 21 em wide and 12 tall, which is ten glyphs with an axis and the line under them (section 10.1 and Decided 78). The line says what a glyph is worth, "Each is 500".
 
 ### A custom mark is a candidate
 
@@ -610,6 +610,8 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 { "locale": "de", "words": { "noData": "Keine Daten", "lastDays": { "one": "letzten Tag", "other": "letzten {count} Tagen" } } }
 ```
 
+**So is a pattern beside a series' colour** (Decided 76, section 14). A container says it with its rules: `rules.patterns`, true or false, and colour alone where it says nothing. A spec never says it. Whatever the rules say, a browser shows the patterns where the reader's own settings ask for them: forced colours, or more contrast.
+
 A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. Two things are English still: the letters of a unit ("ms", "kB", "2m 05s"), and the order of the sentence's clauses, each of which is its own template.
 
 **Intrinsic by default.** A container does not know or care where it is. It fills the room it is handed and renders itself for that room.
@@ -625,7 +627,7 @@ Each part has a rule that says the room it needs, and gives way on its own when 
 2. The axes and the grid go. The number stands beside the bare plot in their place: over a plot along time it stood above the plot until then.
 3. The layers that are not `primary` go, by the plot's own box.
 4. The marks go. The number stays.
-5. The number takes its shorter forms, and then the tldr prose is all that is left.
+5. The number takes its shorter forms, and then the tldr prose is all that is left. These are rules too, whose need is the number's own text (section 10.2).
 
 Some of the room the default rules ask, in em of the view's type, with what that is in px on a page of 16 px type:
 
@@ -637,8 +639,9 @@ Some of the room the default rules ask, in em of the view's type, with what that
 | A list's row | 2.1, with 6.75 for its label | 28, and 90 |
 | A share bar | 8.25 wide, and 12.75 for its whole legend | 110, and 170 |
 | A circle | 5.4 by 4.8 | 72 by 64 |
+| Counted glyphs, in any form | 21 wide, 12 tall | 280 by 160 |
 
-Every need is one of forty picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58).
+Every need is one of thirty-six picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58, and 78 for the four that went).
 
 **Known to be weak:** a bar list keeps every row and then jumps to the number, with no step between (Open 6). The thresholds are still picked by eye.
 
@@ -646,11 +649,32 @@ Every need is one of forty picked numbers or a sum of them, said once in `LEAST`
 
 **In a browser, by CSS, part by part.** The element plans once for each change of data and paints the scene in ratios. Positions are custom properties that CSS turns into pixels, lines and areas are a stretched SVG, and each fit rule is a container query. Nothing runs on resize.
 
-**A measured pass, for what CSS cannot see:** ticks and labels thinned where they would meet, and any threshold that depends on the content.
+**A measured pass, for what CSS cannot see:** ticks and labels thinned where they would meet, and any threshold that depends on the content. Of the number it only reads: which form the number takes is its fit rules' to say (below), and the pass hands them what it read and writes what they say.
 
-**Anywhere else, by the reader.** `fitTo(scene, room, rules)` reads the same rules at a room and says the parts that show, what else is hidden and the switches set. `viewAt(spec, result, catalog, room)` gives the plan and the scene with it, and follows a rule's `fallback` to the view the spec gives way to. An agent, a canvas painter and a native shell read a view's fit this way. It measures nothing.
+**Anywhere else, by the reader.** `fitTo(scene, room, rules)` reads the same rules at a room and says the parts that show, what else is hidden and the switches set, the number's form among them, and how many rows of a list stay. `viewAt(spec, result, catalog, room)` gives the plan and the scene with it, and follows a rule's `fallback` to the view the spec gives way to. An agent, a canvas painter and a native shell read a view's fit this way. It measures nothing.
 
-**One source of truth.** The rules are data (`FIT_RULES`): one for each part, naming a container (the view or its plot), the room the part needs, and what is hidden, shown or switched otherwise. A rule may be for a view that holds one mark (`mark`) or for one kind of view (`has`), and may name a `fallback`: a preset the view becomes. A rule names every part it takes, since a reader with no browser has no nesting to go by. `test/fit.test.ts` holds every sample at every room to what the rules promise: a view always shows something, it is its number alone wherever a rule takes its marks, and no key goes while its marks stay. The bench's `check` holds each captured frame to the same reading.
+**One source of truth.** The rules are data (`FIT_RULES`): one for each part, naming a container (the view or its plot), the room the part needs, and what is hidden, shown or switched otherwise. A rule is of one layout, and may be for a view that holds one mark (`mark`) or for one kind of view (`has`). It may name a `fallback`: a preset the view becomes. A rule for a mark may be of no layout: it is then the mark's, in whatever layout draws it, and its `fallback` names a preset for each layout by the layout's name, and of several the first the query can fill. The default rules have one such, the glyphs' (Decided 78), which is also the one that names a preset: `fitTo` says which the view becomes there (`becomes`). A rule names every part it takes, since a reader with no browser has no nesting to go by. `test/fit.test.ts` holds every sample at every room to what the rules promise: a view always shows something, it is its number alone wherever a rule takes its marks, or its sentence where the number has no room, and no key goes while its marks stay. The bench's `check` holds each captured frame to the same reading.
+
+**A need that is the content's own (Decided 79).** Two things ask for room that no count of em says, because it is the size of what the view holds. They are rules all the same: data in `FIT_RULES`, read by `fitTo`.
+
+- **The number's forms** are five rules, each asking the view for the size of a text of the number's own (`of`). They are the number's whatever the layout, and are asked wherever it shows alone or over its marks, in this order, each of the number as the ones before have set it. Beside a bare plot the number is set by the rule that put it there.
+
+  | Rule | Needs | Otherwise |
+  |---|---|---|
+  | `value` | The value whole, across | The value takes its short form (`number: short`) |
+  | `short` | That short form in the number's face, across | It takes the smaller face (`number: small`). On a screen of dots it is the same cells, cut to the room |
+  | `delta` | The change with what it is a change on, across | The change alone (`delta: short`) |
+  | `note` | The note's own width, and its line under the number | The note goes (`number.note`) |
+  | `number` | The least the number is set at, and its height without its note | The view is its sentence (`prose`), in place of everything it showed |
+
+- **Whole rows** is one rule, `whole-rows`: the first row needs a row's height and each one after it a gap and a row more (`each`), of the room the rows have, which is a third container beside the view and its plot. It takes no part: `fitTo` says how many rows stay (`rows`). A list's stylesheet is the same sum.
+
+No container query can ask for the size of the content, so such a need is said one of two ways, and one function reads it either way.
+
+- **A surface that has read the content says its size with the room,** as it says its plot's box: `number`, what the number takes in each of its forms, and `rows`, the room the rows have. The element does. Its ruler reads the number, its measured pass hands that to `fitTo` and writes what it says, and it decides nothing of the number itself. Its grid says the rows' room, which `explain` is asked at.
+- **Where none says, core reckons it from the scene.** A number's value is counted in its own face, the dots: six cells a character, four for a point or a comma, less the last column, with a cell clear on each side, and a cell is 0.3 em on a whole px. That is to the px what the element sets where a page has the face. Its change and its note are in the page's faces, which core cannot know: they are so many characters at a rough advance. The rows' room is the view's height less what stands with the rows, where each of those has a height that can be said: the headers, the legend's one line, the key to a unit's glyphs, and the number over the list as its own rules have set it.
+
+On the bench, with nothing measured, the number's form is the one the page set in every frame its rules were asked of, 896 of 2,720. The value is reckoned to the px. The note is reckoned 3% under what the theme's face sets and the change 25% under, 185 px for 248, which no width the bench captures falls between. Whole rows are reckoned as the page shows them but for 16 frames of 162, where the headers have gone by the width of their columns, which is not a rule yet.
 
 **Sizes are relative (Decided 64 and 65).** Nothing in a view is a number of px but a stroke. A view's unit is its em: the size of its type, which is its label face.
 
@@ -670,11 +694,13 @@ What it does not do:
 
 **What the rules do not say yet (Open 19).** The element settles these in its stylesheet or its measured pass, and a surface with no browser has to see to them itself:
 
-- whole rows trimmed to a height, and a ranked column given up by the width of its values;
-- the number's shorter forms, its note, and the prose rung where the number itself does not fit;
+- a ranked column given up by the width of its values, and the headers that go with it;
+- the number beside a bare plot: its layout's stylesheet sets it small and short, and `fitTo` does not say so. The pass still looks that it has not outgrown the room;
 - a number wider than the hole of its donut;
 - labels thinned where they would meet;
-- a legend that wraps out of its room, and anything else that depends on how tall the content is.
+- a legend that wraps out of its room, and anything else that depends on how tall the content is. Where one stands with a list's rows, `whole-rows` is not asked unless the surface says the rows' room.
+
+And a rule whose need is the content's own is read only as well as that need is known. The width of the number's change and of its note, and of its value where a page has not the number's own face, are the page's type: a surface reads them, and core's reckoning of them is rough. A number's lines are reckoned as its own face sets them, in cells. In a page's own type they are that type's.
 
 The two rules on the plot (`secondary` and `hole`) ask for the plot's own box, in em as every need is, which only a surface that has laid the view out knows. `fitTo` passes over them where the room gives no plot.
 
@@ -697,7 +723,7 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
 - a filter, straight after the layout.
 
-`UaView.explain()` asks it at the element's own size and adds what the measured pass decided there. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels thinned or cut short. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
 
 ---
 
@@ -718,7 +744,7 @@ A scene is what is drawn, as data: `{ layout, parts, nodes }`. Nodes are flat an
 Every node also has:
 
 - **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice still gets a key for each row (`Google#2`).
-- **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`.
+- **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`. A series' paint is also what its pattern hangs on (section 14), so a scene says nothing more for one.
 - **`part`:** the part it is drawn in, which is what a fit rule hides or shows.
 
 A scene is the same on every machine, to the digit. Its y scale always rounds to four ticks, and a rule thins them on a short plot (Decided 21).
@@ -732,11 +758,13 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 **Status: the HTML and CSS painter is Proven (`packages/dom`, the `<ua-view>` element). No other is built.**
 
 - **Tokens, not colours.** A painter maps paint tokens to CSS custom properties, in the token structure of `@automattic/charts` under our own prefix: `series.1` is `--ua-charts-color-series-1`. `packages/dom/src/tokens.ts` lists the public tokens with the value each falls back to, so a page that loads none still gets a legible view. Light and dark are token sets.
+- **A pattern goes with a paint** (Decided 76). Each of `series.2` to `series.6` has a pattern for a fill and a dash for a line, in one table (`PATTERNS` in `packages/dom/src/chrome/pattern.ts`), so a series wears the same wherever it is drawn. A pattern is gaps in the fill: lines or dots in the colour the view is on, so it needs no colour of its own. A fill that is HTML takes it as its background, a line as its dash, and a fill that an SVG draws has it laid over in HTML and cut to its shape, since an SVG's own pattern would stretch with the plot. Its pitch is in em. Every node says its pattern, and the stylesheet alone decides whether it shows.
 - **Intrinsic sizing.** The element plans once for each change of data, and CSS fits the view on resize. Bars are HTML placed by custom properties, and lines and areas are a stretched SVG. Every size is in em (section 10.2), so a theme's type is the one thing that sets how large a view is drawn.
 - **Text stays in the DOM,** so it stays crisp, takes tokens and is reachable by keyboard.
 - **Isolation.** A view must not inherit or leak styles on a page it does not own: it is a custom element with shadow DOM.
 - **Direction.** A plot's frame runs left to right whichever way the page reads, and a circle runs clockwise. What mirrors with the page is the legend, the keys, the number's block, the prose, a band and a list of rows.
 - **A custom mark's painter** joins through `registerPainter`.
+- **A surface with no CSS** has core's `place(node, box)` for where a node is in px, `pathD` with `pathBox(box)` for a path and `arcD` with a radius for an arc, and `fitTo` for which parts show at its room (Decided 81). No painter uses them yet.
 
 **Proposed, and not built:** a renderer chosen by how many marks there are (HTML and SVG up to a few thousand, canvas beyond), and a dot-grid painter that redraws the same scene on a fixed grid of cells, with series told apart by dither pattern. Either is a painter over the same scene, and never a chart type.
 
@@ -781,12 +809,24 @@ On a board the fold is `boardSelect`, and the host sets on each view what `board
 
 - **What a datum is.** A point of a plot or a row of a list is its value of the dimension along it. Where a series is chosen at a point it is both dimensions, as a grid's cell is.
 - **What is marked.** `selected` takes any filter, and the view marks every atom whose rows all hold it (`data-selected`, and `aria-selected` for assistive technology). A dimension the view does not draw marks nothing.
+- **How it looks.** What is selected is framed: a line in the label's colour, as the pointer's hairline is, at a width of its own (`stroke-width-selected`, 2 px where the hairline is 1). Nothing else changes, and nothing is set back for not being selected: `dimmed` is relayed onto an atom and never inferred (`docs/component-states-plan.md`). It is a first version, for design to judge (Decided 77). `SELECTED` in `packages/dom/src/tokens.ts` says it once, and the stylesheet of `keys.ts` applies it by what a thing is, in any layout:
+
+  | What is selected | Where its frame is |
+  |---|---|
+  | A bar of a plot, a dot | Round it, outside its edge, so a small one keeps its paint |
+  | A cell, a segment of a band, a legend's swatch | Inside its own edge, so two that touch do not run together |
+  | A point of a line | Inside the edge of its share of the plot, which stands in for the mark it does not have. A run of points is one frame. Where a bar or a dot is there to wear it, the share does not |
+  | A row of a list, a box of a treemap | Inside its edge, over what it holds. A box selected with everything in it is framed once |
+  | An arc, a region of a map, a ribbon | Its own edge. A region's is drawn again over its neighbours |
+
+  A name, a value and a label that are marked look as they did, and so do a series' line and an area: a series is told by the swatch of its legend entry.
+- **With the pointer, or under the keys,** an atom wears the frame and theirs, which keep their looks. Round a bar or a dot, the hairline and the focus outline stand a pixel clear of the frame. A cell's frame and a segment's are inside its edge and theirs outside. A row's frame, and a treemap box's, steps in and leaves focus the edge. A shape has one edge to draw both on, so there the edge is as wide as the two, and under the keys it is in focus's colour.
 - **A set of cells is a set on each dimension.** A proposal of two dimensions is folded one at a time, so two cells toggled are their columns and their rows.
 - **It filters nothing.** What a view is of is its query's `where`, which is the host's to ask for.
 - **It stays.** A selection outlives a new result where its data do, and Escape does not let it go.
 - **A touch has no modifier,** so a tap is a pick. A surface that wants several picked by touch passes `toggle` for a plain activation.
 
-Not built: a drag along a plot for a run, and a look for Selected, which is design's to set (Open 9).
+Not built: a drag along a plot for a run (Open 9).
 
 ---
 
@@ -798,7 +838,7 @@ Written once against the scene and the plan, not for each preset.
 - Every view offers the **same query as a table.** Chart and table read one result.
 - **Keyboard navigation** over data marks, by their keys and the row each came from, in the keyboard model of `@automattic/charts`. A mark announces its dimension's value, each of the query's metrics in its catalog format, the comparison where there is one, and the companions its marks draw or its spec reads out (section 6).
 - **What is selected is said,** not only shown (section 13).
-- **Never colour alone.** Series also differ by dash, pattern or a direct label. Patterns are not built.
+- **Never colour alone** (Decided 76). A series is also told by a pattern that hangs on its paint: over a fill, lines or dots; along a line, a dash; and in the legend's swatch whichever its marks wear, a line for a series drawn by lines alone. The first series is plain. Patterns show under forced colours and where the reader asks for more contrast, and else where the container's rules say so (`rules.patterns`). A legend that gives way to a label at each line's end, and a slice named at its rim, are told by the label. Not built: a shape for a dot, which is too small to hold a pattern, so points and seats split by colour are still told by colour alone, and their key stays plain with them. A tint has none, and a treemap's box, which says its name on itself, takes none.
 - Visible focus, sufficient contrast in both themes, and `prefers-reduced-motion` respected.
 
 Owed: a pass with a screen reader. What to do and what should be heard is written out, for whoever listens: `docs/screen-reader-pass.md`.
@@ -945,7 +985,12 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
 74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
 75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
+76. Patterns beside colour hang on the paint. A series after the first has a pattern over its fills and a dash along its lines, the same wherever it is drawn, and the legend's swatch wears what its marks do. Nothing is added to a spec or to a scene: a painter reads the pattern off the paint a node already names. Whether they show is where the view lands: always under forced colours and where the reader asks for more contrast, and else by the container's rules (`rules.patterns`), which say nothing by default. A pattern is gaps in the fill, in the colour the view is on, so it has no colour and no token of its own. A tint has none, a dot is too small for one, and a treemap's boxes say their names on themselves. No dash is dots alone, which is the tail of a line whose last bucket is not whole. The table is the DOM painter's and not core's, until a second painter wants it. A first version, for design to look at. (November 30)
+77. What is selected is framed, and nothing is set back for it. The frame is a line in the label's colour at a width of its own (`stroke-width-selected`), on the atom's own edge: round a bar or a dot, inside a cell, a segment, a row, a treemap's box and a point's share of a plot, and as the edge of an arc or a region. It is drawn with nothing that focus or the pointer is drawn with, so an atom wears it with either, and it is said once, by what a thing is and never by its layout. A first version, for design to judge. (November 30)
+78. Counted glyphs have one fit rule, `glyphs`, and need one room whatever their form: 21 em wide and 12 tall, a stack's, which is ten glyphs with an axis and the line under them. There were five rules, one for each form, each with a height of its own. Two of those heights counted a whole legend under the glyphs, which has a ladder of its own (66) and is its one line in a box before the glyphs go. A rule for a mark may be of no layout: it is the mark's wherever it is drawn, and its `fallback` names the preset each layout's form becomes. Five rules are left for one kind of view where there were nine, and this is the one default rule that names a preset. In a box a grid and seats keep their glyphs for longer than they did and a run for less, and a grid under the number is drawn smaller than it was before it goes. Built for a look, on the branch `glyph-rule`: whether a form wants a need of its own again is David's to say. (November 30)
+79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part. (November 30)
 80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number. (November 30)
+81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20. (November 30)
 
 ### Open
 
@@ -957,18 +1002,18 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 6. A bar list when narrow, and what a collapsed ranking should show.
 7. Settled: Decided 80.
 8. Settled: Decided 72.
-9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waits for a look; whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
+9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waited for a look and has a first one to judge (Decided 77); whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
 10. Settled: Decided 24.
 11. Catalog properties beyond the stub. Among them what a metric counts, one and many ("person", "people"), without which an instant metric reads "Present now: 7 right now", and a colour for a value of a dimension. `domain`, `target`, `bands`, a `number` dimension and `totalsBy` are built here, and whether the API sends them is open (`docs/api-proposal.md`).
 12. Settled: Decided 45 and 49.
 13. Settled: Decided 74.
 14. Settled: Decided 73.
-15. Whether the prose rung can be anything but measured. Its threshold is the width of the number itself, which is the one place the fit is not intrinsic.
+15. Whether the prose rung can be anything but measured. Answered in part (Decided 79): it is a rule, `number`, and its need is still the width of the number itself. In the number's own face that width is counted from its text and nothing is measured, and on a screen of dots the rung is a constant, eleven cells. In a page's own face it is the face's, and a surface reads it. Recommendation: leave it there. The fit is intrinsic where the number is in its own face, and nothing can say the width of type it has not seen.
 16. What building the chart coverage left to decide: `docs/archive/chart-coverage-plan.md`, section 9.
 17. Settled: Decided 71.
 18. Settled: Decided 41 and 42.
-19. What the fit rules do not say (section 10.2). Recommendation: write each as a rule where its need can be stated, starting with the number's forms and whole rows, and leave label collision to the surface (Open 5). Answered November 30, and not built yet: the recommendation stands, and the number's forms and whole rows are written as rules first.
-20. A placer for surfaces with no CSS. Recommendation: one generic function that maps a ratio and its part's box to pixels and knows no layout, written when a pixel painter is wanted. Answered November 30, and not built yet: the function is written now, before a painter wants it.
+19. What the fit rules do not say (section 10.2). The number's forms and whole rows are rules (Decided 79). Left: a ranked column given up by the width of its values, with the headers that go with it; the number beside a bare plot, which its layout sets and `fitTo` does not say; a number wider than the hole of its donut; and a legend that wraps. Recommendation: the ranked column next, written as the number's rules are. Core reckons a column's room in characters already (`columnRooms`) and the element reads it again at its faces, and it is the one thing the reckoning of whole rows gets wrong on the bench. Label collision stays the surface's (Open 5).
+20. Settled: Decided 81.
 21. Settled: Decided 44.
 22. Settled: Decided 70.
 23. Settled: Decided 75.

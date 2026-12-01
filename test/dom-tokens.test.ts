@@ -8,7 +8,7 @@ import { geoPainter } from '@unified-analytics/geo/dom';
 import { KEYS_CSS } from '../packages/dom/src/keys.ts';
 import { LAYOUTS } from '../packages/dom/src/layouts/index.ts';
 import { MOTION_CSS } from '../packages/dom/src/motion.ts';
-import { FACES, FOCUS, HOVER, NAMED, TOKENS, UNTHEMED } from '../packages/dom/src/tokens.ts';
+import { FACES, FOCUS, HOVER, NAMED, SELECTED, TOKENS, UNTHEMED } from '../packages/dom/src/tokens.ts';
 import { BASE_CSS, FACET_CSS, FALLBACK_CSS } from '../packages/dom/src/view.ts';
 import { ROOT } from '../packages/tokens/src/generate.ts';
 
@@ -90,7 +90,8 @@ describe('the focus outline', () => {
   it('and the pointer\'s hairline are the only outlines any stylesheet of the element draws', () => {
     const drawn = [...new Set([...css.matchAll(/outline: ([^;]+);/g)].map((m) => m[1]!))];
     expect(drawn.sort()).toEqual(['none', 'var(--ua-charts-stroke-width-focus, 2px) solid var(--ua-charts-color-focus, Highlight)', 'var(--ua-charts-stroke-width-rule, 1px) solid var(--ua-charts-color-label, CanvasText)']);
-    expect([...new Set([...css.matchAll(/outline-offset: ([^;]+);/g)].map((m) => m[1]!))].sort()).toEqual(['1px', 'calc(-1 * var(--ua-charts-stroke-width-focus, 2px))']);
+    // And three places for them: a pixel clear of a mark, inside a box, and a pixel clear of the frame of a mark that is selected.
+    expect([...new Set([...css.matchAll(/outline-offset: ([^;]+);/g)].map((m) => m[1]!))].sort()).toEqual(['1px', 'calc(-1 * var(--ua-charts-stroke-width-focus, 2px))', 'calc(var(--ua-charts-stroke-width-selected, 2px) + 1px)']);
   });
   it('is on every holder that takes focus, and on the mark the keys chose in each kind of holder', () => {
     expect(css).toContain(`:is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }`);
@@ -112,6 +113,44 @@ describe('the focus outline', () => {
     for (const part of Object.values(HOVER)) expect(part).not.toContain('focus');
     // Every rule that draws either names how the mark was chosen: Focus or Hover. One that named both would draw for both.
     expect(css.match(/:is\(\[data-interaction\], \[data-focus\]\) \{ (outline|stroke|background):/g)).toBeNull();
+  });
+});
+
+describe('the frame of what is selected', () => {
+  // A stylesheet's rules, as the selector of each and what it declares.
+  const rulesOf = (sheet: string) => [...sheet.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), says: m[2]! }));
+  const rules = rulesOf(css), own = rulesOf(KEYS_CSS.slice(KEYS_CSS.indexOf('/* Selected:')));
+  it('is drawn only where the state is, so a view with nothing selected is as it was', () => {
+    // Every rule written for the state, and every rule anywhere that reads the frame's width, asks for the state in each of its selectors.
+    expect(own.length).toBeGreaterThan(10);
+    for (const r of [...own, ...rules.filter((r) => r.says.includes('--ua-charts-stroke-width-selected'))]) for (const one of r.selector.split(/,(?![^(]*\))/)) expect(one).toContain('[data-selected]');
+  });
+  // Emphasis is relayed onto an atom and never inferred from another (docs/component-states-plan.md).
+  it('sets nothing back: no rule is for an atom that is not selected, and none of the state\'s changes an opacity', () => {
+    // The one `:not` of the state is for a selected thing inside a selected thing, which is framed once.
+    expect(rules.filter((r) => r.selector.replaceAll(':not([data-selected] *)', '').includes(':not([data-selected]')).map((r) => r.selector)).toEqual([]);
+    expect(rules.filter((r) => r.selector.includes('[data-selected]') && r.says.includes('opacity')).map((r) => r.selector)).toEqual([]);
+  });
+  it('is said once, by what a thing is and never by its layout', () => {
+    expect(rules.filter((r) => r.selector.includes('[data-selected]') && r.selector.includes('data-layout')).map((r) => r.selector)).toEqual([]);
+    for (const p of painters) expect(p.css).not.toContain('data-selected');
+    // Round a mark that stands free, inside a box that lies against the next, over what a row or a box holds, and as a shape's edge.
+    expect(KEYS_CSS).toContain(`:is(.uav-bars, .uav-dots, .uav-points) [data-selected] { ${SELECTED.around}`);
+    expect(KEYS_CSS).toContain(`:is(.uav-band, .uav-hits) > [data-selected], [role="gridcell"][data-selected], .uav-swatch[data-selected], .uav-swatch-before[data-selected]::before { ${SELECTED.inside} }`);
+    expect(KEYS_CSS).toContain(`:is(.uav-row, [role="treeitem"])[data-selected]:not([data-selected] *)::after { ${SELECTED.over} }`);
+    expect(KEYS_CSS).toContain(`:is([data-hits], .uav-over) > path[data-selected] { ${SELECTED.stroke} }`);
+  });
+  // An atom may be selected and held at once, so the frame is drawn with nothing that focus or the pointer's hairline is drawn with.
+  it('is no outline and no tint, in the label\'s colour at a width of its own, and is worn with focus or the pointer', () => {
+    for (const part of [SELECTED.around, SELECTED.inside, SELECTED.over, SELECTED.sides('top', 'left')]) {
+      expect(part).not.toMatch(/outline|background/);
+      expect(part).toContain('var(--ua-charts-stroke-width-selected, 2px)'); expect(part).toContain('var(--ua-charts-color-label, CanvasText)');
+    }
+    expect(SELECTED.sides('top', 'left').match(/inset/g)).toHaveLength(2);
+    expect(SELECTED.stroke).toBe('stroke: var(--ua-charts-color-label, CanvasText); stroke-width: var(--ua-charts-stroke-width-selected, 2px); vector-effect: non-scaling-stroke;');
+    // Focus and the hairline stand a pixel clear of the frame round a free mark, and a row's frame steps in to leave focus the edge.
+    expect(KEYS_CSS).toContain(`:is(.uav-bars, .uav-dots, .uav-points) [data-selected]:is([data-interaction], [data-focus]) { outline-offset: calc(${SELECTED.width} + 1px); }`);
+    expect(KEYS_CSS).toContain(`:is(.uav-row, [role="treeitem"])[data-selected][data-focus]::after { inset: calc(${FOCUS.width} + 1px); }`);
   });
 });
 

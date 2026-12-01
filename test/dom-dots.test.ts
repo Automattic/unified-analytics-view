@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, resolve } from '@unified-analytics/core';
+import { DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, buildScene, resolve } from '@unified-analytics/core';
 import { catalog, runQuery, samples } from '@unified-analytics/fixtures';
 import { CELL, DOTS_CSS, FACE, FAMILY, amount, declared, dotted, rolls, unit } from '../packages/dom/src/dots.ts';
-import { NUMBER_FITS, SCREEN_LEAST, fitNumber } from '../packages/dom/src/measure.ts';
+import { fitNumber } from '../packages/dom/src/measure.ts';
 import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 import { once } from '../packages/dom/src/motion.ts';
 import { BASE_CSS } from '../packages/dom/src/view.ts';
@@ -99,6 +99,21 @@ describe('the dot-matrix face', () => {
     expect(DOTS_CSS).toContain('.uav-glyphs[data-over]:hover .uav-glyph-run { animation: uav-run 6s linear infinite; }');
     expect(DOTS_CSS).toContain('@media (prefers-reduced-motion: reduce) { .uav-glyphs[data-over]:hover .uav-glyph-run { animation: none; --uav-s: 1; --uav-e: 1; } }');
   });
+  // What a number takes in the face is counted, so core says a number's room from its text with nothing measured
+  // (numberSizes): the cell, the slot, the narrow characters, the lines and what stands by the number are core's, and
+  // the stylesheets are written from them. The bench's check holds what core reckons to what each frame set.
+  it('is written from core\'s cells, slots and lines, which a number\'s room is reckoned from', () => {
+    expect([CELL, SLOT, NARROW, DOT_LINES, SCREEN_LEAST]).toEqual([0.3, 6, { '.': [4, 0], ',': [4, 0], ' ': [3, 0] }, { value: 7, delta: 5, note: 4 }, 11]);
+    expect(DOTS_CSS).toContain('.uav-glyph-run i { position: relative; flex: none; inline-size: calc(var(--uav-u) * 6); block-size: calc(var(--uav-u) * 7);');
+    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * 5); }');
+    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * 4); }');
+    // A cell clear on every side, and one between the value and the words under it.
+    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); }');
+    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }');
+    // The pulse with its margins, and the gap under a number that stands over its marks.
+    expect(BASE_CSS).toContain('inline-size: calc(100% - calc(var(--uav-em) * ' + PULSE_ROOM + ')); }');
+    expect(BASE_CSS).toContain('.uav-number { margin-block-end: ' + NUMBER_GAP + 'em; }');
+  });
   it('keeps a number on a screen where no form fits its room, down to the least a screen is, and gives up one in type', () => {
     const forms = [{ fit: '', inline: 130, block: 52 }, { fit: 'short', inline: 105, block: 52 }, { fit: 'small short', inline: 90, block: 42 }];
     // `screen` is a cell of it in px, as the stylesheet set it: the least room is eleven of them.
@@ -136,7 +151,7 @@ describe('the dot-matrix face', () => {
 
   // What plays once is taken off when it is over, so a part a resize brings back does not play again.
   it('draws a plot\'s lines in from the start when the plot first shows, and only then', () => {
-    expect(cartesian.css).toContain('@media (prefers-reduced-motion: no-preference) { .uav-plot svg[data-draw] { animation: uav-draw var(--ua-charts-motion-duration-draw, 1400ms) linear both; } }');
+    expect(cartesian.css).toContain('@media (prefers-reduced-motion: no-preference) { .uav-plot > :is(svg, .uav-hatch)[data-draw] { animation: uav-draw var(--ua-charts-motion-duration-draw, 1400ms) linear both; } }');
     expect(cartesian.css).toContain('@keyframes uav-draw { from { clip-path: inset(-0.6em 100% -0.6em -0.6em); } to { clip-path: inset(-0.6em); } }');
     const off: string[] = [], el = { removeAttribute: (a: string) => void off.push(a) } as unknown as Element;
     // With no frames to play in, the marks come straight off.

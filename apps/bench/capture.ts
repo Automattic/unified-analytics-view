@@ -6,8 +6,9 @@
  *   parts/<part>/<sample>-<theme>-<height>-<width>.png    one part of it, cropped
  *   capture.json    how it was taken, and a record for each frame
  *
- *   pnpm capture [samples=a,b] [themes=light,dark] [heights=natural,100] [scenario=typical] [spec=<file>]
+ *   pnpm capture [samples=a,b] [themes=light,dark] [heights=natural,100] [scenario=typical] [patterns=on] [spec=<file>]
  *
+ * `patterns=on` takes every view as a container that asks for a pattern beside each series' colour (`rules.patterns`).
  * `spec=<file>` takes a view that is no sample: a JSON file that is a spec, drawn on the fixtures' engine and catalog,
  * or { "spec", "result", "catalog", "name" } for one drawn on an answer and a catalog of its own. The path is from
  * where the command was run. The capture is then of that view alone, and `check` holds it as it holds any.
@@ -21,7 +22,7 @@ import type { FrameMeasure } from './src/parts.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=') as [string, string]));
 const list = (key: string, fallback: string) => (args[key] ?? fallback).split(',').filter(Boolean);
-const themes = list('themes', 'light,dark'), heights = list('heights', 'natural,100'), scenario = args.scenario ?? 'typical';
+const themes = list('themes', 'light,dark'), heights = list('heights', 'natural,100'), scenario = args.scenario ?? 'typical', patterns = args.patterns === 'on' ? 'on' : '';
 const VIEWPORT = { width: 1280, height: 800 }, PAGES = 4;
 /** A view of one's own, from `spec=<file>`: the file is a spec, or holds one beside its answer and catalog. */
 const given = args.spec ? ((file) => { const g = file.spec?.query ? file : { spec: file }; return { name: 'given', ...g } as { name: string; spec: unknown }; })(JSON.parse(readFileSync(path(process.env.INIT_CWD ?? process.cwd(), args.spec), 'utf8'))) : null;
@@ -35,8 +36,9 @@ const browser = await chromium.launch(), context = await browser.newContext({ vi
 // The page takes a view handed to it before its own script runs (src/parts.ts, `benchGiven`).
 if (given) await context.addInitScript((g) => { (window as unknown as { benchGiven: unknown }).benchGiven = g; }, given);
 
-/** What the view plans, and what a fit rule may ask of its scene: `has` is core's hasOf, and `drawn` the parts the scene has anything for. A capture taken before the two were kept has neither. */
-export interface Plan { layout: string; parts: string[]; marks: string[]; has?: string[]; drawn?: string[] }
+/** What the view plans, and what a fit rule may ask of its scene: `has` is core's hasOf, and `drawn` the parts the scene has anything for. A capture taken before the two were kept has neither.
+ * `number` is the scene's own nodes for the number, with their words, and `rows` how many rows a list has: what the rules of the content's own are reckoned from where nothing was measured. A capture from before those were rules has neither. */
+export interface Plan { layout: string; parts: string[]; marks: string[]; has?: string[]; drawn?: string[]; number?: { part: string; key: string; text?: string; short?: string }[]; rows?: number }
 export interface Record { sample: string; plan?: Plan; theme: string; height: string; width: string; error?: string; measure: FrameMeasure; frame: string; parts: { [part: string]: string } }
 const records: Record[] = [];
 
@@ -55,7 +57,7 @@ async function settled(page: Page): Promise<FrameMeasure[]> {
 }
 
 async function take(page: Page, sample: string, theme: string, height: string): Promise<void> {
-  const query = new URLSearchParams({ sample, part: '', scenario, height: height === 'natural' ? '' : height, theme });
+  const query = new URLSearchParams({ sample, part: '', scenario, height: height === 'natural' ? '' : height, patterns, theme });
   // `still`: every frame on one line, so none moves another (src/parts.css).
   await page.goto(`${base}parts.html?${query}&embed&still`);
   const measures = await settled(page), frames = page.locator('.frame');
@@ -99,7 +101,7 @@ try {
   }));
   records.sort((a, b) => (a.sample + a.theme + a.height).localeCompare(b.sample + b.theme + b.height));
   const commit = execSync('git rev-parse --short HEAD').toString().trim() + (execSync('git status --porcelain').toString() ? ' (with changes)' : '');
-  writeFileSync(out + 'capture.json', JSON.stringify({ taken: new Date().toISOString(), commit, scenario, themes, heights, viewport: VIEWPORT, records }, null, 1));
+  writeFileSync(out + 'capture.json', JSON.stringify({ taken: new Date().toISOString(), commit, scenario, themes, heights, ...(patterns && { patterns }), viewport: VIEWPORT, records }, null, 1));
   console.log(`\n${records.length} frames in ${out}`);
 } finally {
   await browser.close();

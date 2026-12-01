@@ -1,5 +1,4 @@
-import type { Room } from '@unified-analytics/core';
-import { SLOT } from './dots.ts';
+import { FIT_RULES, fitTo, type FitRule, type NumberSizes, type Room } from '@unified-analytics/core';
 
 /* The measured pass: what a container query cannot ask, because the need is the size of the content itself.
  * It reads sizes and writes attributes, and the stylesheet does the hiding. It never rebuilds the scene.
@@ -7,36 +6,19 @@ import { SLOT } from './dots.ts';
  * It converges because nothing it reads depends on what it writes. The room is a probe that takes the view's
  * width, and its height only when the view was handed a box. The number is measured in a ruler, set once in each
  * way it can be set, outside the figure. A label given up keeps its box. So a state is a function of the sizes
- * alone, the same whichever way they were reached, and a second run writes nothing. */
+ * alone, the same whichever way they were reached, and a second run writes nothing.
+ *
+ * Of the number it only reads. Which form the number takes at a room is the fit rules' to say (core's `fitTo`, the
+ * rules with `of`), as it is for a surface with no browser: this hands them what the ruler read, and writes what they say. */
 
-/** One way of setting the number, measured: the tokens that ask for it, the width of its value and the pulse
- * before it, and its height with the delta but without the note. */
-export interface NumberForm { fit: string; inline: number; block: number }
-export interface NumberSizes {
-  /** In the order they are tried: the fullest first. */
-  forms: NumberForm[];
-  /** The width of the delta's long form. Null when it has no shorter one, or there is no delta. */
-  delta: number | null;
-  note: { inline: number; block: number } | null;
-  /** The number is in dots, on a screen, which is cut to its room where no form fits (dots.ts): a cell of it, in px, as the stylesheet set it. */
-  screen?: number;
-}
-
-/** The ways the number is set, as `data-fit` tokens on it, fullest first. The ruler holds one of each. */
-export const NUMBER_FITS = ['', 'short', 'small short'];
-/** The least room a number in dots is cut to, in cells: two slots, less the column after the last. */
-export const SCREEN_LEAST = 2 * SLOT - 1;
-
-/** The number's `data-fit` for this room: the first form whose value fits, the delta's short form when the long
- * one does not fit, and no note when it would be cut or would make the number taller than the box. The note is
- * given up before the number is. Null when no form fits the width, or that form without its note is still taller
- * than the box: the view then falls to its prose. A number on a screen is not given up for its width while the room
- * holds a screen at all: its last form stands, cut to the room, and the pointer runs the rest of it past. */
-export function fitNumber(room: Room, sizes: NumberSizes): string | null {
-  const form = sizes.forms.find((f) => f.inline <= room.inline) ?? (sizes.screen && room.inline >= SCREEN_LEAST * sizes.screen ? sizes.forms.at(-1) : undefined);
-  if (!form || (room.block != null && form.block > room.block)) return null;
-  const note = !!sizes.note && sizes.note.inline <= room.inline && (room.block == null || form.block + sizes.note.block <= room.block);
-  return [form.fit, sizes.delta != null && sizes.delta > room.inline && 'delta-short', sizes.note && !note && 'no-note'].filter(Boolean).join(' ');
+/** The number's `data-fit` for this room, as the fit rules read it at the sizes the ruler gave: the form its value
+ * takes, the change's short form, and no note. Null where the rules have the view fall to its prose. A number on a
+ * screen is not given up for its width while the room holds a screen at all: its last form stands, cut to the room,
+ * and the pointer runs the rest of it past. */
+export function fitNumber(room: Room, sizes: NumberSizes, rules: FitRule[] = FIT_RULES): string | null {
+  const fit = fitTo({ layout: 'none', parts: ['number'], nodes: [] }, { view: room, number: sizes }, rules);
+  if (fit.parts.includes('prose')) return null;
+  return [fit.set.number === 'small' ? 'small short' : fit.set.number, fit.set.delta && 'delta-short', fit.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' ');
 }
 
 /** A label's extent along its axis, and its rank: a ranked label is given up before an unranked one. */
@@ -74,7 +56,7 @@ export function apart(ys: number[], line: number, room: number): (number | null)
   return at;
 }
 
-/** Read the ruler: one painted number per entry of NUMBER_FITS. The value's extent is taken from where its line
+/** Read the ruler: one painted number per entry of core's NUMBER_FITS. The value's extent is taken from where its line
  * starts: the left, or the right where the page reads from there. */
 export function readNumber(ruler: HTMLElement[]): NumberSizes {
   const child = (el: Element, cls: string) => el.querySelector<HTMLElement>(':scope > .' + cls);

@@ -5,7 +5,7 @@ import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { catalog, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { delta } from '../packages/core/src/format.ts';
-import { ALWAYS, err, heights, ofUnbounded, run, shown, specs, trend, validView, widths } from './helpers.ts';
+import { ALWAYS, err, heights, ofUnbounded, run, shown, specs, trend, validView, widths, strays } from './helpers.ts';
 
 // The row node (chart-coverage-plan, step 2, part 6; feedback, rows, finding 5). A `rows` scene holds a node per row, of
 // kind `row`, for a painter to key. The golden scenes recorded before it are held to what they were by leaving it out.
@@ -33,7 +33,7 @@ describe('the sweep', () => {
     it(name + ': at every room its parts are ones the scene has', () => {
       for (const sc of scenarios) for (const h of heights) for (const w of widths) {
         const { ratio, fit } = run(spec, w, h, sc, { rules: name === 'headed' ? ALWAYS : CONTAINER_RULES });
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), [name, sc, w, h].join(' ')).toEqual([]);
+        expect(strays(fit, ratio), [name, sc, w, h].join(' ')).toEqual([]);
       }
     });
   }

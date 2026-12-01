@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIT_RULES, expand, unitWorth } from '@unified-analytics/core';
 import type { Catalog, CircleNode, Layer, RectNode, Result, Spec, TextNode } from '@unified-analytics/core';
 import { catalog, moreSamples as written, scenarios } from '@unified-analytics/fixtures';
-import { err as shared, run, shown, validView as view } from './helpers.ts';
+import { err as shared, run, shown, validView as view, strays } from './helpers.ts';
 import { inUse, useExamples } from './examples.ts';
 
 useExamples();   // the presets the library no longer ships, which these cases still write `use` with
@@ -39,7 +39,7 @@ describe('the sweep, in glyphs', () => {
         expect(new Set(all).size, 'duplicate keys: ' + at).toBe(all.length);
         expect(JSON.stringify(ratio, (_, v) => (typeof v === 'number' && isNaN(v) ? 'NaN' : v)), 'NaN: ' + at).not.toMatch(/NaN/);
         for (const n of ratio.nodes as any[]) for (const f of ['x', 'w', 'y', 'h', 'v', 'v0', 't']) if (n.kind !== 'arc' && n[f] != null) expect(n[f] >= 0 && n[f] <= 1, f + ': ' + at + ' ' + n.key).toBe(true);
-        expect(fit.parts.filter((p) => !ratio.nodes.some((n) => n.part === p)), 'parts with nothing in them: ' + at).toEqual([]);
+        expect(strays(fit, ratio), 'parts with nothing in them: ' + at).toEqual([]);
       }
     });
     it(name + ': resolves in every data state, gives way to the preset that needs less room, and steps down to the number', () => {
@@ -339,12 +339,21 @@ describe('refusals, each naming its fix', () => {
 });
 
 describe('fallbacks: under the room its glyphs need, a form becomes the preset of the same query that needs less', () => {
-  it('each form has a rule that names the mark and the preset, by the room a plot with axes needs across', () => {
-    expect(FIT_RULES.filter((r) => r.fallback).map((r) => [r.layout, r.id, r.mark, r.fallback, r.needs])).toEqual([
-      // Each form's height is its glyphs' and the line's that says what one is worth. A grid divided by a dimension has no line.
-      ['cartesian', 'unit', 'unit', 'bar', { inline: 21, block: 12 }], ['rows', 'unit', 'unit', 'bar-list', { inline: 21, block: 9 }],
-      ['band', 'unit', 'unit', 'share-bar', { inline: 21, block: 13.5 }], ['band', 'unit-alone', 'unit', 'gauge', { inline: 21, block: 16.5 }],
-      ['radial', 'unit', 'unit', 'pie-semi-circle', { inline: 21, block: 15 }]]);
+  it('the mark has one rule, of no layout: it names the mark, one room, and the preset each layout\'s form becomes', () => {
+    // One room for every form: what a plot with axes needs across, and ten glyphs tall with an axis and the line that says what one is worth, which is a stack's.
+    expect(FIT_RULES.filter((r) => r.fallback || r.mark === 'unit')).toEqual([{ id: 'glyphs', mark: 'unit', container: 'view', needs: { inline: 21, block: 12 }, hide: [],
+      fallback: { cartesian: 'bar', rows: 'bar-list', band: ['share-bar', 'gauge'], radial: 'pie-semi-circle' } }]);
+    // And it is the layout of every form: each sample's is one the rule names a preset for.
+    expect(Object.values(FORMS).every(([layout, preset]) => [(FIT_RULES.find((r) => r.id === 'glyphs')!.fallback as Record<string, string | string[]>)[layout]].flat().includes(preset))).toBe(true);
+    // Five rules are left for one kind of view, where there were nine: a line's legend and an area's, points, a track, and glyphs.
+    expect(FIT_RULES.filter((r) => r.mark || r.has).map((r) => r.id)).toEqual(['legend', 'legend-area', 'points', 'track', 'glyphs']);
+  });
+  it('so in a box every form draws its glyphs at 160 px tall, and a px under that none does', () => {
+    for (const name of NAMES) {
+      const [fits, short] = [160, 159].map((h) => run(specs[name]!, 346, h));
+      expect([fits!.gave, short!.gave, short!.plan.preset], name).toEqual([[], [GAVE(name)], FORMS[name]![1]]);
+      expect(fits!.plan.layers.some((l) => l.mark === 'unit'), name).toBe(true);
+    }
   });
   for (const name of NAMES) it(name + ': at 279 px it is that preset\'s scene to the node, and from there steps down by that preset\'s own rules', () => {
     const spec = specs[name]!, [layout, fallback] = FORMS[name]!, other: Spec = { ...spec, layers: undefined, use: fallback };

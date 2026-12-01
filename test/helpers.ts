@@ -43,6 +43,10 @@ export const shown = ({ fit: f, ratio }: { fit: Fit; ratio: { scale?: string | u
   return { parts: f.parts, set: Object.fromEntries(Object.entries(f.set).filter(([k]) => sets(k))), hidden: f.hidden.filter(there), rules: f.held.filter(acts).map((h) => h.rule.id), ...(f.fallback && { fallback: f.fallback.fallback }) };
 };
 
+/** The parts a fit shows that its scene has nothing for: none, at any room. The sentence is no node of a scene: it is
+ *  the plan's, every view has one, and it is all a view shows where its number has no room (the `number` rule). */
+export const strays = (fit: Fit, ratio: { nodes: { part: string }[] }) => fit.parts.filter((p) => p !== 'prose' && !ratio.nodes.some((n) => n.part === p));
+
 /** The message `f` throws, or undefined. */
 export const errOf = (f: () => unknown) => { try { f(); } catch (e) { return (e as Error).message; } };
 /** The message resolve() refuses `s` with, or undefined. */

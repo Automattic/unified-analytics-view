@@ -41,6 +41,31 @@ describe('explain', () => {
     const missing = unasked.entries.find((b) => b.what === 'not drawn');
     if (missing) expect(missing.lever).toBe('add "compare": "previous" to the query');
   });
+  // What the measured pass used to say of the number, the element alone could say. Its forms are rules now, and are said as rules are.
+  it('says the number\'s form by the rule that set it, what the rule needed and the room that would change it, and the sentence where the number has no room', () => {
+    const number = (room: ExplainRoom) => of('trend', room).entries.filter((b) => ['value', 'short', 'delta', 'note', 'number'].includes(b.rule ?? '')).map((b) => [b.part ?? '-', b.what, b.rule, b.lever].join(' | '));
+    expect(number({ inline: 250 })).toEqual([]);                             // beside its plot, the number is its layout's to set
+    expect(number({ inline: 120 })).toEqual(['number | its change set shorter | delta | give the view 184.8 px wide']);
+    expect(number({ inline: 100, block: 70 })).toEqual([
+      'number | its value set shorter | value | give the view 116 px wide', 'number | its value set smaller | short | give the view 116 px wide',
+      'number | its change set shorter | delta | give the view 184.8 px wide', 'number | shown without its note | note | give the view 110.2 px wide and 76 px tall',
+    ]);
+    const prose = of('trend', { inline: 120, block: 40 });
+    expect(prose.entries.find((b) => b.rule === 'number')).toMatchObject({ what: 'shown as its sentence', from: 'query.metrics[0]', rule: 'number', lever: 'give the view 60 px tall', why: 'rule "number" needs 44 px wide and 60 px tall of the view, and it has 120 × 40' });   // across, the least a screen of dots is cut to
+    expect(prose.entries.filter((b) => b.what === 'shown' || b.what === 'shown in its place')).toEqual([]);
+    // A surface that set the number's type says what it took, and that is what the rule is said to need.
+    const read = { forms: [{ fit: '', inline: 150, block: 52 }], delta: null, note: null };
+    expect(of('trend', { inline: 120, number: read }).entries.find((b) => b.rule === 'number')!.why).toBe('rule "number" needs 150 px wide and 52 px tall of the view, and it has 120 × natural height');
+  });
+  it('says how many of a list\'s rows show in a box, and that nobody asked where the rows\' room is their surface\'s to say', () => {
+    const rows = (name: string, room: ExplainRoom) => of(name, room).entries.filter((b) => b.rule === 'whole-rows').map((b) => [b.part, b.what, b.why, b.lever ?? ''].join(' | '));
+    expect(rows('pages', { inline: 346, block: 100 })).toEqual(['rows | 3 of 8 rows shown | rule "whole-rows" needs 28 px tall of the room the rows have for the first and 32 px for each one after, and it has what the view\'s 100 px leave it | give the rows 252 px tall']);
+    expect(rows('pages', { inline: 346, block: 400, rows: { inline: 346, block: 61 } })[0]).toMatch(/^rows \| 2 of 8 rows shown \| .* and it has 61 px \|/);
+    expect([rows('pages', { inline: 346 }), rows('pages', { inline: 346, block: 400 })]).toEqual([[], []]);
+    // A list divided into series has a legend that wraps under its rows, as tall as its content.
+    expect(rows('likert', { inline: 346, block: 300 })).toEqual(['rows | not asked | rule "whole-rows" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask | ']);
+    expect(rows('likert', { inline: 346, block: 100 })[0]).toMatch(/^rows \| 2 of \d+ rows shown/);
+  });
   it('says a view a rule hands to another preset is drawn as that preset', () => {
     const e = of('units', { inline: 200 });
     expect(e.entries.at(-1)!.what).toMatch(/^drawn as "/);

@@ -1,5 +1,6 @@
 import { CONTAINER_RULES } from './container.ts';
-import { SLACK, fitTo, needAt, type FitRule, type Room } from './fit.ts';
+import { SLACK, fitTo, needAt, type FitRule, type Room, type Rooms } from './fit.ts';
+import { EM, type NumberSizes } from './sizes.ts';
 import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
@@ -36,7 +37,9 @@ export interface Because {
 export interface Explanation { layout: Layout; entries: Because[] }
 
 /** The room a view has: its width, its height where it was handed one, and its plot's, where it has been measured. */
-export interface ExplainRoom { inline: number; block?: number | null; plot?: Room | null; em?: number }
+export interface ExplainRoom { inline: number; block?: number | null; plot?: Room | null; em?: number; /** What the number takes and the room a list's rows have, where a surface has read them (`Rooms`). */ number?: NumberSizes; rows?: Room | null }
+/** What is said of the number under each of its own rules, by the measure the rule asks for (`FitRule.of`). */
+const FORMS: Record<string, string> = { value: 'its value set shorter', short: 'its value set smaller', delta: 'its change set shorter', note: 'shown without its note' };
 
 /** A key's shorter form, by the switch a fit rule sets for it: the part, and what is said of it. */
 const SHORTER: Record<string, [part: string, what: string]> = { 'ramp: strip': ['ramp', 'shown as a thin strip'], 'size-key: most': ['size', 'shown as its largest step'] };
@@ -121,9 +124,10 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   if (!room) return { layout: plan.layout, entries: out };
 
   // At this room: each fit rule of the layout that holds, and what it does to the parts the plan has.
-  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => r.layout === plan.layout);
+  // The number's own rules are every layout's, as a rule of no layout is.
+  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => !r.layout || r.layout === plan.layout || r.of);
   // Which rules hold is the reader's to say (fitTo), as it is for any surface. A plot nobody measured is asked nothing.
-  const rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }) };
+  const rooms: Rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }), ...(room.number && { number: room.number }), ...(room.rows !== undefined && { rows: room.rows }) };
   const fit = fitTo(scene, rooms, rules, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets) });
   // A need is in em, and is said in px as it stands at this room's type: what the container is short of.
   const need = (r: FitRule, least = needAt(r, room.em)) => [least.inline && px(least.inline) + ' px wide', least.block && px(least.block) + ' px tall'].filter(Boolean).join(' and ');
@@ -135,8 +139,22 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const lever = short ? 'give the ' + r.container + ' ' + short : undefined;
     if (r.fallback) {
       const j = plan.layers.findIndex((l) => !r.mark || l.mark === r.mark);
-      out.push({ what: 'drawn as "' + r.fallback + '"', from: of(j), why: said(r), rule: r.id, lever });
+      out.push({ what: 'drawn as "' + fit.becomes + '"', from: of(j), why: said(r), rule: r.id, lever });
       return { layout: plan.layout, entries: out };
+    }
+    // The number's own rules: each sets it in a shorter form and takes no part, and the last has the sentence stand for the whole view.
+    if (r.of) {
+      const prose = !!r.show?.includes('prose');
+      if (prose) for (const p of [...parts, ...placed]) gone.add(p);
+      out.push({ ...(!prose && { part: 'number' }), what: prose ? 'shown as its sentence' : FORMS[r.of]!, from: 'query.metrics[0]', why: said(r), rule: r.id, lever });
+      continue;
+    }
+    // Whole rows: the rule takes the last of them, and names how many stay.
+    if (r.each != null) {
+      const all = (scene.rows?.length ?? 0), em = room.em ?? EM, first = (r.needs.block ?? 0) * em;
+      out.push({ part: 'rows', what: fit.rows + ' of ' + all + ' rows shown', from: source('rows').from, rule: r.id, lever: 'give the rows ' + px(first + (all - 1) * r.each * em) + ' px tall',
+        why: 'rule "' + r.id + '" needs ' + px(first) + ' px tall of the room the rows have for the first and ' + px(r.each * em) + ' px for each one after, and it has ' + (rooms.rows ? Math.round(rooms.rows.block ?? 0) + ' px' : 'what the view\'s ' + Math.round(room.block ?? 0) + ' px leave it') });
+      continue;
     }
     let acted = false;
     // What a rule does to a part without taking it: a key in its shorter form, by a switch, and a rim thinned to its unranked names.
@@ -157,6 +175,9 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const of = r.hide.filter((t) => (parts.includes(t as never) && !gone.has(t)) || plan.layers.some((l) => t === 'role:' + l.role));
     if (of.length) out.push({ part: of.filter((t) => parts.includes(t as never)).join(' ') || undefined, what: 'not asked', from: 'the room', why: 'rule "' + r.id + '" needs ' + need(r) + ' of the plot, and the room says nothing of the plot: give its size as the room\'s "plot" to ask', rule: r.id });
   }
+  // So is a list's whole rows, in a box where something stands with the rows that is as tall as its content, and nobody said what room that leaves them.
+  const whole = rules.find((r) => r.each != null);
+  if (whole && room.block != null && scene.rows?.length && fit.parts.includes('rows') && fit.rows == null) out.push({ part: 'rows', what: 'not asked', from: 'the room', why: 'rule "' + whole.id + '" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask', rule: whole.id });
   // A part shown and then hidden is said once, as hidden: one the plan shows, and one a rule put in another's place.
   return { layout: plan.layout, entries: out.filter((b) => !((b.what === 'shown' || b.what === 'shown in its place') && gone.has(b.part!))) };
 }

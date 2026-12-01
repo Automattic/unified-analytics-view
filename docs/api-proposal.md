@@ -1,6 +1,6 @@
 # What the views ask of the query API
 
-As of November 24, 2026. **A proposal to the owners of the analytics query API. Nothing here is agreed.**
+As of November 30, 2026. **A proposal to the owners of the analytics query API. Nothing here is agreed.**
 
 `<ua-view>` draws an answer and computes nothing: every number it shows or says is the engine's. So what a view can say truthfully is bounded by what the catalog and the answer tell it. This lists what is asked of each, why, and where it stands on this side.
 

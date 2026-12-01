@@ -107,9 +107,16 @@ export function nodePaint(n: Pick<SceneNode, 'paint' | 'kind' | 'tone' | 'opacit
   if (n.tone === 'soft') return 'var(' + name + '-soft, color-mix(in srgb, ' + base + ' ' + +((n.opacity ?? 1) * 100).toFixed(2) + '%, transparent))';
   return n.kind === 'text' && n.paint.startsWith('series.') ? 'var(' + name + '-text, ' + base + ')' : base;
 }
-/** What every painted node carries: its key, what the fit rules select on, the row and series it came from, and its paint. */
+/** The series whose pattern a node wears beside its paint (chrome/pattern.ts): the number of its paint, where that is
+ * a series after the first. The first is plain, and so is a tint, which marks nothing. */
+export function patternOf(n: Pick<SceneNode, 'paint' | 'tone'>): string | undefined {
+  const series = n.tone === 'soft' ? null : /^series\.(\d+)$/.exec(n.paint);
+  return series && series[1] !== '1' ? series[1] : undefined;
+}
+/** What every painted node carries: its key, what the fit rules select on, the row and series it came from, its paint, and the pattern that goes with the paint. */
 function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
   attr(el, 'data-key', n.key); attr(el, 'data-role', n.role); attr(el, 'data-rank', n.rank); attr(el, 'data-row', n.row); attr(el, 'data-series', n.series); attr(el, 'data-axis', n.axis); attr(el, 'data-legend', n.legend ? '' : null); attr(el, 'data-tone', n.tone);
+  attr(el, 'data-pattern', patternOf(n));
   prop(el, '--uav-paint', nodePaint(n));
   prop(el, 'opacity', n.tone === 'soft' ? null : n.opacity);
 }

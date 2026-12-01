@@ -14,11 +14,11 @@ const filter = document.querySelector<HTMLElement>('#filter')!, state = document
 let board: Board = boardSamples.traffic!.board;
 document.querySelector('#title')!.textContent = board.title ?? '';
 
-// Selected has no look of its own yet: that is design's to set (reference, section 13). So that a selection can be seen
-// here the page lends one, inside each view, as the parts page lends its outline (setup.ts, focus).
+// A view frames what is selected, and sets nothing back for not being selected: emphasis is relayed onto an atom, and
+// a view infers none (reference, section 13). This page lends that half, the rest standing back, inside each view, as
+// the parts page lends its outline (setup.ts, focus): it is the page's, and the playground shows the view's look alone.
 const lent = new CSSStyleSheet();
-lent.replaceSync(`.uav-body:has([data-selected]) :is([data-row], [data-series]):not([data-selected], [data-row] *) { opacity: .3; }
-  .uav-plot [data-hits] > [data-selected] { background: color-mix(in srgb, currentColor 14%, transparent); }`);
+lent.replaceSync(`.uav-body:has([data-selected]) :is([data-row], [data-series]):not([data-selected], [data-row] *) { opacity: .3; }`);
 // ponytail: a view takes its sheets back on each paint and says nothing when it has painted, so the rule is lent again
 // a moment after each change. An event from the element, if a selection is ever seen late here.
 const lend = () => setTimeout(() => { for (const { view } of cards.values()) { const root = view.shadowRoot; if (root && !root.adoptedStyleSheets.includes(lent)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, lent]; } }, 60);

@@ -2,7 +2,7 @@
 
 For the author of a view, a person or an agent: what a spec may say, what becomes of it, and why. As of November 30, 2026.
 
-`docs/vision.md` says what the project is for, and every Decided and Open item here is weighed against it. The same contract is data: the schemas in `packages/core/schema/`, and `describe()` in `packages/agent`. How each part came to be built is in `docs/archive/` and in git.
+`docs/vision.md` says what the project is for, and every Decided and Open item here is weighed against it. The same contract is data: the schemas in `packages/core/schema/`, and `describe()` in `packages/agent`. How each part came to be built is in `docs/focus-plan.md`, in `docs/archive/` and in git.
 
 **Status labels.** A section or an item is one of:
 
@@ -18,14 +18,11 @@ Section 19 is the log of what is decided and what is open. Section numbers and i
 
 A small grammar of marks, a spec format, and renderers, for showing the answer to an analytics query. Collection, storage and the query engine are built elsewhere.
 
-1. **A view is specified once.** An author writes a spec and decides where it renders. The spec carries no size, no breakpoint and no presentation switch: the container it lands in decides how it is presented.
-2. **Chart types are presets, not primitives.** A "bar chart" is a saved combination of marks and encodings. The grammar never sees a chart type's name.
-3. **A valid spec always draws something meaningful.** An invalid one fails with a message that names the fix.
-4. **Specs are mostly written by agents.** So: a small closed vocabulary, plain JSON, a published schema, and errors an agent can act on.
-5. **Structure and rendering are apart.** A scene stands between them, so the look of every mark can be designed and replaced.
-6. **Polish is part of the system.** Accessibility, transitions and label collision are written once against the grammar, not once for each chart.
-7. **The core has no DOM and no framework.** The first container is a browser, and the same spec serves an agent, a canvas painter and a native shell.
-8. **It works on any site.** A view cannot rely on its page's styles, and depends on no feature of one browser without a fallback.
+`docs/vision.md` says what it holds to, and Decided 1, 4, 7, 11 and 14 are the decisions that follow from it. Three principles the vision does not say:
+
+- **Specs are mostly written by agents.** So: a small closed vocabulary, plain JSON, a published schema, and errors an agent can act on.
+- **Polish is part of the system.** Accessibility, transitions and label collision are written once against the grammar, not once for each chart.
+- **It works on any site.** A view cannot rely on its page's styles, and depends on no feature of one browser without a fallback.
 
 ---
 
@@ -50,7 +47,7 @@ spec ──► expand ──► plan ──► scene ──► fit ──► pai
 | **Fit** | The scene, a room, the fit rules | The parts that show there, what else is hidden, the switches set, and how many rows of a list stay (section 10) |
 | **Painter** | The scene, the fit | Pixels. HTML and CSS today (`packages/dom`) |
 
-Everything up to and including the fit is pure and has no DOM. d3 is used for scales, path geometry and array helpers, and there is no chart library.
+Everything up to and including the fit is pure, and has no DOM and no framework. d3 is used for scales, path geometry and array helpers, and there is no chart library.
 
 ---
 
@@ -412,7 +409,7 @@ A limit is backpressure: it says where the grammar ends, and a refusal that name
 
 ### Layouts
 
-A layout is an arrangement of parts, chosen from what is on x, y and `color`. It says what stands round the marks, and not which marks may be drawn (Decided 44): a mark is one function of its space, drawn in each layout by the function it has.
+A layout is an arrangement of parts, chosen from what is on x, y and `color`. It says what stands round the marks, and not which marks may be drawn (Decided 44): a mark is one function of its space, drawn in each layout by the function it has. That is built for the grid, the list, the circle and the map. The share bar as a list of one row, and a slice as a bar, bent, are left.
 
 | Layout | Chosen by | Draws |
 |---|---|---|
@@ -602,7 +599,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **Who decides what.** The spec is the seed: an author writes it and decides where it renders. A container fits the view by a rule set. The defaults ship with the design system and have to be good at any size. A context that wants its containers to behave otherwise hands them its own set once, as it hands them tokens (`rules`, whose `fit` list is the room each part needs).
 
-**The language is where the view lands** (Decided 67). A container says it with its rules: `rules.locale`, a BCP 47 tag such as `de` or `pt-BR`. Every number, date and country's name a view says is then in that locale: in its sentence, its scene, its readout and its table. In a browser, where its rules name none, the element speaks the page's own language: the nearest `lang` at or above it, its own among them (Decided 69). With neither, or a language the machine has no data for, a view is in English. The machine's own language is never asked. A spec never says a locale, as it never says a size. What the engine sent as a value (a page's path, a bin's ends) and what an author wrote (a layer's `label`) are said as they came, and a time is said as it was written, with no zone asked, in any locale.
+**The language is where the view lands** (Decided 67). A container says it with its rules: `rules.locale`, a BCP 47 tag such as `de` or `pt-BR`. A tag the machine has no data for is refused. Every number, date and country's name a view says is then in that locale: in its sentence, its scene, its readout and its table. In a browser, where its rules name none, the element speaks the page's own language: the nearest `lang` at or above it, its own among them, through any shadow root (Decided 69). With neither, or a page in a language the machine has no data for, a view is in English. The machine's own language is never asked. A spec never says a locale, as it never says a size. What the engine sent as a value (a page's path, a bin's ends) and what an author wrote (a layer's `label`) are said as they came, and a time is said as it was written, with no zone asked, in any locale.
 
 **Its own words are one table** (Decided 68): 51 short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
 
@@ -629,19 +626,7 @@ Each part has a rule that says the room it needs, and gives way on its own when 
 4. The marks go. The number stays.
 5. The number takes its shorter forms, and then the tldr prose is all that is left. These are rules too, whose need is the number's own text (section 10.2).
 
-Some of the room the default rules ask, in em of the view's type, with what that is in px on a page of 16 px type:
-
-| Part | Needs | In px |
-|---|---|---|
-| A plot with its axes | 21 wide, 9 tall | 280 by 120 |
-| Comparison and reference layers | A plot 13.5 by 6.75 | 180 by 90 |
-| A bare plot beside the number | 11.4 wide, 3.45 tall | 152 by 46 |
-| A list's row | 2.1, with 6.75 for its label | 28, and 90 |
-| A share bar | 8.25 wide, and 12.75 for its whole legend | 110, and 170 |
-| A circle | 5.4 by 4.8 | 72 by 64 |
-| Counted glyphs, in any form | 21 wide, 12 tall | 280 by 160 |
-
-Every need is one of thirty-six picked numbers or a sum of them, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58, and 78 for the four that went).
+Every need is one of thirty-six picked numbers or a sum of them, in em of the view's type, said once in `LEAST` in `packages/core/src/fit.ts` (Decided 58, and 78 for the four that went). `explain` and the agent's `check` say the need that holds at a room (section 10.4).
 
 **Known to be weak:** a bar list keeps every row and then jumps to the number, with no step between (Open 6). The thresholds are still picked by eye.
 
@@ -686,11 +671,7 @@ On the bench, with nothing measured, the number's form is the one the page set i
 
 What is still in px: a stroke, a hairline between two marks, a radius, a shadow; the half px a need is read under; and what the measured pass reads off the page. The cell of a number set in dots is so much of the view's em, 0.3 of it, which the stylesheet sets on a whole px (`round()`), and never under one: a grid of pixels that still grows with the type. Where an engine cannot round, it is its px at the default type (`dots.ts`).
 
-What it does not do:
-
-- **One size stands for the view's type** in a need. A theme that changes its ticks alone moves no threshold, though the tick's own padding follows it.
-- **The em is the element's own.** A label token that is fluid in `cqi` is read there against what the element stands in, or the viewport, and inside the view against the view. With the bench's theme the two differ by 7% at most.
-- **A size lands a 64th of a px under a whole px,** since an em of 13.33 px is no whole number: a row that was 28 px is 27.98.
+**One size stands for the view's type** in a need. A theme that changes its ticks alone moves no threshold, though the tick's own padding follows it.
 
 **What the rules do not say yet (Open 19).** The element settles these in its stylesheet or its measured pass, and a surface with no browser has to see to them itself:
 
@@ -708,11 +689,8 @@ The two rules on the plot (`secondary` and `hole`) ask for the plot's own box, i
 
 ### 10.3 Constraints
 
-1. CSS can hide and restyle. It cannot ask a new query.
-2. CSS cannot see collisions, and cannot express a threshold that depends on the data.
-3. CSS exists only in the DOM.
-4. A height query needs a container with a definite height. One sized by its content can be asked only its width.
-5. Style queries are still partial. Do not depend on them.
+- A height query needs a container with a definite height. One sized by its content can be asked only its width.
+- Style queries are still partial. Do not depend on them.
 
 ### 10.4 Why a view looks as it does
 
@@ -759,7 +737,6 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 
 - **Tokens, not colours.** A painter maps paint tokens to CSS custom properties, in the token structure of `@automattic/charts` under our own prefix: `series.1` is `--ua-charts-color-series-1`. `packages/dom/src/tokens.ts` lists the public tokens with the value each falls back to, so a page that loads none still gets a legible view. Light and dark are token sets.
 - **A pattern goes with a paint** (Decided 76). Each of `series.2` to `series.6` has a pattern for a fill and a dash for a line, in one table (`PATTERNS` in `packages/dom/src/chrome/pattern.ts`), so a series wears the same wherever it is drawn. A pattern is gaps in the fill: lines or dots in the colour the view is on, so it needs no colour of its own. A fill that is HTML takes it as its background, a line as its dash, and a fill that an SVG draws has it laid over in HTML and cut to its shape, since an SVG's own pattern would stretch with the plot. Its pitch is in em. Every node says its pattern, and the stylesheet alone decides whether it shows.
-- **Intrinsic sizing.** The element plans once for each change of data, and CSS fits the view on resize. Bars are HTML placed by custom properties, and lines and areas are a stretched SVG. Every size is in em (section 10.2), so a theme's type is the one thing that sets how large a view is drawn.
 - **Text stays in the DOM,** so it stays crisp, takes tokens and is reachable by keyboard.
 - **Isolation.** A view must not inherit or leak styles on a page it does not own: it is a custom element with shadow DOM.
 - **Direction.** A plot's frame runs left to right whichever way the page reads, and a circle runs clockwise. What mirrors with the page is the legend, the keys, the number's block, the prose, a band and a list of rows.
@@ -851,7 +828,6 @@ Owed: a pass with a screen reader. What to do and what should be heard is writte
 - Positions are registered custom properties, so the **design system's motion tokens** animate them in plain CSS.
 - **What needs script:** a line's shape when its data changes, and a switch between layouts.
 - Nothing animates while a container is being resized. A change of data or of spec does.
-- Reduced motion is respected everywhere.
 
 ---
 
@@ -873,7 +849,7 @@ Three answers have a sentence of their own:
 | Empty | "Visitors: nothing recorded in the last 28 days." |
 | A total the engine does not give | "Correlation: no figure in the last 28 days." |
 
-It is derived because a view's data is live and an authored sentence is not: "up 12%" is false tomorrow. It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
+It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
 
 Every word is the catalog's or the query's. The words that are not, such as "right now" and "no figure", are entries of the view's own table (`WORDS`, section 10), which a container may replace.
 
@@ -883,18 +859,7 @@ The tldr prose is the last rung of every view, its accessible description, and w
 
 ## 17. Acceptance set
 
-The first six sample specs, `samples` in `packages/fixtures`, are the first acceptance tests. The rest are `moreSamples`, one for each form the bench shows.
-
-| Sample | Spec | Covers |
-|---|---|---|
-| Visitors over time | `use: "line"`, visitors by day, compared | A time series, a comparison, a partial bucket |
-| Top pages | `use: "bar-list"`, page views by page, limit 8 | A ranked list |
-| Channel mix | `use: "share-bar"`, visitors by channel | Part to whole |
-| Page views total | A query with no dimension and no layers | The tldr value alone, with its delta |
-| Present now | `use: "bar-list"`, present by page | An instant metric, so the number sits above the list |
-| Bars and a target | Layers written out: a bar and a rule | Authored layers and roles |
-
-Fixture facts to assert: visitors total 10,531 against 9,437 before (up 12%); page views 25,061 against 21,974 (up 14%); 28 daily rows, the last one partial; channel shares of 41, 28, 14, 8, 6 and 3 percent; 7 people present across 4 pages.
+Removed: the first six samples are `samples` in `packages/fixtures`, and the fixture facts they are held to are in `test/core.test.ts` ("fixture facts"). The number is kept so later sections keep theirs.
 
 ---
 
@@ -906,7 +871,7 @@ Removed: what was built is in `README.md` and `CLAUDE.md`. The number is kept so
 
 ## 19. Decisions and open questions
 
-Each entry is the decision. What led to it, and what building it found, is in git and in `docs/archive/`.
+Each entry is the decision, in a sentence or two, with the section that says the rule. What led to it, and what building it found, is not written here: it is in `docs/focus-plan.md`, in `docs/archive/` for the plans built before it, and in git, which has each entry's date. An entry that no longer holds stays, as a stub with its number.
 
 ### Decided
 
@@ -923,74 +888,74 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 11. A valid spec always draws something. An invalid one fails with a message naming the fix.
 12. Guardrails are the authoring agent's job plus validation, not a restricted component API.
 13. In a browser a view gives way part by part, with container queries, and not by one global switch.
-14. The spec is the seed for everything: nobody writes a spec for a container. (October 7)
-15. Presentation is intrinsic. A container fits a view by default rules, and a context may hand its containers a rule set of its own. (October 7)
-16. `headline` and `guides` are out of the spec. The rules decide what they used to. (October 7)
-17. `keep` stayed, provisionally, as the author's one lever. Removed by 63. (October 7)
-18. Names: tldr value (was headline), tldr prose (was sentence), container (was host). (October 7)
-19. A container fills the width and takes its natural height. A layout that hands out a box opts its children into filling it. (October 7)
-20. One scene, in ratios, with a `part` on every node. (October 7) Pixel painters were to go through `place()`: amended by 43.
-21. Y ticks always round to four, thinned by a rule on short plots. (October 7)
-22. In the DOM, bars are HTML and lines and areas are a stretched SVG. (October 7)
-23. Layouts stay, as arrangements of parts that fit rules and painters hang on. Narrowed by 44. (October 7)
-24. A query is by two dimensions at most. The second goes to `color`, to `detail`, to `facet` or to the other axis. (October 7)
-25. Statistics come from the engine as companion fields. Core gains no transform for them. (October 7)
-26. A facet is a small board: a plan for each value with one shared domain, laid out by the container. (October 7)
-27. A layer may carry a shape parameter from a closed set, starting with `sweep: "half"`. Count them: chart types must not come back as parameters. (October 7)
-28. A delta for each row is `series: "delta"` on a `text` layer. (October 7) Its other half, a bar painted by its direction unasked, was replaced by 36.
-29. A fit rule may name a `fallback`: a preset the view becomes below the rule's need. (October 7)
-30. `d3-geo` is allowed in `packages/geo`. Core keeps its three dependencies. (October 7)
-31. `detail` splits a layer into series without painting them apart: no legend, and no limit of six. (October 12)
-32. `unit` draws a value as counted glyphs, and what a glyph is worth comes from the data. Its form is what is on its channels. Under the room its glyphs need, a form becomes another preset of the same query. (October 12)
-33. A colour scale whose values cross zero is diverging about zero, read from the values or from the catalog's `domain`. Nothing in a spec says so. Its arms say below and above, never bad and good. (October 12)
-34. A `line` or an `area` over a binned number is drawn as steps, and there is no layer field for it. (October 12)
-35. `rank` is a unit. A companion is in its metric's unit unless the catalog has an entry under its whole name. (October 12)
-36. `paint: "direction"` paints a `bar` or an `area` with two ends by which way it runs and the metric's polarity. Nothing is painted by direction unless a layer says so. (October 12)
-37. A stack may diverge (`stack: "diverge"`). `"center"` stays, as the silhouette a streamgraph uses. (October 12)
-38. A row may be divided by the query's second dimension: a `bar` with `stack` takes it on `color`, and a `dot` or a `tick` on `detail`. (October 12)
-39. Layers of a plot that measure several metrics are told apart as the series of a split are: a colour, a legend entry and a label at its line's end for each. Nothing in a spec asks for it. (November 20)
-40. A guide is read off a scale, and which encoding each comes from is one table, `GUIDES`. A guide is a key or a frame, and a key leaves no sooner than the marks it keys. (November 20)
-41. A key with no shorter form stays as long as its marks, or its marks give way with it: the second y axis, what a glyph is worth, a row's column headers, a Sankey's node names. (November 23)
-42. Where a key cannot stay whole it is cut down, or its marks give up what it was the key to. A legend takes the colours with it, the ramp becomes a strip, the key to sizes its largest step, and the names round a rim about four. (November 23)
-43. A plan takes no size, and core places nothing. How a view gives way is the fit rules, as data, and one function reads them at a room with no browser: `fitTo`, with `viewAt` to follow a `fallback`. A rule names every part it takes, and may be for one kind of view (`has`). (November 23)
-44. One space for the marks. A view's space is two axes, each a list of values, a quantity or nothing, flat or bent about a centre, and a mark is one function of that space. A layout says what stands round the marks, and no longer which marks may be drawn. Built for the grid, the list, the circle and the map. The share bar as a list of one row, and a slice as a bar, bent, are left. (November 23)
-45. A board holds views and what they share, and no layout. The facet was built first: a view for each value of one of the query's dimensions, on shared scales. (November 23)
-46. A mark's place may be said as a value: `at`, for a `rule` on an axis that is a list. A value the axis does not have is not drawn. (November 23)
-47. A metric on `color` paints a plot's bars and dots off the ramp, and the ramp is its key. One metric paints a plot. (November 23)
-48. A filter is part of the query. `where` holds a dimension to a value, to a list or to a run, and dimensions are joined by "and". The engine applies it and carries it back, and `resolve` refuses an answer that is not of its query's filter. Core filters no row. (November 24)
-49. A board is views and what they share, and a selection is a filter. A board's `query` is its params, with no variable or expression. Views are combined by one rule with no field: each is filtered by every dimension of the board's `where` but the ones it draws. (November 24)
-50. A view says what was activated and how (`pick`, `toggle`, `extend`), and core's `select` decides what that does to the selection. The view keeps none. (November 24)
-51. One vocabulary for where a node is: `x` and `y`, `x2` and `y2`, `w` and `h`, whatever its kind and its layout, with `y` counting up everywhere. A row's marks are the plot's, turned. (November 24)
-52. The prototype is gone, and nothing is held to it. (November 24)
-53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say. (November 24)
-54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample. (November 24)
-55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side. (November 24)
-56. The scene has a schema, `scene/0`, a draft. (November 24)
-57. The agent surface is `packages/agent`, which wraps core and adds no rule: `describe()`, `check()`, and an MCP server over stdio that also draws a spec. A spec, a query and a layer refuse a field they do not take. (November 24)
-58. What the fit rules pick is said once: forty numbers, in `LEAST`. (November 24)
-59. A custom mark is a candidate for the system, and not a way round it. It is held to what a core mark is held to (`test/admission.test.ts`), and the count of them is a queue of candidates. (November 24)
-60. A catalog may say which dimensions a metric is answered by (`by`), and a query that asks it by another is refused before it is run. (November 24)
-61. A view says its sentence in a live region when new data changes it. A draft of the alias sheet for the WordPress Design System is `packages/tokens/wpds.css`. (November 24)
-62. A spec may say what its view is for: `description`, the one authored sentence it has. (November 24)
-63. `keep` is gone. A spec has no lever over what a container gives up: where a default is wrong for a view, the answer is a better rule, or a rule set a context hands its containers. (November 24)
-64. A need follows the type: a need of the view grows and shrinks with the view's label face. The element asks it in `em`, and a surface with no browser says the size with the room. It is narrower than proposed, the face each part is set in: a container query has one em. Its first form, px at a default type with the plot's needs left in px, was replaced the same day by 65. (November 24)
-65. Sizes are relative. A need is written in em, and so is every size in the element: a row, a gutter, a gap, a swatch, a dot, in em of the view's type or of the face it stands by. The view is set in its label face and everything in it inherits that, so one em is the unit of a need, on the view and on its plot, and of what the need is a sum of. px is for a stroke, a hairline, a radius, what is measured, and a grid of pixels: the cell of a number set in dots was the one size left in it, and has been 0.3 of the view's em, set on a whole px, since November 30 (section 10.2). A room is still given in px, with the size of an em. On the bench nothing moved by more than 0.6 px, but for a legend that wraps, which fits one more name on a line where the theme sets its label smaller. (November 24)
-66. A legend has one ladder, in a divided list, a band and a circle, written once (`legend` in `fit.ts`): whole, then its one line, then neither, with its marks in one paint. The least of a layout's marks is what differs between the three. The one line is a part a rule shows in the whole legend's place, `legend-top`, so `fitTo` names what shows, and the switch `legend: top` is gone. A band's bar still goes at the height its line would, so a band is not drawn in one paint, and that is how it stays (November 30): a band in one paint is a filled bar, and says nothing. A list's whole legend has a height a rule says, since it wraps; a band's and a circle's is a line for each entry, which the stylesheet reads. (November 25)
-67. A view speaks the language of where it lands. Its container says which, as `rules.locale`, and every number, date and country's name the view says is then in it. The formatters are a set made for a locale (`formats`), which the plan names and everything that builds a view's text is handed: nothing asks the machine its own language, and a tag the machine has no data for is refused, so a scene is the same on every machine. English where none is said. (November 25)
-68. The words a view says of its own are one table, `WORDS`: templates with named places, and a form for each plural category where one depends on a count. A container hands its own with its rules (`rules.words`), any of them, and English is said for the rest. The table is data, so a host's translation is JSON, and a word a view does not say is refused. The sentence is made of the table's clauses in English's order, and a unit's letters are not in it. (November 25)
-69. In a browser the element speaks the page's language where its container names none: the nearest `lang` at or above it, through any shadow root, as the page's own text is read. `rules.locale` is over it. A page in plain English is as it was, and a language the machine has no data for is English. (November 25)
-70. What is read out and not drawn is data. Every metric of the query is read out, whether or not a mark draws it, so the Stats review's case, a series in the tooltip alone, is a metric in the query. What was missing was a companion: a spec names those in `readout`, and the readout, the point's name and the table say each after its metric, as they say one a mark draws. The list takes nothing that is said without it, and no function, format or markup. Where a plot's crosshair says less than the row does, the readout is shown with it: until then a metric no line drew, and what an area was drawn from, were said to a screen reader and in the table and nowhere on the plot. It settles Open 22. (November 25) That the readout stands with the crosshair and does not take its place, and that the list is named `readout`, were his to say, and he said both on November 30.
-71. A view is handed no time zone. A time is said as the engine wrote it, and the zone stays the engine's. A zone handed to a view would be right for an hour and wrong for a day cut somewhere else, and a view cannot tell the two apart until an answer says its grain. What is asked of the API is that a bucket is written as its own clock reads (`docs/api-proposal.md`). It settles Open 17. (November 30)
-72. Which buckets a total covers is the engine's to say. A view never sums its rows, so whether a change against the period before counts the unfinished day is not the view's to settle: it marks that day as it is told (`partial`), and the API's owners are asked which they send. It settles Open 8. (November 30)
-73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample. A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14. (November 30)
-74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13. (November 30)
-75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available. It settles Open 23. (November 30)
-76. Patterns beside colour hang on the paint. A series after the first has a pattern over its fills and a dash along its lines, the same wherever it is drawn, and the legend's swatch wears what its marks do. Nothing is added to a spec or to a scene: a painter reads the pattern off the paint a node already names. Whether they show is where the view lands: always under forced colours and where the reader asks for more contrast, and else by the container's rules (`rules.patterns`), which say nothing by default. A pattern is gaps in the fill, in the colour the view is on, so it has no colour and no token of its own. A tint has none, a dot is too small for one, and a treemap's boxes say their names on themselves. No dash is dots alone, which is the tail of a line whose last bucket is not whole. The table is the DOM painter's and not core's, until a second painter wants it. A first version, for design to look at. (November 30)
-77. What is selected is framed, and nothing is set back for it. The frame is a line in the label's colour at a width of its own (`stroke-width-selected`), on the atom's own edge: round a bar or a dot, inside a cell, a segment, a row, a treemap's box and a point's share of a plot, and as the edge of an arc or a region. It is drawn with nothing that focus or the pointer is drawn with, so an atom wears it with either, and it is said once, by what a thing is and never by its layout. A first version, for design to judge. (November 30)
-78. Counted glyphs have one fit rule, `glyphs`, and need one room whatever their form: 21 em wide and 12 tall, a stack's, which is ten glyphs with an axis and the line under them. There were five rules, one for each form, each with a height of its own. Two of those heights counted a whole legend under the glyphs, which has a ladder of its own (66) and is its one line in a box before the glyphs go. A rule for a mark may be of no layout: it is the mark's wherever it is drawn, and its `fallback` names the preset each layout's form becomes. Five rules are left for one kind of view where there were nine, and this is the one default rule that names a preset. In a box a grid and seats keep their glyphs for longer than they did and a run for less, and a grid under the number is drawn smaller than it was before it goes. Built for a look, on the branch `glyph-rule`: whether a form wants a need of its own again is David's to say. (November 30)
-79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part. (November 30)
-80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number. (November 30)
-81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20. (November 30)
+14. The spec is the seed for everything: nobody writes a spec for a container.
+15. Presentation is intrinsic. A container fits a view by default rules, and a context may hand its containers a rule set of its own.
+16. `headline` and `guides` are out of the spec. The rules decide what they used to.
+17. Removed by 63.
+18. Names: tldr value (was headline), tldr prose (was sentence), container (was host).
+19. A container fills the width and takes its natural height. A layout that hands out a box opts its children into filling it.
+20. One scene, in ratios, with a `part` on every node. Pixel painters were to go through `place()`: amended by 43.
+21. Y ticks always round to four, thinned by a rule on short plots.
+22. In the DOM, bars are HTML and lines and areas are a stretched SVG.
+23. Layouts stay, as arrangements of parts that fit rules and painters hang on. Narrowed by 44.
+24. A query is by two dimensions at most. The second goes to `color`, to `detail`, to `facet` or to the other axis.
+25. Statistics come from the engine as companion fields. Core gains no transform for them.
+26. A facet is a small board: a plan for each value with one shared domain, laid out by the container.
+27. A layer may carry a shape parameter from a closed set, starting with `sweep: "half"`. Count them: chart types must not come back as parameters.
+28. A delta for each row is `series: "delta"` on a `text` layer. Its other half, a bar painted by its direction unasked, was replaced by 36.
+29. A fit rule may name a `fallback`: a preset the view becomes below the rule's need.
+30. `d3-geo` is allowed in `packages/geo`. Core keeps its three dependencies.
+31. `detail` splits a layer into series without painting them apart: no legend, and no limit of six.
+32. `unit` draws a value as counted glyphs, and what a glyph is worth comes from the data. Its form is what is on its channels. Under the room its glyphs need, a form becomes another preset of the same query.
+33. A colour scale whose values cross zero is diverging about zero, read from the values or from the catalog's `domain`. Nothing in a spec says so. Its arms say below and above, never bad and good.
+34. A `line` or an `area` over a binned number is drawn as steps, and there is no layer field for it.
+35. `rank` is a unit. A companion is in its metric's unit unless the catalog has an entry under its whole name.
+36. `paint: "direction"` paints a `bar` or an `area` with two ends by which way it runs and the metric's polarity. Nothing is painted by direction unless a layer says so.
+37. A stack may diverge (`stack: "diverge"`). `"center"` stays, as the silhouette a streamgraph uses.
+38. A row may be divided by the query's second dimension: a `bar` with `stack` takes it on `color`, and a `dot` or a `tick` on `detail`.
+39. Layers of a plot that measure several metrics are told apart as the series of a split are: a colour, a legend entry and a label at its line's end for each. Nothing in a spec asks for it.
+40. A guide is read off a scale. A guide is a key or a frame, and a key leaves no sooner than the marks it keys (section 8).
+41. A key with no shorter form stays as long as its marks, or its marks give way with it: the second y axis, what a glyph is worth, a row's column headers, a Sankey's node names (section 8).
+42. Where a key cannot stay whole it is cut down, or its marks give up what it was the key to (section 8).
+43. A plan takes no size, and core places nothing. How a view gives way is the fit rules, as data, and one function reads them at a room with no browser (sections 10.2 and 11).
+44. One space for the marks. A view's space is two axes, each a list of values, a quantity or nothing, flat or bent about a centre, and a mark is one function of that space. A layout says what stands round the marks, and no longer which marks may be drawn (section 7).
+45. A board holds views and what they share, and no layout. A facet is a view for each value of one of the query's dimensions, on shared scales (section 6).
+46. A mark's place may be said as a value: `at`, for a `rule` on an axis that is a list. A value the axis does not have is not drawn (section 6).
+47. A metric on `color` paints a plot's bars and dots off the ramp, and the ramp is its key. One metric paints a plot (section 6).
+48. A filter is part of the query, as `where` (section 5). The engine applies it and carries it back, and `resolve` refuses an answer that is not of its query's filter. Core filters no row.
+49. A board is views and what they share, and a selection is a filter. A board's `query` is its params, with no variable or expression. Views are combined by one rule with no field (sections 6 and 13).
+50. A view says what was activated and how (`pick`, `toggle`, `extend`), and core's `select` decides what that does to the selection. The view keeps none (section 13).
+51. One vocabulary for where a node is: `x` and `y`, `x2` and `y2`, `w` and `h`, whatever its kind and its layout, with `y` counting up everywhere (section 11). A row's marks are the plot's, turned.
+52. The prototype is gone, and nothing is held to it.
+53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say.
+54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample.
+55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side.
+56. The scene has a schema, `scene/0`, a draft.
+57. The agent surface is `packages/agent`, which wraps core and adds no rule: `describe()`, `check()`, and an MCP server over stdio that also draws a spec. A spec, a query and a layer refuse a field they do not take.
+58. What the fit rules pick is said once: forty numbers, in `LEAST`.
+59. A custom mark is a candidate for the system, and not a way round it. It is held to what a core mark is held to (`test/admission.test.ts`), and the count of them is a queue of candidates.
+60. A catalog may say which dimensions a metric is answered by (`by`), and a query that asks it by another is refused before it is run.
+61. A view says its sentence in a live region when new data changes it. A draft of the alias sheet for the WordPress Design System is `packages/tokens/wpds.css`.
+62. A spec may say what its view is for: `description`, the one authored sentence it has.
+63. `keep` is gone. A spec has no lever over what a container gives up: where a default is wrong for a view, the answer is a better rule, or a rule set a context hands its containers.
+64. A need follows the type: a need of the view grows and shrinks with the view's label face. The element asks it in `em`, and a surface with no browser says the size with the room (section 10.2).
+65. Sizes are relative. A need is written in em, and so is every size in the element, in em of the view's type or of the face it stands by. px is for a stroke, a hairline, a radius and what is measured. A room is still given in px, with the size of an em (section 10.2).
+66. A legend has one ladder, in a divided list, a band and a circle, written once (`legend` in `fit.ts`): whole, then its one line, then neither, with its marks in one paint (section 8). The least of a layout's marks is what differs between the three. A band's bar still goes at the height its line would, so a band is not drawn in one paint: a band in one paint is a filled bar, and says nothing.
+67. A view speaks the language of where it lands. Its container says which, as `rules.locale`, and every number, date and country's name the view says is then in it. Nothing asks the machine its own language, and a tag the machine has no data for is refused. English where none is said (section 10).
+68. The words a view says of its own are one table, `WORDS`. A container hands its own with its rules (`rules.words`), any of them, and English is said for the rest (section 10).
+69. In a browser the element speaks the page's language where its container names none: the nearest `lang` at or above it, through any shadow root. `rules.locale` is over it, and a language the machine has no data for is English (section 10).
+70. What is read out and not drawn is data. Every metric of the query is read out, whether or not a mark draws it. A spec names a companion in `readout`, and the readout, the point's name and the table say each after its metric, as they say one a mark draws. The list takes nothing that is said without it, and no function, format or markup. Where a plot's crosshair says less than the row does, the readout is shown with it (section 6). It settles Open 22.
+71. A view is handed no time zone. A time is said as the engine wrote it, and the zone stays the engine's (section 4). What is asked of the API is that a bucket is written as its own clock reads (`docs/api-proposal.md`). It settles Open 17.
+72. Which buckets a total covers is the engine's to say. A view never sums its rows, so whether a change against the period before counts the unfinished day is not the view's to settle: it marks that day as it is told (`partial`), and the API's owners are asked which they send (sections 4 and 5). It settles Open 8.
+73. At the smallest size the number outlasts the marks. A view is its number alone wherever a rule takes its marks, for every sample (sections 10.1 and 10.2). A sparkline in a table's cell, which would want the line alone, is not served by this, and would be a container's rule if one is asked for. It settles Open 14.
+74. The name stands: the element is `<ua-view>` and its packages are `@unified-analytics/*`. It settles Open 13.
+75. What a catalog and an answer do not yet say is asked of the API's owners, and not built here before they accept it: the grains a time dimension may be asked at, whether a metric adds up, how fresh an answer is, what was left out of it, and that a metric is not available (`docs/api-proposal.md`). It settles Open 23.
+76. Patterns beside colour hang on the paint. A series after the first has a pattern over its fills and a dash along its lines, the same wherever it is drawn, and the legend's swatch wears what its marks do. Nothing is added to a spec or to a scene: a painter reads the pattern off the paint a node already names. Whether they show is where the view lands: always under forced colours and where the reader asks for more contrast, and else by the container's rules (`rules.patterns`), which say nothing by default. A pattern is gaps in the fill, in the colour the view is on, so it has no colour and no token of its own. A tint has none, a dot is too small for one, and a treemap's boxes say their names on themselves. No dash is dots alone, which is the tail of a line whose last bucket is not whole. The table is the DOM painter's and not core's, until a second painter wants it. A first version, for design to look at.
+77. What is selected is framed, and nothing is set back for it. The frame is a line in the label's colour at a width of its own (`stroke-width-selected`), on the atom's own edge: round a bar or a dot, inside a cell, a segment, a row, a treemap's box and a point's share of a plot, and as the edge of an arc or a region. It is drawn with nothing that focus or the pointer is drawn with, so an atom wears it with either, and it is said once, by what a thing is and never by its layout. A first version, for design to judge.
+78. Counted glyphs have one fit rule, `glyphs`, and need one room whatever their form: 21 em wide and 12 tall, a stack's, which is ten glyphs with an axis and the line under them. There were five rules, one for each form, each with a height of its own. Two of those heights counted a whole legend under the glyphs, which has a ladder of its own (66) and is its one line in a box before the glyphs go. A rule for a mark may be of no layout: it is the mark's wherever it is drawn, and its `fallback` names the preset each layout's form becomes. Five rules are left for one kind of view where there were nine, and this is the one default rule that names a preset. In a box a grid and seats keep their glyphs for longer than they did and a run for less, and a grid under the number is drawn smaller than it was before it goes. Built for a look, on the branch `glyph-rule`: whether a form wants a need of its own again is David's to say.
+79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part.
+80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number.
+81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20.
 
 ### Open
 

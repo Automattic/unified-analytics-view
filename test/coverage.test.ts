@@ -244,9 +244,9 @@ describe('a split plot\'s legend', () => {
   const key = (w: number, h: number | null = null, spec = series) => { const r = run(spec, w, h); return { ...shown(r), legend: r.plan.guides.legend, ratio: r.ratio }; };
   it('is every series at first, then a label at the end of each line, and with neither the marks are one colour', () => {
     const marks = (r: ReturnType<typeof key>) => r.ratio.nodes.filter((n) => n.layer === 'data' && n.part === 'plot');
-    expect(key(346)).toMatchObject({ legend: true, parts: ['y-axis', 'plot', 'x-axis', 'legend'], rules: ['mid-tick'], hidden: ['x-tick.mid'] });
-    expect(key(300)).toMatchObject({ parts: ['y-axis', 'plot', 'x-axis', 'labels'], rules: ['legend', 'mid-tick'] });
-    expect(key(346, 170)).toMatchObject({ parts: ['y-axis', 'plot', 'x-axis', 'labels'] });
+    expect(key(346)).toMatchObject({ legend: true, parts: ['number', 'y-axis', 'plot', 'x-axis', 'legend'], rules: ['mid-tick'], hidden: ['x-tick.mid'] });
+    expect(key(300)).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis', 'labels'], rules: ['legend', 'mid-tick'] });
+    expect(key(346, 170)).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis', 'labels'] });
     expect(key(300).set.split).toBeUndefined();
     // Bare beside the number, nothing says which colour is which. They were three colours with no key once; now the
     // rule that takes the key says the marks are one, and the number is of them all. A scene takes no size, so its
@@ -258,8 +258,8 @@ describe('a split plot\'s legend', () => {
     // Bars have no end to label, so their legend stays for as long as the axes do. It left at 320 px once, with
     // nothing in its place.
     const bars: Spec = { ...series, layers: [{ mark: 'bar', encode: series.layers![0]!.encode }] };
-    expect(key(300, null, bars)).toMatchObject({ parts: ['y-axis', 'plot', 'x-axis', 'legend'], rules: ['mid-tick'] });
-    expect(key(346, 170, bars).parts).toEqual(['y-axis', 'plot', 'x-axis', 'legend']);
+    expect(key(300, null, bars)).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis', 'legend'], rules: ['mid-tick'] });
+    expect(key(346, 170, bars).parts).toEqual(['number', 'y-axis', 'plot', 'x-axis', 'legend']);
     expect(key(250, null, bars)).toMatchObject({ parts: ['number', 'plot'], set: { split: 'plain' } });
     expect(marks(key(250, null, bars)).every((n) => n.legend === true)).toBe(true);
   });
@@ -306,7 +306,7 @@ describe('stacking, and bars side by side', () => {
     expect(view(as('center')), JSON.stringify(view.errors)).toBe(true);
     // A scale that counts away from the middle says nothing of how thick a band is: no tick, no grid, no gutter for them.
     expect(ratio.nodes.filter((n) => n.part === 'y-axis' || n.key.startsWith('grid:'))).toEqual([]);
-    expect(ratio.parts).toEqual(['plot', 'x-axis', 'legend']);
+    expect(ratio.parts).toEqual(['number', 'plot', 'x-axis', 'legend']);
     for (const row of ratio.rows!) {
       const [desktop, mobile, tablet] = rects(ratio, row);
       // The tallest stack runs from the foot of the plot to its top: with no axis the scale is not rounded.
@@ -384,7 +384,7 @@ describe('a scale per unit', () => {
     const { ratio, plan, result } = run(dual, 346);
     // Two metrics are told apart, so the view has a legend too.
     expect(plan.guides).toEqual({ x: true, y: true, y2: true, grid: true, legend: true });
-    expect(ratio.parts).toEqual(['y-axis', 'plot', 'y-axis-2', 'x-axis', 'legend']);
+    expect(ratio.parts).toEqual(['number', 'y-axis', 'plot', 'y-axis-2', 'x-axis', 'legend']);
     expect(ticks(ratio, 'y-axis')).toEqual(['0', '200', '400', '600']);
     expect(ticks(ratio, 'y-axis-2')).toEqual(['$0', '$1k', '$2k', '$3k', '$4k']);
     expect(ratio.nodes.filter((n) => n.part === 'y-axis-2').map((n) => [n.key, (n as { anchor: string }).anchor])[1]).toEqual(['ytick:usd:1000', 'start']);
@@ -398,7 +398,7 @@ describe('a scale per unit', () => {
     const counts: Spec = { query: { metrics: ['visitors', 'pageviews'], by: ['date.day'] }, layers: [{ mark: 'bar', encode: { x: 'date.day', y: 'visitors' } }, { mark: 'line', encode: { x: 'date.day', y: 'pageviews' } }, { mark: 'rule', encode: { y: 1000 } }] };
     const { ratio, plan } = run(counts, 346);
     expect(plan.guides.y2).toBe(undefined);
-    expect(ratio.parts).toEqual(['y-axis', 'plot', 'x-axis', 'legend']);
+    expect(ratio.parts).toEqual(['number', 'y-axis', 'plot', 'x-axis', 'legend']);
     expect(ticks(ratio, 'y-axis')).toEqual(['0', '500', '1k', '1.5k']);
     expect((ratio.nodes.find((n) => n.key === 'reference:rule') as { y: number }).y).toBeCloseTo(1000 / 1500, 12);
   });
@@ -424,7 +424,7 @@ describe('a scale per unit', () => {
   it('the second axis is the key to what is measured on it: it stays as long as the first, and in the bare plot its layers go with it', () => {
     const wide = run(dual, 346), narrow = shown(run(dual, 300)), marks = wide.ratio.nodes.filter((n) => n.layer === 'data' && n.part === 'plot');
     // It went under 340 px once, and left the line in dollars to be read against the axis of visitors.
-    expect(narrow).toMatchObject({ parts: ['y-axis', 'plot', 'y-axis-2', 'x-axis', 'labels'], rules: ['legend', 'mid-tick'] });
+    expect(narrow).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'y-axis-2', 'x-axis', 'labels'], rules: ['legend', 'mid-tick'] });
     expect(narrow.hidden).not.toContain('axis:2');
     // What is drawn on the second scale says so, and the rule that takes the axes takes it with them.
     expect([...new Set(marks.map((n) => n.key.split(':')[1] + ' ' + (n.axis ?? 1)))]).toEqual(['bar 1', 'line 2']);

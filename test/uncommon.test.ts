@@ -180,7 +180,7 @@ describe('lines and areas: Pareto, sparkline, fan, streamgraph, slopegraph, cumu
   });
   it('a sparkline is a line where there is no room for its axes: bare, beside the number', () => {
     const wide = run(S('sparkline'), 346), narrow = run(S('sparkline'), 234);
-    expect(shown(wide)).toMatchObject({ parts: ['y-axis', 'plot', 'x-axis'], set: {} });
+    expect(shown(wide)).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {} });
     expect(shown(narrow)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(narrow.fit.hidden).toEqual(expect.arrayContaining(['x-axis', 'y-axis', 'grid']));
     expect(narrow.ratio.nodes.filter((n) => n.part === 'plot' && n.layer === 'data').map((n) => n.key)).toEqual(['primary:line', 'primary:line:partial']);
@@ -201,7 +201,7 @@ describe('lines and areas: Pareto, sparkline, fan, streamgraph, slopegraph, cumu
     areas.slice(1).forEach((a, j) => expect(a.points.map((p) => p.y2)).toEqual(areas[j]!.points.map((p) => p.y)));
     expect(areas.every((n) => n.opacity == null)).toBe(true);
     expect(ratio.nodes.filter((n) => n.key.startsWith('ytick:') || n.key.startsWith('grid:'))).toEqual([]);
-    expect(ratio.parts).toEqual(['plot', 'x-axis', 'legend']);
+    expect(ratio.parts).toEqual(['number', 'plot', 'x-axis', 'legend']);
     // With no scale to round, the thickest day takes the whole height of the plot.
     expect(Math.min(...first.points.map((p) => p.y2 ?? 0))).toBe(0);
     expect(Math.max(...last.points.map((p) => p.y))).toBe(1);
@@ -212,7 +212,7 @@ describe('lines and areas: Pareto, sparkline, fan, streamgraph, slopegraph, cumu
     expect(lines.every((n) => n.points[0]!.x === 0 && n.points[1]!.x === 1)).toBe(true);
     expect(of<{ text: string }>(ratio.nodes, 'xtick:').map((n) => n.text)).toEqual(['Sep 21', 'Sep 28']);
     // At 300 px the legend has given way to a name at each line's end.
-    expect(shown(run(S('slopegraph'), 300))).toMatchObject({ parts: ['y-axis', 'plot', 'x-axis', 'labels'], hidden: [] });
+    expect(shown(run(S('slopegraph'), 300))).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis', 'labels'], hidden: [] });
     expect(of<{ text: string }>(ratio.nodes, 'label:').map((n) => n.text)).toEqual(lines.map((n) => n.series));
     expect(plan.text).toBe('Visitors: 5,674 in the last 14 days. This is a sum of daily counts, not a unique count.');
     // Two points have no middle, so the rule that takes the middle date has none to take.

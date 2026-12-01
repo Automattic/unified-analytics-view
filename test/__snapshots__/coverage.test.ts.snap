@@ -1542,6 +1542,7 @@ exports[`golden scenes > area 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -1599,6 +1600,7 @@ exports[`golden scenes > area, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -2718,6 +2720,7 @@ exports[`golden scenes > bump 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -2751,6 +2754,7 @@ exports[`golden scenes > bump, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -5757,6 +5761,7 @@ exports[`golden scenes > cumulative 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -5814,6 +5819,7 @@ exports[`golden scenes > cumulative, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -7393,6 +7399,7 @@ exports[`golden scenes > difference 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -7441,6 +7448,7 @@ exports[`golden scenes > difference, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -8047,6 +8055,7 @@ exports[`golden scenes > diverging 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -8095,6 +8104,7 @@ exports[`golden scenes > diverging, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -8974,6 +8984,7 @@ exports[`golden scenes > dual 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "y-axis-2",
@@ -9024,6 +9035,7 @@ exports[`golden scenes > dual, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "y-axis-2",
@@ -10754,6 +10766,7 @@ exports[`golden scenes > filtered 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -10802,6 +10815,7 @@ exports[`golden scenes > filtered, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -13019,6 +13033,7 @@ exports[`golden scenes > launch 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -13067,6 +13082,7 @@ exports[`golden scenes > launch, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -16609,6 +16625,7 @@ exports[`golden scenes > series 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -16663,6 +16680,7 @@ exports[`golden scenes > series, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -17217,6 +17235,7 @@ exports[`golden scenes > slopegraph 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -17246,6 +17265,7 @@ exports[`golden scenes > slopegraph, at each room 1`] = `
     {
       "hidden": [],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -20144,6 +20164,7 @@ exports[`golden scenes > spaghetti 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -20192,6 +20213,7 @@ exports[`golden scenes > spaghetti, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -20567,6 +20589,7 @@ exports[`golden scenes > sparkline 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -20615,6 +20638,7 @@ exports[`golden scenes > sparkline, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -22190,6 +22214,7 @@ exports[`golden scenes > stacked 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -22244,6 +22269,7 @@ exports[`golden scenes > stacked, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",
@@ -24110,6 +24136,7 @@ exports[`golden scenes > streamgraph 1`] = `
     },
   ],
   "parts": [
+    "number",
     "plot",
     "x-axis",
     "legend",
@@ -24166,6 +24193,7 @@ exports[`golden scenes > streamgraph, at each room 1`] = `
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "plot",
         "x-axis",
         "legend",

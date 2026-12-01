@@ -195,8 +195,9 @@ export interface ContainerRules {
   axes: { height: number };
   bare: { height: number; numberWidth: number };
   rows: { rowHeight: number; gap: number };
-  /** When the tldr value sits above the marks while there is room for both. */
-  tldrValue: { above: 'instant' | 'always' };
+  /** When the tldr value sits above the marks while there is room for both: `trend`, over a plot along time and for an
+   * instant metric, which is the default; `instant`, for an instant metric alone; or `always`. */
+  tldrValue: { above: 'instant' | 'trend' | 'always' };
   /** The language the view speaks: a BCP 47 tag, as "de" or "pt-BR". It is where the view lands, as its sizes are, and
    * never a spec's. Numbers, dates and the names of countries are said in it. English where none is given. */
   locale?: string;

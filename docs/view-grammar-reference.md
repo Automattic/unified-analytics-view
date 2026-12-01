@@ -538,7 +538,7 @@ Where it appears is the container's decision:
 
 - It is the whole view where there are no layers, and what remains when the marks go.
 - It stands beside the plot when the axes go.
-- It sits above the marks by the rule `tldrValue.above`: by default only for an instant metric, and a context can pass `always`.
+- It sits above the marks by the rule `tldrValue.above`. By default, `trend`, that is over a plot along time, whatever its marks, and for an instant metric (Decided 80). A context can pass `instant`, for an instant metric alone, or `always`.
 
 A delta is up or down with a percentage, "No change" (under 0.5%), "New" (the period before was zero), or "No prior period" (it is null). Its colour follows the metric's polarity.
 
@@ -624,7 +624,7 @@ A `{name}` is filled with what the view has for it, already in the locale. An en
 Each part has a rule that says the room it needs, and gives way on its own when its container is short of it. For a plot the effect is a ladder:
 
 1. Labels on points go, and a legend becomes a label at each line's end.
-2. The axes and the grid go. The number stands beside the bare plot in their place.
+2. The axes and the grid go. The number stands beside the bare plot in their place: over a plot along time it stood above the plot until then.
 3. The layers that are not `primary` go, by the plot's own box.
 4. The marks go. The number stays.
 5. The number takes its shorter forms, and then the tldr prose is all that is left. These are rules too, whose need is the number's own text (section 10.2).
@@ -989,6 +989,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 77. What is selected is framed, and nothing is set back for it. The frame is a line in the label's colour at a width of its own (`stroke-width-selected`), on the atom's own edge: round a bar or a dot, inside a cell, a segment, a row, a treemap's box and a point's share of a plot, and as the edge of an arc or a region. It is drawn with nothing that focus or the pointer is drawn with, so an atom wears it with either, and it is said once, by what a thing is and never by its layout. A first version, for design to judge. (November 30)
 78. Counted glyphs have one fit rule, `glyphs`, and need one room whatever their form: 21 em wide and 12 tall, a stack's, which is ten glyphs with an axis and the line under them. There were five rules, one for each form, each with a height of its own. Two of those heights counted a whole legend under the glyphs, which has a ladder of its own (66) and is its one line in a box before the glyphs go. A rule for a mark may be of no layout: it is the mark's wherever it is drawn, and its `fallback` names the preset each layout's form becomes. Five rules are left for one kind of view where there were nine, and this is the one default rule that names a preset. In a box a grid and seats keep their glyphs for longer than they did and a run for less, and a grid under the number is drawn smaller than it was before it goes. Built for a look, on the branch `glyph-rule`: whether a form wants a need of its own again is David's to say. (November 30)
 79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part. (November 30)
+80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number. (November 30)
 81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20. (November 30)
 
 ### Open
@@ -999,7 +1000,7 @@ Each entry is the decision. What led to it, and what building it found, is in gi
 4. Settled: Decided 23.
 5. Label collision: build or source.
 6. A bar list when narrow, and what a collapsed ranking should show.
-7. Whether a trend shows the tldr value above the plot by default. It is the rule `tldrValue.above`, and the default says no. Answered November 30, and not built yet: it does, by default.
+7. Settled: Decided 80.
 8. Settled: Decided 72.
 9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waited for a look and has a first one to judge (Decided 77); whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
 10. Settled: Decided 24.

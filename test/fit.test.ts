@@ -138,9 +138,9 @@ describe('the rule set', () => {
     const swap = (id: string, needs: FitRule['needs']) => ({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.id === id ? { ...r, needs } : r)) });
     const at = (rules = CONTAINER_RULES, w = 250, h: number | null = null, sc: (typeof scenarios)[number] = 'typical') => shown(run(trend, w, h, sc, { rules }));
     expect(at().parts).toEqual(['number', 'plot']);
-    expect(at({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.layout === 'cartesian' && r.id === 'axes' ? { ...r, needs: { inline: 15 } } : r)) }).parts).toEqual(['y-axis', 'plot', 'x-axis']);
+    expect(at({ ...CONTAINER_RULES, fit: FIT_RULES.map((r) => (r.layout === 'cartesian' && r.id === 'axes' ? { ...r, needs: { inline: 15 } } : r)) }).parts).toEqual(['number', 'y-axis', 'plot', 'x-axis']);
     // A part with no rule needs no room, so it is never given up.
-    expect(at({ ...CONTAINER_RULES, fit: [] }, 20, 10)).toEqual({ parts: ['y-axis', 'plot', 'x-axis'], set: {}, hidden: [], rules: [] });
+    expect(at({ ...CONTAINER_RULES, fit: [] }, 20, 10)).toEqual({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {}, hidden: [], rules: [] });
     // A context that moves a rule moves what it takes: the middle date, and the room a notice has.
     expect([at(CONTAINER_RULES, 346).hidden, at(swap('mid-tick', { inline: 22.5 }), 346).hidden]).toEqual([['x-tick.mid'], []]);
     // Under a notice's room the view is its number, and a box of 30 px has not that either: it is the sentence.

@@ -2600,6 +2600,7 @@ exports[`the sweep, for the samples of step 4 > golden scenes > ohlc 1`] = `
     },
   ],
   "parts": [
+    "number",
     "y-axis",
     "plot",
     "x-axis",
@@ -2648,6 +2649,7 @@ exports[`the sweep, for the samples of step 4 > golden scenes > ohlc, at each ro
         "x-tick.mid",
       ],
       "parts": [
+        "number",
         "y-axis",
         "plot",
         "x-axis",

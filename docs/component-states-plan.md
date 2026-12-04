@@ -169,4 +169,9 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Rule 6 holds for a box and not for a shape,** as it did in Figma for focus alone (below). Round a bar or a dot the focus outline stands clear of the frame, and in a row it keeps the edge while the frame steps in. An arc and a region have one edge, so a selected one under the keys wears focus's colour at the width of both, and its frame is not seen until the keys move on.
 - **A holder's own focus outline lies over the frames at its edge** while it has the keyboard: a band's segments at their top and foot, and a grid's outer cells.
 
+**A series' key is chosen, December 4** (reference, Decided 88). A legend's entry for a series, and the name at a line's end, had Selected and Highlighted relayed onto them and could not be held. They now take Interaction and Focus as a point does, from the pointer and from a tab stop of their own, and holding one relays Highlighted onto every atom of its series and Dimmed onto the rest of the plot.
+- **No look was added.** The pointer's entry is underlined, which is Highlighted's look, since its series is brought out with it. Focus is the shared outline, round the entry and inside its holder. Figma's _Legend name and Plot label have the states already, so there is nothing new to draw there; the underline is still owed by hand, as above.
+- **Disabled is still out.** Nothing is turned off by a legend yet (reference, Open 25).
+- **An entry for a metric takes no state from this,** and neither does the one line that stands in for a list's legend.
+
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

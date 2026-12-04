@@ -95,10 +95,14 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 12 }, { scroll_depth_bucket: null, page_views: 3 }] };
     const { result, catalog } = adapt(bins);
     expect(catalog.dimensions.scroll_depth_bucket!.type).toBe('number');
-    expect(result.rows.slice(0, 3)).toEqual([{ scroll_depth_bucket: 0, 'scroll_depth_bucket@end': 10, page_views: 40 }, { scroll_depth_bucket: 90, 'scroll_depth_bucket@end': 100, page_views: 12 }, { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
-    // The bins nobody stopped in are said too, as a count of none, so a view's scale is the whole page.
-    expect(result.rows.slice(3)).toEqual([10, 20, 30, 40, 50, 60, 70, 80].map((from) => ({ scroll_depth_bucket: from, 'scroll_depth_bucket@end': from + 10, page_views: 0 })));
+    // The bins nobody stopped in are said too, as a count of none, so a view's scale is the whole page. They run in
+    // order, and what has no depth comes after them.
+    expect(result.rows).toEqual([...[0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => ({ scroll_depth_bucket: from, 'scroll_depth_bucket@end': from + 10, page_views: from === 0 ? 40 : from === 90 ? 12 : 0 })), { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
     expect(result.totals.page_views).toBe(adapt(answer('countries')).result.totals.page_views);
+    // A bin the period before had keeps its figure there, and what had no depth is no bin's, the first one's least.
+    const now: ApiResult = { ...bins, rows: [{ scroll_depth_bucket: '90', page_views: 12 }] }, before = { ...now, rows: [{ scroll_depth_bucket: null, page_views: 7 }, { scroll_depth_bucket: '30', page_views: 9 }] };
+    const compared = adapt({ ...now, previous: before }).result.rows;
+    expect([0, 10, 30].map((from) => compared.find((r) => r.scroll_depth_bucket === from)!['page_views@previous'])).toEqual([0, 0, 9]);
   });
   it('scroll buckets draw as a strip: a cell layer with no x is one column, a row for each bin', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 25 }, { scroll_depth_bucket: '10', page_views: 12 }] };

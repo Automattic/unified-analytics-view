@@ -7,7 +7,8 @@
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 to=${1:?"Give the host's packages folder: scripts/copy-to-host.sh ../spacefast-monorepo/packages"}
-[ -d "$to/ua-core/src" ] || { echo "$to has no ua-core/src. Give the folder that holds ua-core, ua-dom, ua-geo and ua-spacefast." >&2; exit 1; }
+# All four first: one missing would stop the copy halfway, with core new and the rest old.
+for p in core dom geo spacefast; do [ -d "$to/ua-$p" ] || { echo "$to has no ua-$p. Give the folder that holds ua-core, ua-dom, ua-geo and ua-spacefast." >&2; exit 1; }; done
 [ -z "$(git -C "$here" status --porcelain -- packages)" ] || { echo "packages/ has changes that are not committed. Commit them first: the copy is named by its commit." >&2; exit 1; }
 for p in core dom geo spacefast; do rsync -a --delete "$here/packages/$p/src/" "$to/ua-$p/src/"; done
 rsync -a --delete "$here/packages/core/schema/" "$to/ua-core/schema/"

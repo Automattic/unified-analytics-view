@@ -185,20 +185,21 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   };
   const value: Formats['value'] = (v, metric, form) => unit(v, metric.unit, form);
   const time: Formats['time'] = (iso) => { const { t, form } = timeOf(iso); return (form === 'month' ? MF : form === 'hour' ? HF : DF).format(t); };
+  // Not a method reaching through `this`: `formatBin` is this set's `bin`, taken off it and called bare.
+  const dimension: Formats['dimension'] = (v, dim) => {
+    if (v == null || (dim.values && v === '')) return '–';
+    if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
+    // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
+    if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
+    return dim.type === 'time' ? time(String(v)) : String(v);
+  };
   return {
-    locale, say, fmt, unit, value, time,
+    locale, say, fmt, unit, value, time, dimension,
     count: (n) => N1.format(n),
     pct: (p) => pct(p * 100),
     metric: (v, metric, compact = false) => (metric ? value(v, metric, compact ? 'compact' : undefined) : fmt(v, compact)),
-    dimension(v, dim) {
-      if (v == null || (dim.values && v === '')) return '–';
-      if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
-      // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
-      if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
-      return dim.type === 'time' ? time(String(v)) : String(v);
-    },
     bin(start, end, dim) {
-      const of = (v: Row[string]) => (dim ? this.dimension(v, dim) : String(v));
+      const of = (v: Row[string]) => (dim ? dimension(v, dim) : String(v));
       return end == null ? of(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: of(start), end: of(end) });
     },
     range(r) {

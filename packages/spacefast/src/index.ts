@@ -106,12 +106,18 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
     return row;
   });
   // The API sends no row for a bin nobody stopped in, and there are ten of them, from 0 to 100: each one missing is
-  // said here, a count as 0 and any other metric as no figure. So a view's scale is the whole page however little was read.
-  if (bins) for (let from = 0; from < 100; from += 10) {
-    if (rows.some((r) => r[dim!.id] === from)) continue;
-    const row: Row = { [dim!.id]: from, [dim!.id + '@end']: from + 10 };
-    for (const c of metrics) { const none = !c.currency && UNITS[c.unit] === 'count' ? 0 : null; row[c.id] = none; if (before) row[c.id + '@previous'] = none; }
-    rows.push(row);
+  // said here, a count as 0 and any other metric as no figure, and the period before as it had that bin. So a view's
+  // scale is the whole page however little was read. The bins run in order, as a line, a table and the keys go, and
+  // what has no depth comes after them.
+  if (bins) {
+    const filled = Array.from({ length: 10 }, (_, i): Row => {
+      const from = i * 10, had = rows.find((r) => r[dim!.id] === from);
+      if (had) return had;
+      const row: Row = { [dim!.id]: from, [dim!.id + '@end']: from + 10 }, prev = before?.rows.find((p) => p[dim!.id] != null && Number(p[dim!.id]) === from);
+      for (const c of metrics) { const none = !c.currency && UNITS[c.unit] === 'count' ? 0 : null; row[c.id] = none; if (before) row[c.id + '@previous'] = prev ? value(prev, c) : none; }
+      return row;
+    });
+    rows.splice(0, rows.length, ...filled, ...rows.filter((r) => !filled.includes(r)));
   }
   // What a limit left out, as the API figures it. A list has it; bins and a series have nothing left out.
   let other: Row | undefined;

@@ -9,7 +9,7 @@ import { KEYS_CSS } from '../packages/dom/src/keys.ts';
 import { LAYOUTS } from '../packages/dom/src/layouts/index.ts';
 import { MOTION_CSS } from '../packages/dom/src/motion.ts';
 import { FACES, FOCUS, HOVER, NAMED, SELECTED, TOKENS, UNTHEMED } from '../packages/dom/src/tokens.ts';
-import { BASE_CSS, FACET_CSS, FALLBACK_CSS } from '../packages/dom/src/view.ts';
+import { BASE_CSS, FACET_CSS, FALLBACK_CSS, SURFACE_CSS } from '../packages/dom/src/view.ts';
 import { ROOT } from '../packages/tokens/src/generate.ts';
 
 // The element depends on core alone, so it and the token package meet only in the names of custom properties.
@@ -50,6 +50,10 @@ describe('the public tokens', () => {
     const drift = Object.entries(TOKENS).filter(([name, value]) => !own(name) && resolve('var(--ua-charts-' + name + ')') !== value);
     expect(drift.map(([name, value]) => `${name}: ${value}, the token package ${resolve('var(--ua-charts-' + name + ')')}`)).toEqual([]);
     expect(Object.keys(UNTHEMED).filter((start) => !Object.keys(TOKENS).some((name) => name.startsWith(start)))).toEqual([]);
+  });
+  it('fall back to no size in rem, nor do the surface layouts: a container\'s type sizes a view, never the page\'s root (Decided 82)', () => {
+    expect(Object.entries(TOKENS).filter(([, value]) => /\drem\b/.test(value))).toEqual([]);
+    expect(SURFACE_CSS).not.toMatch(/\drem\b/);
   });
   it('fall back to the value in the table, or to the one a part gives in its place', () => {
     expect(token('border-radius-bar')).toBe('var(--ua-charts-border-radius-bar, 2px)');

@@ -133,10 +133,10 @@ export const rows: LayoutPainter = {
     // A column's cell says which track is its own, so one that is given up leaves the others where they are.
     const cell = (c: HTMLElement | SVGElement, n: TextNode) => {
       text(c, n); c.setAttribute('data-anchor', n.anchor);
-      // The header over the labels stands in their column, the first, and is never given up for room.
-      if (n.part === 'columns' && n.anchor === 'start') prop(c, '--uav-col', 1);
       // What the column's metric counts, when its header is pointed at: the header is marked as an abbreviation is.
       if (n.part === 'columns') { if (n.note) (c as HTMLElement).title = n.note; else c.removeAttribute('title'); }
+      // The header over the labels stands in their column, the first, and is never given up for room.
+      if (n.part === 'columns' && n.anchor === 'start') prop(c, '--uav-col', 1);
       else if (n.font !== 'label') { prop(c, '--uav-col', (n.rank || 0) + first); prop(c, '--uav-need', need(n.rank)); cells.push([c, n.rank]); }
       else prop(c, '--uav-col', lead ? col.get(n.key) : null);
     };

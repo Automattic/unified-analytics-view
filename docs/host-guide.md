@@ -15,6 +15,16 @@ view.catalog = catalog; view.spec = spec; view.result = result;
 - **Take the result and the catalog from an adapter, not by hand.** `adapt(answer)` in `packages/spacefast` turns one answer of Spacefast's query API into a query, a result and a catalog, and refuses what it cannot say truthfully. A result built by hand is checked by nothing, and is where an upgrade breaks. Spacefast's Now view still builds its results by hand, and is the part that broke.
 - **A spec is marks and encodings, and nothing else.** No size, no colour, no breakpoint. A histogram is one layer: `{ "mark": "bar", "encode": { "x": "<binned dimension>", "y": "<metric>" } }`.
 - **Read the refusal.** A spec or an answer the view cannot draw is refused with a message that names the fix. `check()` in `packages/agent` gives the same message with no browser.
+- **A breakdown over time is three kinds of answer.** Spacefast's API refuses a query that is bucketed by time and broken down at once. Ask for the series, the breakdown, and a series for each value with an `eq` filter, and hand them to `adaptOverTime(series, breakdown, each)`.
+- **A range is a count of days, hours or minutes, or `"now"`:** `"28d"`, `"6h"`, `"1min"`. Any other form is refused.
+
+## Mounting one
+
+The element is a custom element with a shadow root, and three things about that are not obvious. Spacefast's wrapper (`packages/collab-sdk/src/analytics/views/chart.tsx`) is thirty lines that do these and nothing else.
+
+1. **Set the inputs before the first paint.** A view with no spec is loading, and one whose spec is wrong says so in red. In React that is `useLayoutEffect`, not `useEffect`.
+2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
+3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
 
 ## What the container decides
 
@@ -27,6 +37,8 @@ A view is sized, themed and worded by where it lands. A host sets these on the e
 | The language of its numbers and words | `rules.locale`. Left out, a view takes the page's `lang`, which is wrong for an overlay on someone else's page |
 | Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback |
 | One view's colour | Set the token on that view's own container. Spacefast's scroll histogram takes the tint with `--ua-charts-color-series-1: var(--ua-charts-color-series-1-soft)` on its card |
+| The mark on a column header that has a definition | `rules.definitions: false` takes the dotted underline off. The header still says its definition when pointed at |
+| What a reader sees when a view is refused | The view says what is wrong, in red. To say it your own way, hide `ua-view[state="refused"]` and read `detail.message` off `ua-refused` |
 
 Two cautions:
 
@@ -51,6 +63,14 @@ Until the packages are published, a host keeps a copy of their source. `scripts/
 
 The copy imports with `.ts` extensions, so a tsconfig in the host that typechecks it sets `allowImportingTsExtensions`. This repository typechecks the copied packages under a host's stricter flags (`tsconfig.strict.json`).
 
-## What this does not tell you
+## Knowing what will show, before a browser
 
-How a view looks. `check()` and the tests lay nothing out, so a view's size and fit are seen only in a browser. Look at the view at the size it will have before trusting it.
+`check({ spec, result, catalog, rooms })` in `packages/agent` says which parts of a view show at a room. Give it the room the view will really have, and the size of its type: `{ inline: 356, em: 13 }` for a stack 356 px wide in 13 px type, with `block` too for a box that is handed a height. Left at its defaults it answers for other rooms and 13.33 px type, and will mislead.
+
+At the ten charts of Spacefast's drawer, asked at their real rooms, it agreed with the browser on every part (December 3, 2026).
+
+What it does not say is how a view looks: nothing here lays text out. A number with its change and its note is three lines and needs about 5.5em of height, or it gives way to its sentence. Look at a view at the size it will have before trusting it.
+
+## What it costs
+
+In Spacefast's bundle the four packages are about 257 KB before minifying, where the copy of October was about 161 KB. Every built-in layout is in it whichever a host draws. The map is apart: it loads with `packages/geo`.

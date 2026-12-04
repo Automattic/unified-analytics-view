@@ -49,7 +49,7 @@ The parts of `@automattic/charts` worth keeping are kept by name.
 
 - **The tokens.** Its names, under our own prefix until the two interoperate: `--ua-charts-color-series-1`, `-grid`, `-label`, `-annotation` and the rest, for its `--a8c-charts-*`, with their mapping onto the WordPress Design System. A page themed for version 4 themes a view by aliasing each token across, name for name. Three tokens are new: a comparison colour, a live colour, and good and bad deltas, which default to the existing up and down colours.
 - **The keyboard model.** One tab stop per chart, arrows step through points, Enter activates, Escape leaves.
-- **The accessibility groundwork:** forced-colours support, reduced motion, colour-blind-safe palettes, labels that keep their contrast on a fill. Patterns as a second channel are version 4's and are not built here: see what is not there yet.
+- **The accessibility groundwork:** forced-colours support, reduced motion, colour-blind-safe palettes, labels that keep their contrast on a fill, and patterns as a second channel beside colour. Patterns are built here since December 1 (reference, Decided 76), as a first version for design to look at: a dot holds none, so points split by colour are still told by colour alone.
 - **The time axis:** bucket inference, declared resolution, locale and time zone.
 - **The interaction designs:** tooltips, legends that toggle series, drag to zoom, annotations. Re-implemented, not redesigned.
 - **The chart names.** `LineChart` becomes the `line` preset, `BarListChart` the `bar-list` preset. A chart type stops being a component and becomes a saved combination of marks.
@@ -79,7 +79,7 @@ Stats' own rule for widgets is "the host owns all chrome; the widget renders bod
 
 ## What is not there yet
 
-This is an honest list. Version 4 does each of these today. Tooltips, keyboard navigation over points, pie, semi-circle, heatmap, map, funnel, and split, grouped and stacked bars, which this list named on October 5, are built.
+This is an honest list. Version 4 does each of these today. Tooltips, keyboard navigation over points, pie, semi-circle, heatmap, map, funnel, and split, grouped and stacked bars, which this list named on October 5, are built, and so are patterns beside colour (December 1).
 
 - **Rows that carry links, media and drill-downs.** Every Stats leaderboard puts a link, an avatar or a drill button in its rows; the view has none.
 - **Translations, and a time zone.** A view speaks its container's locale, or the page's own `lang`: numbers, dates and the names of countries (November 25). Its own words are one table a host can hand in, and it ships English alone. A time is said as the engine wrote it, and no zone is applied.
@@ -87,7 +87,6 @@ This is an honest list. Version 4 does each of these today. Tooltips, keyboard n
 - **Interactive legends, zoom and annotations anchored to a point.**
 - **A tooltip written by the host.** Version 4 takes a function, `renderTooltip`. A view takes fields: every metric of its query is read out, whether or not a mark draws it, and a spec names the companions to say with them (`readout`, November 25). An icon on a line of the readout and a note for one bucket have no path.
 - **A WordPress token alias sheet that has been looked at,** and accessibility checked against version 4's. A draft is there, `packages/tokens/wpds.css` (November 24): the view's tokens that name a role the WordPress Design System has, each as that role's token. Nobody has seen it on a WordPress page.
-- **Patterns as a second channel beside colour.** Version 4 has them. A view tells its series apart by colour, by a dash for the period before and by labels at the ends of its lines, and draws no pattern.
 - **A pass with a screen reader.** The keyboard's readout is each point's accessible name, so a screen reader has it to say as focus moves, and a view says its sentence in a live region when new data changes it (November 24). None of it has been listened to through a screen reader, and nothing is said where a point's name changes under the focus.
 - **Maps below country level.** Facets are built (November 23).
 - **A size it is held to.** The vision says light, and nothing measures it. Measured November 24, as one minified bundle with core and d3 inlined: `<ua-view>` is 92.5 kB gzip (319 kB minified), and 112.7 kB with the map, the Sankey and the treemap, before any map's shapes. Core alone, with no element, is 51.3 kB. The Stats team's review measured `master` at 90 kB and 97 kB, against 70 kB of version 4's own code. Nothing has been done to make it smaller, and no build fails when it grows.

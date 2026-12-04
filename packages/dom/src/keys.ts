@@ -458,13 +458,15 @@ export class Keys {
     const body = this.#body;
     let from: string | null = null, to: string | null = null;
     const end = () => { from = to = null; this.#frame(null, null); };
-    body.addEventListener('pointerdown', (e) => { end(); if (e.pointerType === 'mouse' && e.button === 0 && this.#runs()) from = row(e); });
+    // A point of the plot, and not what echoes one elsewhere: a legend's entry, a rug's tick.
+    const point = (e: Event) => (this.#box()?.contains(e.target as Node) ? row(e) : null);
+    body.addEventListener('pointerdown', (e) => { end(); if (e.pointerType === 'mouse' && e.button === 0 && this.#runs()) from = point(e); });
     body.addEventListener('pointermove', (e) => {
       if (from == null) return;
       // A button let go where the view could not see it, over another window: the drag is over.
       if (!(e.buttons & 1)) return end();
       // Held, the pointer's events are the holder's and name no point: the one it is over is found by where it is.
-      const k = row(e) ?? this.#under(e.clientX);
+      const k = point(e) ?? this.#under(e.clientX);
       if (k == null || k === (to ?? from)) return;
       if (to == null) try { this.#box()?.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is already gone has nothing to hold */ }
       to = k;

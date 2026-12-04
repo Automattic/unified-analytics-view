@@ -36,6 +36,7 @@ A view needs `{ rows, totals, meta }`, and holds an answer to this:
 | Asked | Suggested shape | What a view does with it | Here |
 |---|---|---|---|
 | A filter by dimension | `"where": { "channel": "Search" }`: a value, a list of values, or `{ "from", "to" }` for a time or a number. Dimensions are joined by "and" | A board filters every view by a selection. A view says what it is filtered to | Built |
+| A breakdown over time, in one answer | Rows by bucket and by value, with `totalsBy` for each | A line for each source over the days. Today the API refuses it, and `adaptOverTime` in `packages/spacefast` lays one from the series, the breakdown and a series for each value: one query a line | Built on this side, from several answers |
 | A statistic by name | `"with": ["p25", "p75"]` beside `metrics` | A box plot or a fan can ask for what it draws. Today such a view works only against an answer that happens to have the fields | Not built |
 | A range that is not a count of days | A named period, or `{ "from", "to" }` | A view can say "this month". Today a range is a count of days, hours or minutes, or `"now"`, and any other form is refused | Not built |
 | A range under a day | `"range": "6h"` or `"1min"` (`min`, since `m` reads as a month) | The last minute's arrivals say "in the last minute" | Built |

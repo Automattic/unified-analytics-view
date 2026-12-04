@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene, formatDimension, formatValue, resolve, tldrProse, type Spec } from '@unified-analytics/core';
-import { adapt, type ApiResult } from '@unified-analytics/spacefast';
+import { adapt, adaptOverTime, type ApiResult } from '@unified-analytics/spacefast';
 import trends from './fixtures/spacefast/trends.response.json';
 import breakdowns from './fixtures/spacefast/breakdowns.response.json';
 
@@ -64,6 +64,25 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(result.other).toEqual({ page_views: 17, engaged_time: 33800, scroll_depth: 52.5 });
     expect(tldrProse(query, result, false, catalog)).toMatch(/ The others have 17\.$/);
     expect(adapt({ ...pages, other: null }).result.other).toBeUndefined();
+  });
+  it('a breakdown over time is laid from the series, the breakdown and a series for each value, with every total the answer gave', () => {
+    const traffic = answer('traffic'), countries = answer('countries'), [first, second] = countries.rows.map((r) => String(r.country));
+    // A series for each of two countries: the whole series' rows at a share, as a filtered answer would be.
+    const of = (share: number): ApiResult => ({ ...traffic, rows: traffic.rows.map((r) => ({ ...r, page_views: Math.round((r.page_views as number) * share) })) });
+    const { query, result, catalog } = adaptOverTime(traffic, countries, { [first!]: of(0.5), [second!]: of(0.2) });
+    expect(query).toMatchObject({ metrics: ['page_views'], by: ['bucket', 'country'] });
+    expect(result.rows).toHaveLength(traffic.rows.length * 2);
+    expect(result.totals).toEqual({ page_views: adapt(traffic).result.totals.page_views });
+    expect(result.totalsBy!.country!.map((r) => r.country)).toEqual([first, second]);
+    expect(result.totalsBy!.country![0]!.page_views).toBe(countries.rows[0]!.page_views);
+    expect(result.totalsBy!.bucket).toHaveLength(traffic.rows.length);
+    // And a view draws it: a line for each country, under the total the API gave for everything.
+    const spec = { spec: 'view/0', query, layers: [{ mark: 'line', encode: { x: 'bucket', y: 'page_views', color: 'country' } }] } as Spec;
+    const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog);
+    expect(new Set(scene.nodes.filter((n) => n.part === 'plot' && n.kind === 'path').map((n) => n.series)).size).toBe(2);
+    expect(plan.text).toBe('Page views: 13.4k in the last 30 days.');                // the series' own total, and not a sum of the two lines
+    expect(() => adapt({ ...traffic, columns: [...traffic.columns, countries.columns[0]!] })).toThrow(/adaptOverTime\(\)/);
+    expect(() => adaptOverTime(traffic, countries, {})).toThrow(/a series for none of the values/);
   });
   it('a list\'s comparison is matched by value, and is null for a value that was not there before', () => {
     const pages = answer('pages'), before = { ...pages, rows: [{ path: '/shop', page_views: 90, engaged_time: null, scroll_depth: null }, { path: '/gone', page_views: 5, engaged_time: null, scroll_depth: null }], totals: { page_views: 3000, engaged_time: null, scroll_depth: null } };
@@ -148,7 +167,7 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
   });
   it('what it cannot adapt is an error that names the fix', () => {
     expect(() => adapt({ id: 'x', problem: {} } as unknown as ApiResult)).toThrow(/A failed query has a `problem`/);
-    expect(() => adapt({ ...answer('traffic'), columns: [...answer('traffic').columns, answer('countries').columns[0]!] })).toThrow(/two queries in the batch/);
+    expect(() => adapt({ ...answer('traffic'), columns: [...answer('traffic').columns, answer('countries').columns[0]!] })).toThrow(/hand them to adaptOverTime\(\)/);
     expect(() => adapt({ ...answer('goals'), columns: answer('goals').columns.filter((c) => c.kind !== 'metric') })).toThrow(/Ask for at least one metric/);
     expect(() => adapt({ ...answer('goals'), columns: answer('goals').columns.filter((c) => c.id !== 'event_occurrences'), rows: [], totals: { revenue: [] } })).toThrow(/"revenue" has no amount in any currency over this range\. Ask for a count beside it, or a longer range/);
     const odd = answer('countries');

@@ -1,4 +1,4 @@
-import { expand, facets, resolve, select, type Proposal, type Spec } from '@unified-analytics/core';
+import { expand, facets, resolve, select, type Proposal, type Spec, type Where } from '@unified-analytics/core';
 import { UaView } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
 import { resizable } from './resizer.ts';
@@ -26,7 +26,29 @@ view.catalog = catalog;
 // The host keeps the selection: what the view proposes is folded into the filter kept (core's select), which is set
 // back on the view, which frames it, and said here as the filter it is.
 const selected = $('#selected');
-view.addEventListener('ua-select', (e) => { view.selected = select(view.selected, (e as CustomEvent<Proposal>).detail, catalog); selected.textContent = view.selected == null ? 'Nothing selected. Activate a point, with a click or Enter, to select it, and again to let it go. With Cmd or Ctrl it joins those selected; with Shift a run of days or bins reaches to it.' : 'Selected: ' + JSON.stringify(view.selected); later(); });
+// And a host that zooms: a view filters no row, so a run the selection comes to hold on a dimension the view is by, by
+// a drag or by Shift, is moved into the query's `where`, and the engine is asked again. Backing out takes it off.
+const zooms = $<HTMLInputElement>('#zooms'), unzoom = $<HTMLButtonElement>('#unzoom');
+const isRun = (h: unknown) => !!h && typeof h === 'object' && !Array.isArray(h);
+const typed = (): Spec | null => { try { return JSON.parse(editor.value); } catch { return null; } };
+const zoomed = (spec: Spec | null) => (spec?.query?.by ?? []).filter((d) => isRun(spec!.query.where?.[d]));
+const requery = (spec: Spec, where: Where) => {
+  const { where: _, ...query } = spec.query;
+  editor.value = pretty({ ...spec, query: Object.keys(where).length ? { ...query, where } : query }); picker.value = ''; apply();
+};
+view.addEventListener('ua-select', (e) => {
+  let next = select(view.selected, (e as CustomEvent<Proposal>).detail, catalog);
+  const spec = typed(), d = zooms.checked && next ? (spec?.query?.by ?? []).find((by) => isRun(next![by])) : undefined;
+  if (spec && d) {
+    const { [d]: run, ...rest } = next!;
+    next = Object.keys(rest).length ? rest : null;
+    requery(spec, { ...spec.query.where, [d]: run! });
+  }
+  view.selected = next;
+  selected.textContent = view.selected == null ? 'Nothing selected. Activate a point, with a click or Enter, to select it, and again to let it go. With Cmd or Ctrl it joins those selected; with Shift a run of days or bins reaches to it, as a drag along the plot does.' : 'Selected: ' + JSON.stringify(view.selected);
+  later();
+});
+unzoom.addEventListener('click', () => { const spec = typed(); if (spec) requery(spec, Object.fromEntries(Object.entries(spec.query.where ?? {}).filter(([d]) => !zoomed(spec).includes(d)))); });
 view.dispatchEvent(new CustomEvent('ua-select', { detail: { key: null, where: {} } }));
 
 for (const [name, s] of Object.entries(samples)) picker.add(new Option(s.label, name));
@@ -50,6 +72,7 @@ function apply() {
   history.replaceState(null, '', '#' + keep);
   let spec: Spec;
   try { spec = JSON.parse(editor.value); } catch (e) { return fail('Not JSON yet: ' + (e as Error).message); }
+  unzoom.hidden = !zoomed(spec).length;
   try {
     const result = runQuery(spec.query, scenario);
     // Planned here first, so a spec the core refuses says why in the status line, and the last good view stays up.

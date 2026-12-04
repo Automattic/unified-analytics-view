@@ -214,8 +214,8 @@ A spec says what to show and nothing of how. It has no lever over what a contain
 | `role` | `primary`, `comparison`, `reference` or `context`. By default a `previous` series is `comparison`, a `rule` is `reference`, and anything else is `primary` |
 | `stack` | `"zero"`, `"normalize"` for share of the whole, `"center"`, or `"diverge"`, on a layer split by `color`. A `bar` split with no `stack` sits beside its neighbours |
 | `sweep` | `"half"`, for an `arc` divided by `color` or read against a range, and for a `unit`'s seats |
-| `label` | The text of a rule |
-| `at` | On a `rule`: the value of x it stands at, or a list of them |
+| `label` | The text of a rule, or of a dot that is `at` a value |
+| `at` | On a `rule` or a `dot`: the value of x it stands at, or a list of them |
 | `align` | `"end"` for a column of values. On a `tick`, `"start"` or `"end"` is the half of it to that side |
 | `paint` | A paint token in place of the layer's own. `"delta"` is good or bad by the metric's change. `"direction"`, on a `bar` or an `area` with two ends, paints each by which way it runs |
 
@@ -244,6 +244,24 @@ The list holds companions of the query's metrics and nothing else. A metric ther
 ```
 
 A value is matched as the engine writes it. One the axis does not have is not drawn and is no error, so a view does not break when its range moves past a date.
+
+**A dot at a value** (Proposed; Open 25). A point annotation is a `dot` that says which value of x it is at, as a rule does. It is the plot's own dot, of the rows that have the value and of no other, so it stands on its line at the row's own y. Its `label` is what the author says of that point:
+
+```json
+{ "query": { "metrics": ["visitors"], "by": ["date.day"], "range": "28d" },
+  "layers": [
+    { "mark": "line", "encode": { "x": "date.day", "y": "visitors" } },
+    { "mark": "dot", "encode": { "x": "date.day", "y": "visitors" }, "at": "2026-09-16", "label": "Newsletter" }
+  ] }
+```
+
+- **The label is a label on a point.** It is in the part a `text` layer's labels are in, so the same fit rule gives it up before the marks, and the measured pass hides one that would collide with another. The dot stays as long as the plot does, bare beside the number too.
+- **A list of values is a dot at each,** and the first value's label is kept the longest. A value the axis does not have is not drawn, and is no error.
+- **On a layer split into series** there is a dot on each series at the value, and one label, on the highest.
+- **A label without `at` is refused:** a dot for each row has no one place for one label, and each row's own words are a `text` layer's.
+- **What is said of a value is never drawn only.** The label of a rule or a dot at a value of x is said after the row's name wherever a surface names the row: in its readout, in the name its point has for assistive technology, under the crosshair and in the table ("Sep 16, Newsletter: Visitors 437"). Core gives it as `notesOf(layers, catalog, row)`.
+
+Not built: a second line of words, a label that is moved clear of the line it stands on, and a note that comes with the data, which would be a companion of the dimension on a `text` layer.
 
 **Colour by a metric in a plot** (Decided 47). A `bar` or a `dot` takes a metric on `color`, as a `cell` does. Each mark is a step of the ramp, and the ramp stands under the plot as its key. One metric paints a plot, and not beside colours that tell series or metrics apart. A `line` and an `area` take none: one path has one paint.
 
@@ -308,7 +326,7 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | `bar` | Has a baseline, so its scale holds zero. With two ends it floats. In rows, stacked, it is divided by the query's second dimension, and with nothing on `x` it is the metric's `domain` behind the row's marks. With a metric on `size`, in a plot of shares, its column is as wide as its share |
 | `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points |
 | `text` | A row's label, a column of values, or a label on a point, on a grid's pair or on a map's region |
-| `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid |
+| `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
 | `tick` | A short stroke across its band at a value. In a plot of points, with a metric on x and nothing on y, a stroke at the foot for each row: a rug |
 | `cell` | Both positions are lists, and its colour is a step of a ramp. With one axis it is a strip |
 | `arc` | A shape about a centre. `angle` and `radius` take a metric and a dimension between them, and which holds what is the form |
@@ -356,7 +374,7 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 | `cartesian` | `area` | `x` dimension; **`y`** metric; `y2` metric, number; `color` dimension; `detail` dimension | `paint`, `series`, `stack` |
 | `cartesian` | `bar` | `x` dimension; **`y`** metric, number; `y2` metric, number; `color` dimension, metric; `detail` dimension; `size` metric | `paint`, `series`, `stack` |
 | `cartesian` | `rule` | `x` dimension, metric, number; `y` metric, number; `x2` metric, number; `y2` metric, number; `detail` dimension | `label`, `at`, `paint`, `series` |
-| `cartesian` | `dot` | `x` dimension, metric; **`y`** metric; `color` dimension, metric; `detail` dimension; `size` metric | `paint`, `series` |
+| `cartesian` | `dot` | `x` dimension, metric; **`y`** metric; `color` dimension, metric; `detail` dimension; `size` metric | `label`, `at`, `paint`, `series` |
 | `cartesian` | `tick` | `x` dimension, metric; `y` metric; `detail` dimension | `align`, `paint` |
 | `cartesian` | `text` | `x` dimension, metric; **`y`** metric; **`text`** dimension, metric, companion; `detail` dimension |  |
 | `cartesian` | `unit` | `x` dimension; **`y`** metric | `paint` |
@@ -989,6 +1007,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 22. Settled: Decided 70.
 23. Settled: Decided 75.
 24. Settled: Decided 87.
+25. A point annotation: whether a `dot` reads `at` and `label`, as a `rule` does (section 6, "A dot at a value"). It is built so, as a first form to judge, and adds no field: Decided 46 already says a mark's place may be said as a value. Recommendation: keep it. The alternative is a mark or a spec field of its own for annotations, which would say again what `dot`, `at` and `label` say, and would be one more thing no other mark composes with. Also his: whether the words stand in the point labels' face and place, as built, or as a rule's label does.
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIT_RULES, buildScene, expand, resolve, type Catalog, type Result, type Spec } from '@unified-analytics/core';
+import { FIT_RULES, buildScene, expand, notesOf, resolve, type Catalog, type Result, type Spec } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { err, ofUnbounded, run, shown, validView as view, strays } from './helpers.ts';
 
@@ -529,11 +529,69 @@ describe('a rule at a value of x', () => {
   });
   it('names the fix where it cannot stand', () => {
     expect(err(at({ mark: 'rule', at: '2026-09-21', encode: { y: 100 } }))).toMatch(/A rule "at" a value stands the height of the plot at that value of x, and this one also has y encoded\. Remove "at" for the rule those make, or remove them\./);
-    expect(err(at({ mark: 'dot', at: '2026-09-21', encode: { x: 'date.day', y: 'visitors' } }))).toMatch(/Layer 3 has "at", and the "dot" mark in a "cartesian" layout reads none\. Remove it\. It is read by: rule in cartesian\./);
+    expect(err(at({ mark: 'tick', at: '2026-09-21', encode: { x: 'date.day', y: 'visitors' } }))).toMatch(/Layer 3 has "at", and the "tick" mark in a "cartesian" layout reads none\. Remove it\. It is read by: rule in cartesian, dot in cartesian\./);
     const points = { metrics: ['visitors', 'pageviews'], by: ['channel'], range: '28d' };
     expect(err(at({ mark: 'rule', at: 'Social' }, points, [{ mark: 'dot', encode: { x: 'visitors', y: 'pageviews' } }]))).toMatch(/Layer 2 is a rule "at" a value of x, and this plot's x is the metric "visitors", which is a scale and has no values to stand at\. Give the place as a number/);
     const list = [{ mark: 'bar', encode: { y: 'channel', x: 'visitors' } }, { mark: 'text', encode: { y: 'channel', text: 'channel' } }];
     expect(err(at({ mark: 'rule', at: 'Social', encode: { x: 100 } }, { metrics: ['visitors'], by: ['channel'], range: '28d' }, list))).toMatch(/Layer 3 has "at", and the "rule" mark in a "rows" layout reads none/);
+  });
+});
+
+// A dot at a value of the list on x (reference, section 6, "A dot at a value"): a point annotation. The dot is the
+// plot's own, of the rows that have the value, and its label is a label on a point.
+describe('a dot at a value of x', () => {
+  const noted = moreSamples.noted!.spec, [line, dot] = noted.layers!, day = '2026-09-16';
+  const of = (layer: object, query = noted.query, rest: object[] = [line!]) => ({ ...noted, query, layers: [...rest, layer] }) as Spec;
+  const dots = (s: Spec) => ofUnbounded(s).scene.nodes.filter((n) => n.kind === 'circle') as unknown as { key: string; row: string; x: number; y: number; series?: string }[];
+  const labels = (s: Spec) => ofUnbounded(s).scene.nodes.filter((n) => n.part === 'point-labels') as unknown as { key: string; row: string; x: number; y: number; text: string; rank: number }[];
+  it('is the dot of that row alone, on its line, with its label on the point', () => {
+    const { scene } = ofUnbounded(noted), path = scene.nodes.find((n) => n.key === 'primary:line') as unknown as { points: { row: string; x: number; y: number }[] };
+    const on = path.points.find((p) => p.row === day)!;
+    expect(dots(noted)).toMatchObject([{ key: 'primary:dot:' + day, row: day, part: 'plot', paint: 'series.1', x: on.x, y: on.y }]);
+    expect(labels(noted)).toMatchObject([{ key: 'primary:dot:' + day + ':label', row: day, text: 'Newsletter', x: on.x, y: on.y, anchor: 'middle', halo: true, layer: 'guide', rank: 1 }]);
+    expect(scene.parts).toContain('point-labels');
+    expect(view(noted), JSON.stringify(view.errors)).toBe(true);
+  });
+  it('a list of values is a dot at each, and a value the axis does not have is not drawn and is no error', () => {
+    expect(dots(of({ ...dot, at: [day, '2026-09-21'] })).map((n) => n.row)).toEqual([day, '2026-09-21']);
+    expect(labels(of({ ...dot, at: ['2026-09-21', day] })).map((n) => [n.row, n.rank])).toEqual([['2026-09-21', 1], [day, 2]]);
+    const gone = of({ ...dot, at: '2025-01-01' });
+    expect(dots(gone)).toEqual([]);
+    expect(labels(gone)).toEqual([]);
+    expect(ofUnbounded(gone).scene.parts).not.toContain('point-labels');
+  });
+  it('with no label it is the dot alone, and the view has no labels to give up', () => {
+    const bare = of({ mark: 'dot', encode: dot!.encode, at: day });
+    expect(dots(bare)).toHaveLength(1);
+    expect(ofUnbounded(bare).plan.guides.pointLabels).toBeUndefined();
+  });
+  it('on a layer split into series it is a dot on each, and one label, on the highest', () => {
+    const q = { metrics: ['visitors'], by: ['date.day', 'channel'], range: '28d' }, enc = { x: 'date.day', y: 'visitors', color: 'channel' };
+    const split = of({ ...dot, encode: enc }, q, [{ mark: 'line', encode: enc }]), at = dots(split), said = labels(split);
+    expect(at.length).toBeGreaterThan(1);
+    expect(new Set(at.map((n) => n.row))).toEqual(new Set([day]));
+    expect(said).toHaveLength(1);
+    expect(said[0]!.y).toBe(Math.max(...at.map((n) => n.y)));
+  });
+  it('its label goes before the plot does, as a label on any point, and the dot stays with the marks', () => {
+    expect(shown(run(noted, 700)).parts).toContain('point-labels');
+    const narrow = shown(run(noted, 250));
+    expect(narrow.parts).toContain('plot');
+    expect(narrow.parts).not.toContain('point-labels');
+    expect(narrow.rules).toContain('point-labels');
+  });
+  it('names the fix where it cannot stand', () => {
+    expect(err(of({ mark: 'dot', encode: dot!.encode, label: 'Newsletter' }))).toBe('Layer 2 is a dot for each row with the label "Newsletter", which has no one place to stand. Say the value of x the dot is at, { "at": "2026-09-08" }, or remove "label" and name each point with a "text" layer.');
+    const points = { metrics: ['visitors', 'pageviews'], by: ['channel'], range: '28d' };
+    expect(err({ ...noted, query: points, layers: [{ mark: 'dot', encode: { x: 'visitors', y: 'pageviews' }, at: 'Social' }] } as Spec)).toBe('Layer 1 is a dot "at" a value of x, and this plot\'s x is the metric "visitors", which is a scale and has no values to stand at. Remove "at": a dot here stands at each row\'s own two values.');
+    const list = [{ mark: 'bar', encode: { y: 'channel', x: 'visitors' } }, { mark: 'text', encode: { y: 'channel', text: 'channel' } }];
+    expect(err(of({ mark: 'dot', at: 'Social', encode: { y: 'channel', x: 'visitors' } }, { metrics: ['visitors'], by: ['channel'], range: '28d' }, list))).toMatch(/Layer 3 has "at", and the "dot" mark in a "rows" layout reads none/);
+  });
+  it('what the layers say of a row is said with it: the label of each rule and dot at its value', () => {
+    const both = of({ mark: 'rule', at: [day, '2026-09-21'], label: 'Campaign' }, noted.query, noted.layers!), rows = runQuery(noted.query).rows;
+    expect(notesOf(both.layers!, catalog, rows.find((r) => r['date.day'] === day)!)).toEqual(['Newsletter', 'Campaign']);
+    expect(notesOf(both.layers!, catalog, rows.find((r) => r['date.day'] === '2026-09-21')!)).toEqual(['Campaign']);
+    expect(notesOf(both.layers!, catalog, rows.find((r) => r['date.day'] === '2026-09-20')!)).toEqual([]);
   });
 });
 

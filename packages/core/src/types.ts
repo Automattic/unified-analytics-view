@@ -136,10 +136,12 @@ export interface Layer {
    * `unit` about a centre: its seats sit round that half, which is the one way they are drawn.
    * The one layer field that is neither data nor role. */
   sweep?: 'half';
+  /** The words of a rule, or of a dot that is `at` a value of x: what its author says of that line or that point. */
   label?: string;
   /** On a `rule` in a plot whose x is a list of values (a time, a category, a number in bins): the value, or the values,
    * of that list it stands at, the height of the plot, as one at a number stands on a scale. It is a value, where what
-   * is on a channel is a field. One the axis does not have is not drawn: a date outside the range is no error. */
+   * is on a channel is a field. One the axis does not have is not drawn: a date outside the range is no error.
+   * On a `dot` in such a plot it is the value whose rows the dot is of, each at its own y: a point annotation. */
   at?: string | number | (string | number)[];
   /** On a `text` layer in rows, `end` sets it as a column of values. On a `tick`, the half of it to that side of its band's middle. */
   align?: (typeof ALIGNS)[number];

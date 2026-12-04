@@ -47,11 +47,11 @@ export const MOTION_CSS = `
     .uav[data-moving] :is(.uav-bars, .uav-band, .uav-row) > i { --uav-v: var(--uav-v0, 0) !important; }
   }
   /* Leaving. Only what is placed by a ratio is kept to fade: --uav-leaving says so, and settle() reads it. */
-  .uav[data-moving] :is(.uav-plot, .uav-x-axis, .uav-y-axis, .uav-band) [data-exit] { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}; }
+  .uav[data-moving] :is(.uav-plot, .uav-band) [data-exit] { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}; }
   .uav[data-moving] :is(.uav-bars, .uav-band) [data-exit] { --uav-v: var(--uav-v0, 0) !important; }
-  /* A y label sizes its column, so one that is leaving is taken out of the flow and the column is the new labels'. */
-  .uav-y-axis { position: relative; }
-  .uav[data-moving] .uav-y-axis [data-exit] { position: absolute; inset-inline-end: 0; }
+  /* An axis changes in order, so no two of its labels ever stand on each other: the ones that go leave at once, the
+   * ones that stay move with the marks, and the new ones come in when that move is over. */
+  .uav[data-moving] :is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) [data-key] { transition: ${MOVED.map((p) => p + ' ' + UPDATE).join(', ')}, opacity ${TOKEN('entrance')} ${token('motion-duration-update')}; }
   /* A change's arrow, every so often, goes the way it points: out of its box and in again from the other side, in
    * steps as the face's pixels are. Most of the time it stands still. */
   .uav-trend > b { animation: uav-beat-up 9s steps(6) var(--uav-beat, 0s) infinite; }

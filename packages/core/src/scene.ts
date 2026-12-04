@@ -822,8 +822,11 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   const rank = (l: Layer) => { const j = cols.indexOf(l); return j > 0 && { rank: j }; };
   // Where the columns are headed, so is what the rows are: the dimension's name over the labels, from the start.
   if (cols.length > 1) nodes.push({ key: 'column:' + dim, part: 'columns', kind: 'text', text: catalog.dimensions[dim]!.label, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' });
+  // What a column's metric counts goes with its header, as it goes with the number (number, below): said when the header is pointed at.
+  const def = (l: Layer) => (l.series === 'delta' ? undefined : catalog.metrics[l.encode!.text as string]?.definition);
   if (cols.length > 1) cols.forEach((l) => {
-    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l) });
+    const note = def(l);
+    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l), ...(note && { note }) });
   });
   // A mark with a field on color is painted by it, row by row: rows that share a value share a series colour, in the
   // order the values first come. The row's own dimension there is a colour for each row.

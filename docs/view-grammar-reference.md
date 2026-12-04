@@ -983,6 +983,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 21. Settled: Decided 44.
 22. Settled: Decided 70.
 23. Settled: Decided 75.
+24. A column header's definition. Built on 2026-12-03 for Spacefast's drawer, and not yet looked at: a header carries its metric's `definition` as its note, as the number does, shown when it is pointed at and marked with a dotted underline. Spacefast's query API defines every metric, so every header there is underlined. Open: whether that mark is right, or too much where every column has one. Recommended: keep the note, and settle the mark on the bench.
 
 ---
 

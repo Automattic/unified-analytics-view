@@ -52,7 +52,7 @@ export function rangeOf(r: string | null | undefined): number | null {
 
 // Money is in its currency's own units, dollars and not cents, and its unit is the currency's ISO 4217 code in lower case.
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
-const BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'];
+const BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
 /** A list as a sentence says it: "a, b or c". */
 export const orList = (items: readonly string[]): string => (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' or ' + items[items.length - 1]);
 /** The units a catalog may give a metric, beside a currency's code. The `Unit` type, the catalog schema's enum and `Formats.unit` are kept in step: a new unit is added to all three. */
@@ -153,20 +153,36 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     const [full, whole, less] = MONEY.get(unit)!;
     return form === 'exact' ? full.format(v) : form === 'compact' || Math.abs(v) >= 10000 ? short(less, v) : whole.format(v);
   }
+  // The letters of a unit are English's own where the view is in English, and the locale's anywhere else: Intl writes
+  // "1,2 Min." and "1,2 Mo" for it, as it writes a currency. One formatter a unit and a form, made when first asked for.
+  const english = new Intl.Locale(locale).language === 'en', UNIT = new Map<string, Intl.NumberFormat>();
+  const U = (unit: string, form: 'narrow' | 'short' | 'exact' | 'two') => {
+    let f = UNIT.get(unit + ' ' + form);
+    if (!f) UNIT.set(unit + ' ' + form, (f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: form === 'short' || form === 'exact' ? 'short' : 'narrow',
+      ...(form === 'exact' ? {} : { maximumFractionDigits: 1, useGrouping: false }), ...(form === 'two' && { minimumIntegerDigits: 2 }) })));
+    return f;
+  };
   // A length of time, from milliseconds, in the largest terms that read: "340ms", "1.2s", "2m 05s", "1h 05m".
-  // ponytail: the letters are English's. Intl.DurationFormat says them in a locale, where every browser a host has ships it.
+  // ponytail: outside English the two terms are each Intl's, joined by a space, and the second keeps English's two digits.
+  // A fall of a minute or more in a script that runs from the right leads with Intl's left-to-right mark, which may
+  // order the second term wrongly: not yet seen in a browser. Intl.DurationFormat says both as one, where a host has it.
   function duration(ms: number): string {
-    const sign = ms < 0 ? '-' : '', a = Math.abs(ms), s = a / 1000, t = Math.round(s);
+    const neg = ms < 0, sign = neg ? '-' : '', a = Math.abs(ms), s = a / 1000, t = Math.round(s), of = (v: number) => (neg ? -v : v);
+    const two = t < 3600 ? [Math.floor(t / 60), t % 60] as const : [Math.floor(t / 3600), Math.floor((t % 3600) / 60)] as const, [big, small] = t < 3600 ? ['minute', 'second'] as const : ['hour', 'minute'] as const;
+    if (!english) return a < 999.5 ? U('millisecond', 'narrow').format(of(+a.toFixed(a < 10 ? 1 : 0))) : s < 59.95 ? U('second', 'narrow').format(of(+s.toFixed(1))) : U(big, 'narrow').format(of(two[0])) + ' ' + U(small, 'two').format(two[1]);
     if (a < 999.5) return sign + N1.format(+a.toFixed(a < 10 ? 1 : 0)) + 'ms';
     if (s < 59.95) return sign + N1.format(+s.toFixed(1)) + 's';
-    return sign + (t < 3600 ? N1.format(Math.floor(t / 60)) + 'm ' + N2.format(t % 60) + 's' : N1.format(Math.floor(t / 3600)) + 'h ' + N2.format(Math.floor((t % 3600) / 60)) + 'm');
+    return sign + N1.format(two[0]) + big[0] + ' ' + N2.format(two[1]) + small[0];
   }
   // Bytes in steps of a thousand, as the SI prefixes mean: "1.2 MB".
   function bytes(v: number): string {
     let a = Math.abs(v), i = 0;
     while (a >= 999.95 && i < BYTES.length - 1) { a /= 1000; i++; }
-    return (v < 0 ? '-' : '') + N1.format(+a.toFixed(i ? 1 : 0)) + ' ' + BYTES[i];
+    const n = +a.toFixed(i ? 1 : 0);
+    return english ? (v < 0 ? '-' : '') + N1.format(n) + ' ' + BYTES[i] : U(BYTE_UNITS[i]!, 'short').format(v < 0 ? -n : n);
   }
+  // A value in the unit it came in, with every digit: "1,234 ms", and "1.234 ms" where the locale writes it so.
+  const exactly = (v: number, letters: string, unit: string) => (english ? NF.format(v) + ' ' + letters : U(unit, 'exact').format(v));
   const unit: Formats['unit'] = (v, unit, form) => {
     if (v == null) return '–';
     const exact = form === 'exact';
@@ -174,9 +190,9 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
       case 'count': return exact ? NF.format(v) : fmt(v, form === 'compact');
       case 'ratio': return pct(v * 100, exact);                             // a rate from 0 to 1
       case 'percent': return pct(v, exact);                                 // percent points already, 0 to 100
-      case 'ms': return exact ? NF.format(v) + ' ms' : duration(v);
-      case 's': return exact ? NF.format(v) + ' s' : duration(v * 1000);
-      case 'bytes': return exact ? NF.format(v) + ' B' : bytes(v);
+      case 'ms': return exact ? exactly(v, 'ms', 'millisecond') : duration(v);
+      case 's': return exact ? exactly(v, 's', 'second') : duration(v * 1000);
+      case 'bytes': return exact ? exactly(v, 'B', 'byte') : bytes(v);
       // A tick on a scale of ranks is the bare number. ponytail: a rank that is no whole number is said as it came, digits and all.
       case 'rank': return !Number.isInteger(v) ? String(v) : form === 'compact' ? N1.format(v) : say('nth', { n: N1.format(v) }, Math.abs(v));
     }

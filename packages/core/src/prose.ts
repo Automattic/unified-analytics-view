@@ -11,7 +11,8 @@ export function emptyNote(metric: MetricDef, period = false, F: Formats = format
 }
 /** The range an answer is over, after what it is said of: " in the last 28 days". Empty where the answer names none, as
  * a query may: the sentence reads without it, and no period is made up. A range it cannot say is refused in resolve(). */
-const over = (result: Result, F: Formats) => (result.meta.range ? F.say('over', { range: F.range(result.meta.range) }) : '');
+// "in the last 7 days", and of what is true now "right now": "in the right now" is no English.
+const over = (result: Result, F: Formats) => (!result.meta.range ? '' : result.meta.range === 'now' ? F.say('overNow') : F.say('over', { range: F.range(result.meta.range) }));
 
 /** The ends a colour scale is measured between: the domain the catalog states for the metric, or the least and the
  * most of the values. Where they cross zero the values are signed: read as below and above it, and never as shares. */
@@ -43,7 +44,8 @@ export const portion = (F: Formats, v: number, total: number | null | undefined,
  * Its numbers and dates are in the locale of `F`, and in English where none is handed in. */
 export function tldrProse(q: Query, result: Result, share: boolean, catalog: Catalog, F: Formats = formats()): string {
   const m = q.metrics[0]!, M = catalog.metrics[m]!, t = result.totals, by = (q.by || [])[0];
-  if (M.instant) return F.say('saidNow', { metric: M.label, value: F.value(t[m] || 0, M) });
+  // A count of none is "0". A total the engine sent as null is one it does not know, which is not none.
+  if (M.instant) return F.say('saidNow', { metric: M.label, value: t[m] === null ? F.say('noFigure') : F.value(t[m] || 0, M) });
   if (result.meta.empty) return F.say('nothingRecorded', { metric: M.label, over: over(result, F) });
   // Each metric the query asks for, the first with the range.
   const said = q.metrics.map((m, i) => {

@@ -1238,7 +1238,7 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
 /** The value shown as the number, formatted. */
 export function tldrValueText(catalog: Catalog, q: Query, result: Result, compact?: boolean, F: Formats = formats()): string {
   const m = q.metrics[0]!, M = catalog.metrics[m]!;
-  return F.value(M.instant ? result.totals[m] || 0 : result.meta.empty ? 0 : result.totals[m], M, compact ? 'compact' : undefined);
+  return F.value(M.instant ? (result.totals[m] === null ? null : result.totals[m] || 0) : result.meta.empty ? 0 : result.totals[m], M, compact ? 'compact' : undefined);
 }
 
 /* The tldr value: a total from the engine, a delta if the query compares, and a derived note.
@@ -1249,9 +1249,9 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
   const value = (text: string, short = text) => nodes.push({ key: 'value', part: 'number', kind: 'text', text, ...(short !== text && { short }), anchor: 'start', font: 'display', paint: 'ink', layer: 'data', ...(M.definition && { note: M.definition }) });
   const sub = (text: string, rank?: number) => nodes.push({ key: 'sub', part: 'number', kind: 'text', text, anchor: 'start', font: 'tick', paint: 'ink.muted', layer: 'guide', ...(rank && { rank }) });
   if (M.instant) {
-    const n = t[m] || 0;
+    const known = t[m] !== null, n = t[m] || 0;                                // null is a count the engine does not know: a dash, and not "0"
     nodes.push({ key: 'pulse', part: 'number', kind: 'circle', paint: n > 0 ? 'live' : 'ink.muted', pulse: n > 0, layer: 'data' });
-    value(F.value(n, M)); sub(F.say('now'));
+    value(F.value(known ? n : null, M)); sub(F.say('now'));
     return nodes;
   }
   if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, false, F)); return nodes; }

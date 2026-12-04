@@ -135,7 +135,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 |---|---|
 | `metrics` | Required. The first is the primary metric |
 | `by` | Zero, one or two dimensions. With two, rows come back one for each pair, and the result carries `totalsBy`: the engine's totals for each value of each dimension |
-| `range` | A count of days (`"28d"`), or `"now"` for an instant. Any other form is refused by name |
+| `range` | A count of days, hours or minutes (`"28d"`, `"6h"`, `"1min"`), or `"now"` for an instant. Any other form is refused by name |
 | `compare` | `"previous"`, or absent |
 | `limit` | The first N values of a categorical dimension |
 | `where` | A filter, by dimension |
@@ -401,7 +401,7 @@ A limit is backpressure: it says where the grammar ends, and a refusal that name
 | No expression, function, variable or reference in a spec; a string on a channel is a field | What keeps a spec data: a page can take one from an author it does not trust | `at`, for a value; a companion, for what is computed; a custom mark, for what is drawn another way |
 | No size, breakpoint or presentation switch in a spec | The vision: what a view looks like belongs to where it lands | The container's rules, and a context's own set of them |
 | One layer in a band; one custom mark to a view, with the plot's `text` over it | A layout is an arrangement of parts, and these have one place for marks | A plot or a list; `places` |
-| A query is by two dimensions at most; `where` joins dimensions by "and"; a range is a count of days or now | The engine's contract, which is Open with the API's owners | Another query; another tool |
+| A query is by two dimensions at most; `where` joins dimensions by "and"; a range is a count of days, hours or minutes, or now | The engine's contract, which is Open with the API's owners | Another query; another tool |
 
 ### Transforms
 
@@ -959,6 +959,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 82. An unthemed view is sized by its container's type, not the page's root (David, 2026-12-03). The label's fallback is `1em` and the other faces' are ratios of the label, where they were sizes in rem: a view in an overlay on someone else's page takes the overlay's type. Beside text of 16 px the label was 13.33 px and is now 16 px, a fifth larger: a container that wants it smaller sets its own font-size (section 10.2).
 83. A number dimension has a unit (David, 2026-12-03). The catalog says what a binned quantity is measured in, as it says a metric's: a histogram of scroll depth reads "0%" to "100%" along its foot and "90%–100%" where a bar is pointed at, where it read 0 and 100. Left out, the values are plain numbers, as before (section 4).
 84. The element says where it stands (David, 2026-12-03). `<ua-view>` has a `state` attribute for a host or a test to wait on: `drawn`, painted and fitted; `refused`, saying what is wrong; `loading`, an input still to come. It is absent from the moment an input changes until the view has caught up, and `ua-drawn` and `ua-refused` say the first two as they happen. A host waits on these and not on the element's own classes, which are not its to read. A facet is drawn once its views are made, and each of those says its own.
+85. What is true now, and what is under a day (David, 2026-12-03). A range is also a count of hours or minutes, `"6h"` and `"1min"`, said "in the last 6 hours" and "in the last minute": `min` and not `m`, which reads as a month. A range of `"now"` is said "right now" of any metric, where one not marked `instant` read "in the right now". And an instant metric's total that the engine sends as `null` is one it does not know: it is said "no figure" and shown as a dash, where it read "0", which is a count of none. Named periods and a range between two dates are still open.
 
 ### Open
 

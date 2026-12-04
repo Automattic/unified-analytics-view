@@ -34,11 +34,20 @@ export function timeOf(iso: string): { t: number; form: 'month' | 'hour' | 'day'
   if (isNaN(t)) throw new Error('The time ' + JSON.stringify(iso) + ' is not in a form a view reads. Send a day ("2026-09-08"), a day and time ("2026-09-08T15:00:00", "2026-09-08 15:00:00", with or without an offset such as "Z" or "+02:00"), a month ("2026-09") or an ISO week ("2026-W36"), or give the dimension the type "categorical" in the catalog for its values to be written as they come.');
   return { t, form: m && !m[3] ? 'month' : t % 86400000 ? 'hour' : 'day' };
 }
-/** A range an answer is over, read: a count of days, or null for "now". One a view cannot say is refused. */
+/** The lengths a range is counted in, and how many of each make a day. `min` and not
+ * `m`, which would read as a month. */
+const RANGE_UNITS = { d: 1, h: 24, min: 1440 } as const;
+/** A range an answer is over, as it is written: a count of days, hours or minutes, "28d", "6h", "1min", or "now",
+ * which is null. One a view cannot say is refused. */
+export function rangeParts(r: string | null | undefined): { count: number; unit: keyof typeof RANGE_UNITS } | null {
+  const m = /^([1-9]\d*)(d|h|min)$/.exec(r || '');
+  if (r !== 'now' && !m) throw new Error('The result has meta.range: ' + JSON.stringify(r) + ', and a view reads a range as a count of days, hours or minutes, "28d", "6h" or "1min", or as "now". Send one of those from the query layer, or leave meta.range out and the prose names no range.');
+  return m ? { count: +m[1]!, unit: m[2] as keyof typeof RANGE_UNITS } : null;
+}
+/** The same in days, a part of one where it is shorter, or null for "now". */
 export function rangeOf(r: string | null | undefined): number | null {
-  const m = /^([1-9]\d*)d$/.exec(r || '');
-  if (r !== 'now' && !m) throw new Error('The result has meta.range: ' + JSON.stringify(r) + ', and a view reads a range as a count of days, "28d", or as "now". Send one of those from the query layer, or leave meta.range out and the prose names no range.');
-  return m ? +m[1]! : null;
+  const p = rangeParts(r);
+  return p && p.count / RANGE_UNITS[p.unit];
 }
 
 // Money is in its currency's own units, dollars and not cents, and its unit is the currency's ISO 4217 code in lower case.
@@ -192,7 +201,10 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
       const of = (v: Row[string]) => (dim ? this.dimension(v, dim) : String(v));
       return end == null ? of(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: of(start), end: of(end) });
     },
-    range(r) { const days = rangeOf(r); return days == null ? say('now') : say('lastDays', { count: N1.format(days) }, days); },
+    range(r) {
+      const p = rangeParts(r), count = p && { count: N1.format(p.count) };
+      return !p ? say('now') : p.unit === 'd' ? say('lastDays', count!, p.count) : p.unit === 'h' ? say('lastHours', count!, p.count) : say('lastMinutes', count!, p.count);
+    },
     delta(cur, prev, polarity) {
       if (cur == null) return { state: 'none', text: '', paint: 'ink.muted' };
       if (prev == null) return { state: 'none', text: say('noPrior'), paint: 'ink.muted' };

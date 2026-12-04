@@ -118,13 +118,15 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
     if (before) totals[c.id + '@previous'] = value(before.totals, c);
   }
 
-  const days = Math.max(1, Math.round((Date.parse(api.until) - Date.parse(api.since)) / DAY));
+  // The range is the answer's own span: in days, and in hours or minutes where it is shorter than a day.
+  const span = Date.parse(api.until) - Date.parse(api.since);
+  const range = span >= DAY ? Math.round(span / DAY) + 'd' : span >= DAY / 24 ? Math.round(span / (DAY / 24)) + 'h' : Math.max(1, Math.round(span / 60_000)) + 'min';
   const empty = [...api.rows, api.totals].every((r) => metrics.every((c) => !value(r, c)));
   const notes = [...bare.map((c) => c.label + ' has no amount in any currency over this range.'), ...typos.map((c) => c.name + ' in "' + c.currency + '" is left out: that is not a currency.')];
   if (time && api.rows.at(-1)?.complete === false) notes.push(inProgressNote(api.granularity));
-  const query: Query = { metrics: metrics.map((c) => c.id), range: days + 'd' };
+  const query: Query = { metrics: metrics.map((c) => c.id), range };
   const by = [...(time ? ['bucket'] : []), ...(dim ? [dim.id] : [])];
   if (by.length) query.by = by;
   if (before) query.compare = 'previous';
-  return { query, catalog, result: { rows, totals, meta: { range: days + 'd', compare: before ? 'previous' : null, notes, ...(empty ? { empty } : {}) } } };
+  return { query, catalog, result: { rows, totals, meta: { range, compare: before ? 'previous' : null, notes, ...(empty ? { empty } : {}) } } };
 }

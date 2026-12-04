@@ -44,10 +44,15 @@ describe('a view with no range names none', () => {
     expect(said(cases[2]![1], result([{ revenue: 300 }], {}, '1d'))).toMatch(/^Revenue: \$300 in the last day\./);
     expect(rangeLabel('now')).toBe('right now');
   });
+  it('a range under a day is said in hours or minutes, and what is true now is "right now" and never "in the right now"', () => {
+    expect(said(cases[2]![1], result([{ revenue: 300 }], {}, '6h'))).toMatch(/^Revenue: \$300 in the last 6 hours\./);
+    expect(said(cases[2]![1], result([{ revenue: 300 }], {}, '1min'))).toMatch(/^Revenue: \$300 in the last minute\./);
+    expect(said(cases[2]![1], result([{ revenue: 300 }], {}, 'now'))).toMatch(/^Revenue: \$300 right now\./);
+  });
   // Presets and custom ranges are Open in the reference. Until they are settled, a form the prose cannot read is refused
   // rather than said as written: "Revenue: $300 in the 2026-09".
-  it.each(['2026-09', '24h', 'today', '0d', '2026-09-01/2026-09-30'])('a range of "%s" is refused by name, with the forms a view reads', (range) => {
-    expect(() => said(cases[2]![1], result([{ revenue: 300 }], {}, range))).toThrow('The result has meta.range: "' + range + '", and a view reads a range as a count of days, "28d", or as "now". Send one of those from the query layer, or leave meta.range out and the prose names no range.');
+  it.each(['2026-09', '1m', 'today', '0d', '2026-09-01/2026-09-30'])('a range of "%s" is refused by name, with the forms a view reads', (range) => {
+    expect(() => said(cases[2]![1], result([{ revenue: 300 }], {}, range))).toThrow('The result has meta.range: "' + range + '", and a view reads a range as a count of days, hours or minutes, "28d", "6h" or "1min", or as "now". Send one of those from the query layer, or leave meta.range out and the prose names no range.');
   });
 });
 

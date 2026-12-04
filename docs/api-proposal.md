@@ -37,8 +37,8 @@ A view needs `{ rows, totals, meta }`, and holds an answer to this:
 |---|---|---|---|
 | A filter by dimension | `"where": { "channel": "Search" }`: a value, a list of values, or `{ "from", "to" }` for a time or a number. Dimensions are joined by "and" | A board filters every view by a selection. A view says what it is filtered to | Built |
 | A statistic by name | `"with": ["p25", "p75"]` beside `metrics` | A box plot or a fan can ask for what it draws. Today such a view works only against an answer that happens to have the fields | Not built |
-| A range that is not a count of days | A named period, or `{ "from", "to" }` | A view can say "this month". Today a range is `"28d"` or `"now"`, and any other form is refused | Not built |
-| A range under a day | `"range": "1m"`, or `{ "from", "to" }` | The last minute's arrivals can say "in the last minute". Today Spacefast's drawer says "now" of it | Not built |
+| A range that is not a count of days | A named period, or `{ "from", "to" }` | A view can say "this month". Today a range is a count of days, hours or minutes, or `"now"`, and any other form is refused | Not built |
+| A range under a day | `"range": "6h"` or `"1min"` (`min`, since `m` reads as a month) | The last minute's arrivals say "in the last minute" | Built |
 | What is true now, as an answer of this API | The same `columns`, `rows` and `totals` as any answer, for the live frame: who is here, by page, source and country, with the metric marked `"instant": true` | `adapt` takes it as it takes any answer. Today Spacefast's Now view builds a result by hand from the live frame, which nothing checks, and that is where an upgrade of the component broke | Not built |
 
 ## 4. Of the answer

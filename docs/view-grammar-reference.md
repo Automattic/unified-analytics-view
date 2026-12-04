@@ -802,8 +802,16 @@ On a board the fold is `boardSelect`, and the host sets on each view what `board
 - **It filters nothing.** What a view is of is its query's `where`, which is the host's to ask for.
 - **It stays.** A selection outlives a new result where its data do, and Escape does not let it go.
 - **A touch has no modifier,** so a tap is a pick. A surface that wants several picked by touch passes `toggle` for a plain activation.
+- **A drag is a run.** On a plot whose x is a time or a number, a mouse pressed on one point and let go on another proposes the run between them, both ends included, whichever end it began at:
 
-Not built: a drag along a plot for a run (Open 9).
+  ```json
+  { "key": null, "where": { "date.day": { "from": "2026-09-21", "to": "2026-09-27" } }, "how": "pick" }
+  ```
+
+  `how` is by the modifier held as it is let go. `select` holds the dimension to a run that is picked and lets go the run it already holds; with Cmd or Ctrl it does the same, since a run has no list to join; and with Shift what is held grows to take the run in. While it is dragged the run it has crossed is framed with the pointer's hairline, and nothing is selected until the host says so. The drag goes on past the plot's edge and stops at its last point. Back at the point it began on it is no run, and a press that never leaves its point is a click. A touch that moves is a scroll and proposes none, and neither does a drag along a categorical dimension, whose order on the page is no order of its values. The keys reach the same run with what they had: Enter at one end, and Shift with Enter at the other. A first version, to judge (Open 9).
+- **A zoom is the host's.** Version 4 zooms to a dragged range by drawing fewer of the rows it holds. A view filters no row (Decided 48), so a host that zooms moves a run its selection comes to hold into the query's `where`, asks the engine again, and hands the view the new answer. The view then says the filter after its sentence, and the way back out is the host's control (`docs/host-guide.md`).
+
+Not built: a way back from a zoom in the view itself, which version 4 has as a reset button (Open 9).
 
 ---
 
@@ -973,7 +981,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 6. A bar list when narrow, and what a collapsed ranking should show.
 7. Settled: Decided 80.
 8. Settled: Decided 72.
-9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waited for a look and has a first one to judge (Decided 77); whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
+9. Params and selections, settled in part (Decided 48 to 50). Still open: a drag for a run, which waited for a look (Decided 77) and has a first version to judge (section 13; December 4, 2026). It proposes its run on `ua-select`, as any datum is proposed, and with it are open whether a dragged run should be told from one reached with Shift, by an event or a `how` of its own, and whether the view should offer the way back from a zoom, as version 4's reset button does, where it is now the host's. Also open: whether a touch should pick several in the element itself; how a screen reader reads what is selected; and whether Spacefast's API takes a filter in this form.
 10. Settled: Decided 24.
 11. Catalog properties beyond the stub. Among them what a metric counts, one and many ("person", "people"), without which an instant metric reads "Present now: 7 right now", and a colour for a value of a dimension. `domain`, `target`, `bands`, a `number` dimension and `totalsBy` are built here, and whether the API sends them is open (`docs/api-proposal.md`).
 12. Settled: Decided 45 and 49.

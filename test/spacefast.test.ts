@@ -69,7 +69,10 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 12 }, { scroll_depth_bucket: null, page_views: 3 }] };
     const { result, catalog } = adapt(bins);
     expect(catalog.dimensions.scroll_depth_bucket!.type).toBe('number');
-    expect(result.rows).toEqual([{ scroll_depth_bucket: 0, 'scroll_depth_bucket@end': 10, page_views: 40 }, { scroll_depth_bucket: 90, 'scroll_depth_bucket@end': 100, page_views: 12 }, { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
+    expect(result.rows.slice(0, 3)).toEqual([{ scroll_depth_bucket: 0, 'scroll_depth_bucket@end': 10, page_views: 40 }, { scroll_depth_bucket: 90, 'scroll_depth_bucket@end': 100, page_views: 12 }, { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
+    // The bins nobody stopped in are said too, as a count of none, so a view's scale is the whole page.
+    expect(result.rows.slice(3)).toEqual([10, 20, 30, 40, 50, 60, 70, 80].map((from) => ({ scroll_depth_bucket: from, 'scroll_depth_bucket@end': from + 10, page_views: 0 })));
+    expect(result.totals.page_views).toBe(adapt(answer('countries')).result.totals.page_views);
   });
   it('scroll buckets draw as a strip: a cell layer with no x is one column, a row for each bin', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 25 }, { scroll_depth_bucket: '10', page_views: 12 }] };
@@ -78,8 +81,9 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog);
     expect(plan.layout).toBe('matrix');
     const cells = scene.nodes.filter((n) => n.part === 'plot') as { x: number; w: number; pair: string[] }[];
-    expect(cells.map((c) => [c.x, c.w, c.pair])).toEqual([[0, 1, ['', '0']], [0, 1, ['', '10']], [0, 1, ['', '90']]]);
-    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual(['0–10', '10–20', '90–100']);
+    // Every bin has its cell, the ones nobody stopped in among them.
+    expect(cells.map((c) => [c.x, c.w, c.pair])).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => [0, 1, ['', String(from)]]));
+    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => from + '–' + (from + 10)));
     expect(scene.nodes.some((n) => n.part === 'x-axis')).toBe(false);
   });
   it('a cell layer with no y is one row, and a binned row is labelled at its edges', () => {

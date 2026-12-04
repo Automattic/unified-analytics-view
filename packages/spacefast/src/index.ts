@@ -41,7 +41,7 @@ const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerC
  * - Buckets are cut in UTC, as `timezone` says, and go to the view as they came. Any other zone is refused, since the instant would then name another day.
  * - Time with a breakdown is refused: a view of two dimensions needs each one's totals over the other, which the API has not defined.
  * - A list's rows carry their place as `<metric>@rank`, since the API says rank is row order.
- * - A scroll bucket is a `number` dimension, ten points wide.
+ * - A scroll bucket is a `number` dimension, ten points wide. All ten are in the result: one the API sent no row for is a count of 0.
  * - A rise is good, bad or neither as the answer's column says, and a metric's definition is the column's.
  * - Totals are the API's own. `other` and `truncated` have no place in a result and are left behind.
  * - Money is a metric for each currency, `revenue.usd` and `revenue.eur`: the API never adds currencies together, and a view
@@ -104,6 +104,14 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
     if (ranked) row[ranked + '@rank'] = i + 1;
     return row;
   });
+  // The API sends no row for a bin nobody stopped in, and there are ten of them, from 0 to 100: each one missing is
+  // said here, a count as 0 and any other metric as no figure. So a view's scale is the whole page however little was read.
+  if (bins) for (let from = 0; from < 100; from += 10) {
+    if (rows.some((r) => r[dim!.id] === from)) continue;
+    const row: Row = { [dim!.id]: from, [dim!.id + '@end']: from + 10 };
+    for (const c of metrics) { const none = !c.currency && UNITS[c.unit] === 'count' ? 0 : null; row[c.id] = none; if (before) row[c.id + '@previous'] = none; }
+    rows.push(row);
+  }
   const totals: Result['totals'] = {};
   for (const c of metrics) {
     totals[c.id] = value(api.totals, c);

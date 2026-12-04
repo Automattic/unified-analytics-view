@@ -19,6 +19,7 @@ pnpm bench        # the bench at localhost:5173, on Vite
 pnpm --filter @unified-analytics/bench capture   # every sample × width × theme × height off the parts page, to apps/bench/captures/<time>/ (ignored by git); spec=<file> for a view that is no sample, patterns=on for a pattern beside each series' colour
 pnpm --filter @unified-analytics/bench check     # hold the latest capture to the parts' promises (the fit rules, the number's form and whole rows among them, and cut, overlap, theme, steady); against=<capture> for what moved
 pnpm --filter @unified-analytics/tokens generate   # rewrite packages/tokens/generated from its config
+scripts/copy-to-host.sh <host>/packages   # copy core, dom, geo and spacefast into a host that vendors them (Spacefast), byte for byte, with the commit copied
 pnpm agent        # the agent surface as an MCP server over stdio: describe, check_view, draw_view
 ```
 

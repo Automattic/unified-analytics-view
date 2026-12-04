@@ -14,7 +14,7 @@ export interface FitRule {
   container: 'view' | 'plot' | 'rows';
   /** In em: the size of the view's type, which is its label face. The part stays while the container has at least
    * this in each. So a need follows the type, on the view and on its plot alike. */
-  needs: { inline?: number; block?: number };
+  needs: { inline?: number | undefined; block?: number | undefined };
   /** A need that is the size of the number's own text, and so no count of em: which measure of the number it is
    * (`numberNeed`). No table holds one and no container query can ask one. A surface that has set the number's type
    * says what it takes with the room (`Rooms.number`), and where none says, `fitTo` reckons it from the scene's text

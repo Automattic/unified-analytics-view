@@ -68,7 +68,7 @@ export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): strin
     return Object.entries(r.needs ?? {}).filter(([, em]) => em != null).map(([axis, em]) => {
       if ((axis !== 'inline' && axis !== 'block') || !Number.isFinite(em)) throw new Error('Fit rule "' + r.id + '" needs ' + JSON.stringify(r.needs) + '. Give "inline" or "block" as a number of em.');
       // A sum of needs is said to four places: 5.7 + 0.9 + 4.8 is 11.4, and not the float it adds up to.
-      return '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */\n@container uav-' + r.container + ' (' + axis + '-size < calc(' + +em.toFixed(4) + 'em - ' + SLACK + 'px)) {\n' + body + '\n}';
+      return '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */\n@container uav-' + r.container + ' (' + axis + '-size < calc(' + +em!.toFixed(4) + 'em - ' + SLACK + 'px)) {\n' + body + '\n}';
     }).join('\n');
   }).filter(Boolean).join('\n');
 }

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "exactOptionalPropertyTypes": true, "noUncheckedIndexedAccess": true, "verbatimModuleSyntax": true, "types": [] },
+  "include": ["packages/core/src", "packages/dom/src", "packages/geo/src", "packages/spacefast/src"]
+}

@@ -13,7 +13,7 @@ Read `docs/view-grammar-reference.md` before changing the grammar: its sections 
 ```
 pnpm install
 pnpm test         # vitest: sweep, plan, fit, schema, golden scenes
-pnpm typecheck    # tsc --noEmit, strict
+pnpm typecheck    # tsc --noEmit, strict; then core, dom, geo and spacefast under a host's stricter flags (tsconfig.strict.json), since Spacefast copies their source
 pnpm test -u      # rewrite golden scenes; read the diff before committing it
 pnpm bench        # the bench at localhost:5173, on Vite
 pnpm --filter @unified-analytics/bench capture   # every sample × width × theme × height off the parts page, to apps/bench/captures/<time>/ (ignored by git); spec=<file> for a view that is no sample, patterns=on for a pattern beside each series' colour

@@ -90,7 +90,7 @@ export function xScale(rows: string[], scale: 'band' | 'point', lo: number, hi: 
 interface Draw {
   id: string;
   /** The series this is, where the layer is split into them. `rows` are then that series' alone. */
-  series?: string;
+  series?: string | undefined;
   /** The series are in one paint, by `detail`, and lie over each other: a line lets the ones under it show, so where many run together reads darker. */
   mass?: boolean;
   role: Role;
@@ -722,7 +722,7 @@ const turnLayer = ({ label: _label, ...l }: Layer): Layer => {
 const turn = (n: SceneNode): SceneNode => {
   if (n.kind === 'rect') { const { x: _x, w: _w, y, y2, ...rest } = n; return { ...rest, part: 'rows', ...(y != null && { x: y }), ...(y2 != null && { x2: y2 }) }; }
   if (n.kind === 'line') { const { x = 0, x2 = x, y, y2 = y, ...rest } = n, a = 1 - x, b = 1 - x2; return { ...rest, part: 'rows', x: y, x2: y2, y: Math.min(a, b), ...(a !== b && { y2: Math.max(a, b) }) }; }
-  if (n.kind === 'circle') { const { x = 0, y, w, h, ...rest } = n; return { ...rest, part: 'rows', x: y, y: 1 - x, ...(h != null && { w: h }), ...(w != null && { h: w }) }; }
+  if (n.kind === 'circle') { const { x = 0, y, w, h, ...rest } = n; return { ...rest, part: 'rows', x: y!, y: 1 - x, ...(h != null && { w: h }), ...(w != null && { h: w }) }; }
   return n;
 };
 /* The marks a row's track draws, by name: the plot's own functions. A new mark is a function there. Text is not among them: it is set in the row, not on the scale. */

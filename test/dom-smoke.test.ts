@@ -70,6 +70,18 @@ describe('the element, in a document', () => {
     expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
     view.remove();
   });
+  it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
+    const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.
+    expect([...root.querySelectorAll('.uav-dots > i')].map((el) => el.getAttribute('data-row'))).toEqual(['2026-09-16']);
+    expect([...root.querySelectorAll('.uav-point-labels > span')].map((el) => el.textContent)).toEqual(['Newsletter']);
+    // The labels are a picture, hidden from assistive technology: the row's own name says the note (test/readout.test.ts), and so does the table.
+    expect(root.querySelector('.uav-point-labels')!.getAttribute('aria-hidden')).toBe('true');
+    const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    view.toggleAttribute('table', true); await again;
+    expect([...root.querySelectorAll('.uav-table tbody th')].map((el) => el.textContent).filter((t) => t!.includes('Newsletter'))).toEqual(['Sep 16, Newsletter']);
+    view.remove();
+  });
   it('gives every column of a list its header and its cells in one track', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
       layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };

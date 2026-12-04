@@ -1,5 +1,5 @@
 import { formats, metricOf, type Catalog, type Formats, type Layer, type Query, type Result, type Row } from '@unified-analytics/core';
-import { companionLabel, companions, dimName } from './keys.ts';
+import { companionLabel, companions, dimName, noted } from './keys.ts';
 
 /* The table alternative: the same result as a table, in place of the marks. The element's own is here, and so are the
  * parts every table is made of, for a layout or a custom mark that lays out its own (matrix.ts's, a treemap's): a
@@ -64,7 +64,8 @@ export function paintTable(table: HTMLTableElement, title: string | undefined, q
     // Two dimensions: the first down the side, the second across, and each field once more for the whole row.
     const p = pivot(q, result, fields), per = (v: Row[string][]) => v.map((x, i): Cell => (x === undefined ? ['', 'td', true] : value(x, fields[i % fields.length]!)));
     // A bin is named by both its ends, as the readout names it.
-    const dim = (i: number, v: Row[string]) => { const d = by[i]!; return dimName((result.totalsBy?.[d] ?? result.rows).find((r) => r[d] === v) ?? { [d]: v }, d, catalog, F); };
+    // And a row's with what the layers say of it: the label of a rule or a dot at its value of x (keys.ts, noted).
+    const dim = (i: number, v: Row[string]) => { const d = by[i]!, row = (result.totalsBy?.[d] ?? result.rows).find((r) => r[d] === v) ?? { [d]: v }; return i ? dimName(row, d, catalog, F) : noted(dimName(row, d, catalog, F), row, layers, catalog); };
     tableRow(table.createTHead(), [[catalog.dimensions[by[0]!]!.label, 'th'], ...p.cols.flatMap((c) => fields.map((f): Cell => [dim(1, c) + (fields.length > 1 ? ', ' + label(f) : ''), 'th', true])), ...fields.map((f): Cell => [label(f), 'th', true])]);
     const tbody = table.createTBody();
     for (const r of p.rows) tableRow(tbody, [[dim(0, r.key), 'th'], ...per(r.cells)]);
@@ -73,7 +74,8 @@ export function paintTable(table: HTMLTableElement, title: string | undefined, q
   }
   tableRow(table.createTHead(), [...by.map((d): Cell => [catalog.dimensions[d]!.label, 'th']), ...fields.map((f): Cell => [label(f), 'th', true])]);
   const body = table.createTBody(), totals = fields.map((f) => value(result.totals[f], f));
-  for (const r of result.rows) tableRow(body, [...by.map((d): Cell => [dimName(r, d, catalog, F), 'th']), ...fields.map((f) => value(r[f], f))]);
+  // A row is named with what the layers say of it, after its last dimension: the label of a rule or a dot at its value of x.
+  for (const r of result.rows) tableRow(body, [...by.map((d, i): Cell => [i < by.length - 1 ? dimName(r, d, catalog, F) : noted(dimName(r, d, catalog, F), r, layers, catalog), 'th']), ...fields.map((f) => value(r[f], f))]);
   // The values a limit left out are a row of their own, by the engine's figure, over the total.
   if (by.length && result.other) tableRow(body, [[F.say('others'), 'th'], ...by.slice(1).map((): Cell => ['', 'td']), ...fields.map((f) => value(result.other![f], f))]);
   if (!by.length) tableRow(body, totals);

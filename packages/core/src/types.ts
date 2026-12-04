@@ -213,6 +213,9 @@ export interface ContainerRules {
    * It is where the view lands, as its theme is, and never a spec's. A painter shows them whatever this says where the
    * reader's own settings ask for it: forced colours, more contrast. Colour alone where none is given. */
   patterns?: boolean;
+  /** Whether a column's header is marked where it has a definition to say, as an abbreviation is: true where left
+   * out. With false the header still says its definition when it is pointed at, and wears no mark of it. */
+  definitions?: boolean;
 }
 
 /* Plan: what a spec asks to have drawn, with no size. */

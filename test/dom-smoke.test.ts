@@ -43,6 +43,10 @@ describe('the element, in a document', () => {
     const bad = await drawn({ spec: { ...spec, layers: [{ mark: 'wedge' }] }, result, catalog });
     expect(bad.getAttribute('state')).toBe('refused');
     expect(bad.shadowRoot!.querySelector('.uav-error')!.textContent).not.toBe('');
+    // A host that says it in its own way has it from the event, and hides the view's.
+    const told = new Promise<CustomEvent>((r) => bad.addEventListener('ua-refused', (e) => r(e as CustomEvent), { once: true }));
+    bad.spec = { ...spec, layers: [{ mark: 'wedge2' }] };
+    expect((await told).detail.message).toBe(bad.shadowRoot!.querySelector('.uav-error')!.textContent);
     const waiting = document.body.appendChild(new UaView());
     Object.assign(waiting, { spec, catalog });
     await new Promise((r) => setTimeout(r, 20));
@@ -73,6 +77,11 @@ describe('the element, in a document', () => {
     const col = (el: Element) => (el as HTMLElement).style.getPropertyValue('--uav-col');
     const heads = [...root.querySelectorAll('.uav-columns > span')].map(col), cells = [...root.querySelector('.uav-row')!.querySelectorAll(':scope > span')].map(col);
     expect(heads.length).toBe(3);
+    // A header is marked where it has a definition, unless the container says not: the rule is an attribute a stylesheet reads.
+    expect(root.querySelector('.uav')!.hasAttribute('data-definitions')).toBe(true);
+    const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    view.rules = { definitions: false }; await again;
+    expect(root.querySelector('.uav')!.hasAttribute('data-definitions')).toBe(false);
     expect(heads.every(Boolean)).toBe(true);
     // The two headers of values stand over the row's two values.
     expect(heads.slice(1).sort()).toEqual(cells.filter((c, i) => i > 0).sort());

@@ -961,6 +961,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 84. The element says where it stands (David, 2026-12-03). `<ua-view>` has a `state` attribute for a host or a test to wait on: `drawn`, painted and fitted; `refused`, saying what is wrong; `loading`, an input still to come. It is absent from the moment an input changes until the view has caught up, and `ua-drawn` and `ua-refused` say the first two as they happen. A host waits on these and not on the element's own classes, which are not its to read. A facet is drawn once its views are made, and each of those says its own.
 85. What is true now, and what is under a day (David, 2026-12-03). A range is also a count of hours or minutes, `"6h"` and `"1min"`, said "in the last 6 hours" and "in the last minute": `min` and not `m`, which reads as a month. A range of `"now"` is said "right now" of any metric, where one not marked `instant` read "in the right now". And an instant metric's total that the engine sends as `null` is one it does not know: it is said "no figure" and shown as a dash, where it read "0", which is a count of none. Named periods and a range between two dates are still open.
 86. What a limit left out is the engine's figure (David, 2026-12-03). A result may carry `other`, a field for each metric: what the values past the `limit` come to, as the engine counts it. A view says it after its sentence ("The others have 17.") and lists it in the table over the total, and works nothing out from `totals`. No mark draws it yet: whether a list closes with a row of it is open, since a row that is no value of the dimension is not one a reader can select or a scale can hold (issue 51).
+87. A header's definition is marked unless the container says not (David, 2026-12-03; Open 24). A column's header carries its metric's `definition` and says it when pointed at, and wears a dotted underline, as an abbreviation does. `rules.definitions: false` takes the mark off and leaves the saying: a container where every column has a definition, as Spacefast's has, may find the marks too many. And a refusal carries what is wrong on `ua-refused`, as `detail.message`, so a host may say it in its own way.
 
 ### Open
 
@@ -987,7 +988,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 21. Settled: Decided 44.
 22. Settled: Decided 70.
 23. Settled: Decided 75.
-24. A column header's definition. Built on 2026-12-03 for Spacefast's drawer, and not yet looked at: a header carries its metric's `definition` as its note, as the number does, shown when it is pointed at and marked with a dotted underline. Spacefast's query API defines every metric, so every header there is underlined. Open: whether that mark is right, or too much where every column has one. Recommended: keep the note, and settle the mark on the bench.
+24. Settled: Decided 87.
 
 ---
 

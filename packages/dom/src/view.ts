@@ -455,10 +455,11 @@ export class UaView extends Base {
   /** Where the view stands with what it was handed, for a host or a test to wait on, as the `state` attribute:
    * `drawn`, painted and fitted; `refused`, saying what is wrong in place of the view; `loading`, an input still to
    * come. It is absent from the moment an input changes until the view has caught up. `ua-drawn` and `ua-refused` say
-   * the first two as they happen, and both bubble. A facet is drawn once its views are made: each says its own. */
-  #state(state: 'drawn' | 'refused' | 'loading'): void {
+   * the first two as they happen, and both bubble: a refusal carries what is wrong as `detail.message`, for a host
+   * that shows it in its own way and hides the view's (`ua-view[state="refused"]`). A facet is drawn once its views are made: each says its own. */
+  #state(state: 'drawn' | 'refused' | 'loading', message?: string): void {
     this.setAttribute('state', state);
-    if (state !== 'loading') this.dispatchEvent(new CustomEvent('ua-' + state, { bubbles: true, composed: true }));
+    if (state !== 'loading') this.dispatchEvent(new CustomEvent('ua-' + state, { bubbles: true, composed: true, ...(message != null && { detail: { message } }) }));
   }
 
   #input(name: Input, required: boolean): unknown {
@@ -487,6 +488,7 @@ export class UaView extends Base {
       check(spec, result, catalog);
       if (!Array.isArray(rules.fit)) throw new Error('The rules need "fit", an array of fit rules. Leave it out to use the defaults.');
       if (rules.patterns != null && typeof rules.patterns !== 'boolean') throw new Error('The rules give "patterns" as ' + JSON.stringify(rules.patterns) + '. It is true or false: write true to show a pattern beside each series\' colour, or leave it out.');
+      if (rules.definitions != null && typeof rules.definitions !== 'boolean') throw new Error('The rules give "definitions" as ' + JSON.stringify(rules.definitions) + '. It is true or false: write false for column headers that wear no mark of their definitions, or leave it out.');
       if (spec.facet != null) return this.#facets(spec, result, catalog, rules);
       this.#board?.remove(); this.#board = null;
       // Every painter's extras and rules, the built-in ones' and those registered since this module loaded, for custom
@@ -504,6 +506,7 @@ export class UaView extends Base {
       fig.dataset.marks = [...new Set(plan.layers.map((l) => l.mark))].join(' ');
       // Patterns beside colour are the container's to ask for. The stylesheet shows them unasked where the reader's settings do (chrome/pattern.ts).
       fig.toggleAttribute('data-patterns', rules.patterns === true);
+      fig.toggleAttribute('data-definitions', rules.definitions !== false);
       if (spec.title) fig.setAttribute('aria-label', spec.title); else fig.removeAttribute('aria-label');
       // The plot's natural heights are the context's, read by the stylesheet. The painter hard-codes neither.
       fig.style.setProperty('--uav-axes-height', rules.axes.height + 'em'); fig.style.setProperty('--uav-bare-height', rules.bare.height + 'em');
@@ -613,7 +616,7 @@ export class UaView extends Base {
     if (!kept) { this.#root.adoptedStyleSheets = [sheet(doc, BASE_CSS)]; this.#fallback?.remove(); this.#fallback = null; this.#board?.remove(); this.#board = null; }
     this.#error.textContent = e instanceof Error ? e.message : String(e);
     this.#fig.hidden = !kept; this.#error.hidden = false;
-    this.#state('refused');
+    this.#state('refused', this.#error.textContent ?? '');
   }
 
   /* The measured pass: after each paint, and in the frame after the room or the ruler changes size. It reads sizes

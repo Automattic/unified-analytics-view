@@ -447,8 +447,18 @@ export class UaView extends Base {
   #queue(): void {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
+    this.removeAttribute('state');                                          // what it shows is no longer what it was handed
     if (!UaView.#due.size && !UaView.#next) queueMicrotask(() => UaView.#flush());
     UaView.#due.add(this);
+  }
+
+  /** Where the view stands with what it was handed, for a host or a test to wait on, as the `state` attribute:
+   * `drawn`, painted and fitted; `refused`, saying what is wrong in place of the view; `loading`, an input still to
+   * come. It is absent from the moment an input changes until the view has caught up. `ua-drawn` and `ua-refused` say
+   * the first two as they happen, and both bubble. A facet is drawn once its views are made: each says its own. */
+  #state(state: 'drawn' | 'refused' | 'loading'): void {
+    this.setAttribute('state', state);
+    if (state !== 'loading') this.dispatchEvent(new CustomEvent('ua-' + state, { bubbles: true, composed: true }));
   }
 
   #input(name: Input, required: boolean): unknown {
@@ -560,6 +570,7 @@ export class UaView extends Base {
     if (cells.length !== board.children.length || cells.some((c, i) => board.children[i] !== c)) board.replaceChildren(...cells);
     this.#fallback?.remove(); this.#fallback = null;
     this.#fig.hidden = true; this.#layout = null; this.#error.hidden = true; this.#loading.hidden = true; clearTimeout(this.#late);
+    this.#state('drawn');
     return false;
   }
 
@@ -576,6 +587,7 @@ export class UaView extends Base {
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
       if (win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth)) still(this.#root);
       else for (const copy of this.#ruler) still(copy);
+      this.#state('drawn');
     } catch (e) { this.#fail(e, true); }
   }
 
@@ -591,6 +603,7 @@ export class UaView extends Base {
       this.#loading.hidden = !!this.#board || (this.#layout != null && !this.#fig.hidden); this.#error.hidden = true;   // a facet's views stay up too
       clearTimeout(this.#late);
       this.#late = window.setTimeout(() => console.warn('<ua-view> is still waiting. ' + e.message, this), 10000);
+      this.#state('loading');
       return;
     }
     this.#loading.hidden = true;
@@ -600,6 +613,7 @@ export class UaView extends Base {
     if (!kept) { this.#root.adoptedStyleSheets = [sheet(doc, BASE_CSS)]; this.#fallback?.remove(); this.#fallback = null; this.#board?.remove(); this.#board = null; }
     this.#error.textContent = e instanceof Error ? e.message : String(e);
     this.#fig.hidden = !kept; this.#error.hidden = false;
+    this.#state('refused');
   }
 
   /* The measured pass: after each paint, and in the frame after the room or the ruler changes size. It reads sizes

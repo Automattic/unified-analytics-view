@@ -43,6 +43,9 @@ export interface DimensionDef {
   /** What the values are codes of, when the engine sends codes: `country` is ISO 3166-1 alpha-2, in capitals, and is
    * written as the country's name. */
   values?: (typeof DIMENSION_VALUES)[number];
+  /** What a `number` dimension is measured in, as a metric says its own: its bins and the ticks along it are written in
+   * it ("90%–100%"). Left out, they are plain numbers. */
+  unit?: Unit;
 }
 export interface Catalog {
   /** By name. A companion the engine returns with a metric (`pageviews@rank`) may have an entry of its own, under its

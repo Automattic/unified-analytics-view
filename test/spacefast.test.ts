@@ -83,8 +83,20 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const cells = scene.nodes.filter((n) => n.part === 'plot') as { x: number; w: number; pair: string[] }[];
     // Every bin has its cell, the ones nobody stopped in among them.
     expect(cells.map((c) => [c.x, c.w, c.pair])).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => [0, 1, ['', String(from)]]));
-    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => from + '–' + (from + 10)));
+    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => from + '%–' + (from + 10) + '%'));
     expect(scene.nodes.some((n) => n.part === 'x-axis')).toBe(false);
+  });
+  it('scroll buckets draw as a histogram over the whole page, in percent, however few were read', () => {
+    const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '60', page_views: 5 }] };
+    const { query, result, catalog } = adapt(bins);
+    expect(catalog.dimensions.scroll_depth_bucket).toMatchObject({ type: 'number', unit: 'percent' });
+    const spec = { spec: 'view/0', query, layers: [{ mark: 'bar', encode: { x: 'scroll_depth_bucket', y: 'page_views' } }] } as Spec;
+    const scene = buildScene(resolve(spec, result, catalog), spec.query, result, catalog);
+    const ticks = scene.nodes.filter((n) => n.part === 'x-axis').map((n) => (n as { text: string }).text);
+    expect([ticks[0], ticks.at(-1)]).toEqual(['0%', '100%']);
+    // The one bin that was read is a tenth of the plot, where it stands on the page.
+    const bar = scene.nodes.find((n) => n.part === 'plot' && n.row === '60') as { x: number; w: number };
+    expect([bar.x, bar.w].map((n) => +n.toFixed(3))).toEqual([0.6, 0.1]);
   });
   it('a cell layer with no y is one row, and a binned row is labelled at its edges', () => {
     const catalog = { metrics: { arrivals: { label: 'Arrivals', unit: 'count' as const, polarity: 'none' as const } }, dimensions: { ago: { label: 'Seconds from now', type: 'number' as const } } };

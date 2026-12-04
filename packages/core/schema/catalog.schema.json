@@ -37,7 +37,8 @@
         "properties": {
           "label": { "type": "string" },
           "type": { "enum": ["time", "categorical", "number"], "description": "\"number\" is a quantity the engine bins or samples along. A row holds where its bin starts, and where it ends as \"<dimension>@end\"." },
-          "values": { "enum": ["country"], "description": "What the values are codes of. \"country\" is an ISO 3166-1 alpha-2 code in capitals, written as the country's name." }
+          "values": { "enum": ["country"], "description": "What the values are codes of. \"country\" is an ISO 3166-1 alpha-2 code in capitals, written as the country's name." },
+          "unit": { "anyOf": [{ "enum": ["count", "ratio", "percent", "ms", "s", "bytes", "rank"] }, { "type": "string", "pattern": "^[a-z]{3}$" }], "description": "What a \"number\" dimension is measured in, as a metric's unit is: its bins and the ticks along it are written in it. Left out, they are plain numbers." }
         }
       }
     }

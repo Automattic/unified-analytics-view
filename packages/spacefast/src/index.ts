@@ -41,7 +41,7 @@ const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerC
  * - Buckets are cut in UTC, as `timezone` says, and go to the view as they came. Any other zone is refused, since the instant would then name another day.
  * - Time with a breakdown is refused: a view of two dimensions needs each one's totals over the other, which the API has not defined.
  * - A list's rows carry their place as `<metric>@rank`, since the API says rank is row order.
- * - A scroll bucket is a `number` dimension, ten points wide. All ten are in the result: one the API sent no row for is a count of 0.
+ * - A scroll bucket is a `number` dimension in percent, ten points wide. All ten are in the result: one the API sent no row for is a count of 0.
  * - A rise is good, bad or neither as the answer's column says, and a metric's definition is the column's.
  * - Totals are the API's own. `other` and `truncated` have no place in a result and are left behind.
  * - Money is a metric for each currency, `revenue.usd` and `revenue.eur`: the API never adds currencies together, and a view
@@ -79,7 +79,7 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
   }
   if (time) catalog.dimensions.bucket = { label: api.granularity === 'hour' ? 'Hour' : 'Day', type: 'time' };
   const bins = dim?.valueType === 'scroll_bucket';
-  if (dim) catalog.dimensions[dim.id] = { label: dim.label, type: bins ? 'number' : 'categorical', ...(dim.valueType === 'country' ? { values: 'country' as const } : {}) };
+  if (dim) catalog.dimensions[dim.id] = { label: dim.label, type: bins ? 'number' : 'categorical', ...(bins ? { unit: 'percent' as const } : {}), ...(dim.valueType === 'country' ? { values: 'country' as const } : {}) };
 
   // A metric's value in a row: the number, or the amount in the metric's currency. Null where there is none.
   const value = (r: ApiRow | undefined, c: (typeof metrics)[number]): number | null => {

@@ -516,7 +516,8 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (guides.x && !xDim) x.nice(4);
     const [left, right] = x.domain() as [number, number], to = (n: number) => (n - left) / (right - left || 1);
     xv = to;
-    const xM = xDim ? undefined : metricOf(catalog, xOn);                 // a number dimension has no unit in the catalog, so its ticks are plain numbers
+    // A number dimension's ticks are in its unit, where the catalog says one, and plain numbers where it says none.
+    const xD = xDim ? catalog.dimensions[xDim]! : undefined, xM = xD ? (xD.unit ? { label: xD.label, unit: xD.unit, polarity: 'none' as const } : undefined) : metricOf(catalog, xOn);
     unit = { x: (key) => to(lo(key)), w: 0, cx: (key) => to((lo(key) + hi(key)) / 2), span: (key) => to(hi(key)) - to(lo(key)) };
     if (guides.x && keys.length) x.ticks(4).forEach((t, i, all) => {
       nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, true), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
@@ -1206,10 +1207,10 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   const tick = (f: string, v: string) => F.dimension(v, catalog.dimensions[f]!);
   // Down the side a bin's label is the bin, start to end. Along the foot there is no room for that, and a bin is read
   // as on any binned axis: an edge at each end of it.
-  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y)), { rank: rank(j) })));
+  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y), catalog.dimensions[yf]), { rank: rank(j) })));
   const edges = xf != null && xs.length > 0 && xs.every((x) => end(xf, x) != null);
   if (xf != null) xs.forEach((x, i) => nodes.push(axisTick('x-axis', x, (i + (edges ? 0 : 0.5)) / nx, tick(xf, x), { anchor: edges && !i ? 'start' : 'middle', rank: rank(i) })));
-  if (edges) nodes.push(axisTick('x-axis', 'end', 1, String(end(xf!, xs[nx - 1]!)), { anchor: 'end' }));
+  if (edges) nodes.push(axisTick('x-axis', 'end', 1, tick(xf!, String(end(xf!, xs[nx - 1]!))), { anchor: 'end' }));
   // A row of the grid at a time, from the top: reading order. A layer at a time, the cells under the dots.
   const each = (draw: (x: string, y: string, i: number, j: number) => SceneNode) => ys.forEach((y, j) => xs.forEach((x, i) => nodes.push(draw(x, y, i, j))));
   if (cell) each((x, y, i, j) => ({ key: ids[layers.indexOf(cell)] + ':' + x + ':' + y, part: 'plot', kind: 'rect', x: i / nx, w: 1 / nx, y: 1 - (j + 1) / ny, h: 1 / ny, pair: [x, y], paint: seq!.paint(at!.get(x + '\n' + y)), layer: 'data', role: roleOf(cell) }));

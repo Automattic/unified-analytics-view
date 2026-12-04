@@ -87,7 +87,7 @@ export interface Formats {
    * name, a category as itself. A code the engine left empty is no value, and one that is not a code is said as it came. */
   dimension(v: Row[string], dim: DimensionDef): string;
   /** A bin by both its ends: "10–20", and in words where an end is below zero, since a dash there reads as a sign. */
-  bin(start: Row[string], end: Row[string]): string;
+  bin(start: Row[string], end: Row[string], dim?: DimensionDef): string;
   /** A range an answer is over (`rangeOf`): "last 28 days", "right now". */
   range(r: string | null | undefined): string;
   /** The change from what was to what is. With no current figure there is nothing to compare and nothing to say of it:
@@ -184,9 +184,14 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     dimension(v, dim) {
       if (v == null || (dim.values && v === '')) return '–';
       if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
+      // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
+      if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
       return dim.type === 'time' ? time(String(v)) : String(v);
     },
-    bin: (start, end) => (end == null ? String(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: String(start), end: String(end) })),
+    bin(start, end, dim) {
+      const of = (v: Row[string]) => (dim ? this.dimension(v, dim) : String(v));
+      return end == null ? of(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: of(start), end: of(end) });
+    },
     range(r) { const days = rangeOf(r); return days == null ? say('now') : say('lastDays', { count: N1.format(days) }, days); },
     delta(cur, prev, polarity) {
       if (cur == null) return { state: 'none', text: '', paint: 'ink.muted' };

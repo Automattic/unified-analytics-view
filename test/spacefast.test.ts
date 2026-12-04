@@ -58,6 +58,13 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(result.totals['engaged_time@previous']).toBe(28104);
     expect(result.meta.compare).toBe('previous');
   });
+  it('what a limit left out is the figure the API gives: in the result, and said after the sentence', () => {
+    const pages = answer('pages'), cut: ApiResult = { ...pages, truncated: true, other: { page_views: 17, engaged_time: 33800, scroll_depth: 52.5 } };
+    const { query, result, catalog } = adapt(cut);
+    expect(result.other).toEqual({ page_views: 17, engaged_time: 33800, scroll_depth: 52.5 });
+    expect(tldrProse(query, result, false, catalog)).toMatch(/ The others have 17\.$/);
+    expect(adapt({ ...pages, other: null }).result.other).toBeUndefined();
+  });
   it('a list\'s comparison is matched by value, and is null for a value that was not there before', () => {
     const pages = answer('pages'), before = { ...pages, rows: [{ path: '/shop', page_views: 90, engaged_time: null, scroll_depth: null }, { path: '/gone', page_views: 5, engaged_time: null, scroll_depth: null }], totals: { page_views: 3000, engaged_time: null, scroll_depth: null } };
     const { result } = adapt({ ...pages, previous: before });

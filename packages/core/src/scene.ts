@@ -1283,6 +1283,7 @@ function checkValues(result: Result, catalog: Catalog): void {
   };
   result.rows.forEach((r, i) => check(r, 'row ' + (i + 1)));
   check(result.totals, 'its totals');
+  if (result.other) check(result.other, 'its other');
   for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]'));
 }
 

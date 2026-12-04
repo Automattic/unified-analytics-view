@@ -56,6 +56,16 @@ describe('the element, in a document', () => {
     bad.remove(); waiting.remove();
   });
 
+  it('lists what a limit left out in the table, over the total', async () => {
+    const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
+    const view = await drawn({ spec, result, catalog });
+    // The table is made when it is asked for, and the view says when it has caught up.
+    const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    view.toggleAttribute('table', true); await again;
+    const rows = [...view.shadowRoot!.querySelectorAll('.uav-table tbody tr')];
+    expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
+    view.remove();
+  });
   it('gives every column of a list its header and its cells in one track', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
       layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };

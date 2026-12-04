@@ -43,7 +43,8 @@ const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerC
  * - A list's rows carry their place as `<metric>@rank`, since the API says rank is row order.
  * - A scroll bucket is a `number` dimension in percent, ten points wide. All ten are in the result: one the API sent no row for is a count of 0.
  * - A rise is good, bad or neither as the answer's column says, and a metric's definition is the column's.
- * - Totals are the API's own. `other` and `truncated` have no place in a result and are left behind.
+ * - Totals are the API's own, and so is `other`, what a limit left out: it goes to the result as it came. `truncated` says
+ *   only that something was left out, which `other` says with its figure, and is left behind.
  * - Money is a metric for each currency, `revenue.usd` and `revenue.eur`: the API never adds currencies together, and a view
  *   has one unit a metric. Its unit is the currency, its values are in the currency's own units, and a row with no amount in a
  *   currency has null there. Currencies come in the order of the totals. A code that is no currency is left out, and a note says so.
@@ -112,6 +113,9 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
     for (const c of metrics) { const none = !c.currency && UNITS[c.unit] === 'count' ? 0 : null; row[c.id] = none; if (before) row[c.id + '@previous'] = none; }
     rows.push(row);
   }
+  // What a limit left out, as the API figures it. A list has it; bins and a series have nothing left out.
+  let other: Row | undefined;
+  if (dim && !bins && api.other) { other = {}; for (const c of metrics) { other[c.id] = value(api.other, c); if (before) other[c.id + '@previous'] = value(before.other ?? undefined, c); } }
   const totals: Result['totals'] = {};
   for (const c of metrics) {
     totals[c.id] = value(api.totals, c);
@@ -128,5 +132,5 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
   const by = [...(time ? ['bucket'] : []), ...(dim ? [dim.id] : [])];
   if (by.length) query.by = by;
   if (before) query.compare = 'previous';
-  return { query, catalog, result: { rows, totals, meta: { range, compare: before ? 'previous' : null, notes, ...(empty ? { empty } : {}) } } };
+  return { query, catalog, result: { rows, totals, ...(other ? { other } : {}), meta: { range, compare: before ? 'previous' : null, notes, ...(empty ? { empty } : {}) } } };
 }

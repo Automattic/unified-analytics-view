@@ -80,6 +80,9 @@ export interface Result {
   /** With two dimensions in `by`: for each one, a row per value holding the metrics' totals over the other, in the
    * dimension's own order. A total covers the rows past `limit`. Proposed to the API's owners (chart-coverage-plan, section 3.5). */
   totalsBy?: Record<string, Row[]>;
+  /** With a `limit`: the engine's own figure, for each metric, of the values the limit left out. It is said after the
+   * sentence and listed in the table, over the total. No mark draws it, and a view never works it out from `totals`. */
+  other?: Row;
   /** The domain each scale takes, by the scale's name, where this result is one view's of a facet: the widest any of
    * the facet's views would take alone, so they are read against one another. `facets` sets it; an engine does not send it. */
   domains?: Domains;

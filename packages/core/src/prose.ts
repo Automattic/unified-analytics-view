@@ -66,8 +66,10 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
   // The leader, on the terms the number's note has it (`sceneNumber`): the engine's, and none where it has no figure.
   const dim = by ? catalog.dimensions[by]! : undefined, top = dim?.type === 'categorical' && result.rows.length ? leader(result, by!, m) : undefined;
   const pct = share && t[m] ? t[m]! : 0;
-  if (!top || (!pct && top[m] == null) || top[by!] == null || top[by!] === '') return said;   // and none that has no name to say
-  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct(((top[m] as number) || 0) / pct) : '' });
+  // What the limit left out, where the engine says what it comes to.
+  const rest = result.other && result.other[m] != null ? ' ' + F.say('saidOthers', { value: F.value(result.other[m] as number, M) }) : '';
+  if (!top || (!pct && top[m] == null) || top[by!] == null || top[by!] === '') return said + rest;   // and none that has no name to say
+  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct(((top[m] as number) || 0) / pct) : '' }) + rest;
 }
 
 /** What a filter holds each dimension to, in words: "channel Search or Social, and day from Sep 1 to Sep 7". A view

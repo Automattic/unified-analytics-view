@@ -33,6 +33,8 @@ export const WORDS = {
   saidLevel: ', level with the previous period', saidNoPrior: ', with no prior period to compare',
   saidTarget: ', {share} of its target of {target}', sentence: '{clauses}.',
   saidSumOfDaily: 'This is a sum of daily counts, not a unique count.',
+  // What a limit left out, by the engine's own figure: in the sentence, and the name of its row in the table.
+  saidOthers: 'The others have {value}.', others: 'Others',
   nothingRecorded: '{metric}: nothing recorded{over}.',
   topSaid: 'The top {dimension:lower} is {name}.', topSaidAt: 'The top {dimension:lower} is {name}, at {share}.',
   // What an answer is filtered to: a dimension held to values, or between two of them.

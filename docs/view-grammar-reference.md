@@ -108,7 +108,7 @@ Of a metric:
 | `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain` |
 | `by` | The dimensions it can be answered by. A query that asks it by another, in `by` or in `where`, is refused before it is run. Left out, it is asked by any |
 
-Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.
+Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); `unit`, for a `number`, which is what it is measured in, as a metric's is: its bins and the ticks along it are written in it ("90%–100%"), and plain numbers where it is left out; and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.
 
 **Units.** `count` is a number, shortened where room is short ("13.4k"). `ratio` (0 to 1) and `percent` (0 to 100) are both written as a percentage. `ms` and `s` are a length of time ("3m 48s"). `bytes` is a size. A currency is its ISO 4217 code in lower case (`usd`), written with its symbol, and each is a unit of its own: two never share an axis and nothing adds them. `rank` is a place, "1st", on a scale that runs from 1 at the top. An unknown unit is an error.
 
@@ -135,7 +135,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 |---|---|
 | `metrics` | Required. The first is the primary metric |
 | `by` | Zero, one or two dimensions. With two, rows come back one for each pair, and the result carries `totalsBy`: the engine's totals for each value of each dimension |
-| `range` | A count of days (`"28d"`), or `"now"` for an instant. Any other form is refused by name |
+| `range` | A count of days, hours or minutes (`"28d"`, `"6h"`, `"1min"`), or `"now"` for an instant. Any other form is refused by name |
 | `compare` | `"previous"`, or absent |
 | `limit` | The first N values of a categorical dimension |
 | `where` | A filter, by dimension |
@@ -401,7 +401,7 @@ A limit is backpressure: it says where the grammar ends, and a refusal that name
 | No expression, function, variable or reference in a spec; a string on a channel is a field | What keeps a spec data: a page can take one from an author it does not trust | `at`, for a value; a companion, for what is computed; a custom mark, for what is drawn another way |
 | No size, breakpoint or presentation switch in a spec | The vision: what a view looks like belongs to where it lands | The container's rules, and a context's own set of them |
 | One layer in a band; one custom mark to a view, with the plot's `text` over it | A layout is an arrangement of parts, and these have one place for marks | A plot or a list; `places` |
-| A query is by two dimensions at most; `where` joins dimensions by "and"; a range is a count of days or now | The engine's contract, which is Open with the API's owners | Another query; another tool |
+| A query is by two dimensions at most; `where` joins dimensions by "and"; a range is a count of days, hours or minutes, or now | The engine's contract, which is Open with the API's owners | Another query; another tool |
 
 ### Transforms
 
@@ -666,7 +666,7 @@ On the bench, with nothing measured, the number's form is the one the page set i
 - **A need is in em.** The element sets itself in its label face, and its plot inherits that, so a fit rule's query asks in `em` on either and nothing is measured. A view set in larger type gives way sooner.
 - **So is every size in the element:** a row, a gutter, a gap, a swatch, a dot. Each is in em of the view's type, or of the face it stands by: the padding beside a tick follows the tick. Where two faces must line up, a header over a column of values, both take the view's em (`--uav-em`).
 - **A surface with no browser gives its room in px and says the size of an em with it:** `em` on the rooms `fitTo`, `viewAt`, `explain` and the agent's `check` take. Left out, an em is `EM`: 13.33 px, the label on a page of 16 px type.
-- **A view with no theme follows the reader's type size:** the faces fall back to sizes in rem.
+- **A view with no theme is sized by its container's type:** the label falls back to `1em`, the size of the text where the view lands, and the other faces to so much of the label. Nothing falls back to rem, so a page's root does not size a view inside a container that has set its own type. A theme may still say a face in rem, as the token package's fluid scale does: that is the theme's.
 - **A view inside another takes that one's em:** the view a fit rule falls back to, and a facet's views.
 
 What is still in px: a stroke, a hairline between two marks, a radius, a shadow; the half px a need is read under; and what the measured pass reads off the page. The cell of a number set in dots is so much of the view's em, 0.3 of it, which the stylesheet sets on a whole px (`round()`), and never under one: a grid of pixels that still grows with the type. Where an engine cannot round, it is its px at the default type (`dots.ts`).
@@ -956,6 +956,12 @@ Each entry is the decision, in a sentence or two, with the section that says the
 79. A need that is the content's own is still a rule. The number's forms and a list's whole rows are fit rules that `fitTo` reads, where the element's measured pass and a list's stylesheet decided them alone. The number's need is the size of its own text (`of`), and a row's is a row and a gap, of the room the rows have (`each`). A surface that has read the content says its size with the room, as it says its plot's box, and core reckons it from the scene where none does: a number's value to the px, counted in cells of its own face, and its words roughly, by their characters. The element reads and no longer decides, and no frame of the bench's 2,720 moved. It is the first two of Open 19, and answers Open 15 in part.
 80. A trend carries its number. A plot along time, whatever its marks, has the primary metric's total above it by default: the rule `tldrValue.above` is `trend` where it was `instant`. The line says how a metric moved and the number how much there was in all, and he chose to have both, against the recommendation to leave the default as it was. No fit rule changed: the number stood beside the bare plot already, and alone after it. A container that wants the plot alone says `instant`. It settles Open 7, and makes Open 1 matter more, since a rule on the view still cannot say the plot's room under a number.
 81. A surface with no CSS places a node with one function, `place(node, box)` in core: a node's ratios and its part's box in px give its place in px, in the names it had, with `y` counted down from the top as a surface draws. `pathBox(box)` is the same box for `pathD`. It knows no layout and no kind of node, and is written before any painter wants it, on his word. Which box a part has is the surface's to say. It settles Open 20.
+82. An unthemed view is sized by its container's type, not the page's root (David, 2026-12-03). The label's fallback is `1em` and the other faces' are ratios of the label, where they were sizes in rem: a view in an overlay on someone else's page takes the overlay's type. Beside text of 16 px the label was 13.33 px and is now 16 px, a fifth larger: a container that wants it smaller sets its own font-size (section 10.2).
+83. A number dimension has a unit (David, 2026-12-03). The catalog says what a binned quantity is measured in, as it says a metric's: a histogram of scroll depth reads "0%" to "100%" along its foot and "90%–100%" where a bar is pointed at, where it read 0 and 100. Left out, the values are plain numbers, as before (section 4).
+84. The element says where it stands (David, 2026-12-03). `<ua-view>` has a `state` attribute for a host or a test to wait on: `drawn`, painted and fitted; `refused`, saying what is wrong; `loading`, an input still to come. It is absent from the moment an input changes until the view has caught up, and `ua-drawn` and `ua-refused` say the first two as they happen. A host waits on these and not on the element's own classes, which are not its to read. A facet is drawn once its views are made, and each of those says its own.
+85. What is true now, and what is under a day (David, 2026-12-03). A range is also a count of hours or minutes, `"6h"` and `"1min"`, said "in the last 6 hours" and "in the last minute": `min` and not `m`, which reads as a month. A range of `"now"` is said "right now" of any metric, where one not marked `instant` read "in the right now". And an instant metric's total that the engine sends as `null` is one it does not know: it is said "no figure" and shown as a dash, where it read "0", which is a count of none. Named periods and a range between two dates are still open.
+86. What a limit left out is the engine's figure (David, 2026-12-03). A result may carry `other`, a field for each metric: what the values past the `limit` come to, as the engine counts it. A view says it after its sentence ("The others have 17.") and lists it in the table over the total, and works nothing out from `totals`. No mark draws it yet: whether a list closes with a row of it is open, since a row that is no value of the dimension is not one a reader can select or a scale can hold (issue 51).
+87. A header's definition is marked unless the container says not (David, 2026-12-03; Open 24). A column's header carries its metric's `definition` and says it when pointed at, and wears a dotted underline, as an abbreviation does. `rules.definitions: false` takes the mark off and leaves the saying: a container where every column has a definition, as Spacefast's has, may find the marks too many. And a refusal carries what is wrong on `ua-refused`, as `detail.message`, so a host may say it in its own way.
 
 ### Open
 
@@ -982,6 +988,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 21. Settled: Decided 44.
 22. Settled: Decided 70.
 23. Settled: Decided 75.
+24. Settled: Decided 87.
 
 ---
 

@@ -58,7 +58,7 @@ export function companionLabel(f: string, catalog: Catalog): string {
 
 /** A row's value of a dimension, as the readout and a table name it: a bin by both its ends, as its label on an axis is. */
 export function dimName(row: Row, d: string, catalog: Catalog, F: Formats = formats()): string {
-  return row[d + '@end'] == null ? F.dimension(row[d], catalog.dimensions[d]!) : F.bin(row[d], row[d + '@end']);
+  return row[d + '@end'] == null ? F.dimension(row[d], catalog.dimensions[d]!) : F.bin(row[d], row[d + '@end'], catalog.dimensions[d]);
 }
 
 /** What the readout says for one row of the result, in the catalog's formats: the dimension value, each metric

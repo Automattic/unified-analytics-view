@@ -508,3 +508,14 @@ describe('the sweep, for the samples of step 4', () => {
     }
   });
 });
+
+describe('a column header', () => {
+  it('carries what its metric counts, as the number does, and a column of change carries none', () => {
+    const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
+      layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, label('page'), { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };
+    const said = { ...catalog, metrics: { ...catalog.metrics, visitors: { ...catalog.metrics.visitors!, definition: 'People, counted once a day.' } } };
+    const result = runQuery(spec.query), scene = buildScene(resolve(spec, result, said), spec.query, result, said);
+    const heads = scene.nodes.filter((n) => n.part === 'columns').map((n) => [n.kind === 'text' && n.text, n.kind === 'text' && n.note]);
+    expect(heads).toEqual([['Page', undefined], ['Page views', undefined], ['Visitors', 'People, counted once a day.']]);
+  });
+});

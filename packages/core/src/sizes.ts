@@ -6,7 +6,8 @@ import type { Scene, SceneNode, TextNode } from './types.ts';
  * drawn at, the widths at which a number takes its shorter forms. They are said once, here, so that every surface
  * reads the same ones: the DOM's stylesheets do, and a painter with no CSS would. */
 
-/** An em in px, where a surface says no other: the label face on a page of 16 px type, which is five sixths of it. */
+/** An em in px, where a surface says no other: the label face under the token package's theme on a page of 16 px type, five sixths of
+ * it. An unthemed view's label is its container's type, which a surface that knows it says as `em`. */
 export const EM = (16 * 5) / 6;
 
 /** The margins of a plot: above one with axes, the gutter under it for the x axis, and above and below a bare one.

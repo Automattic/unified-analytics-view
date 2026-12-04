@@ -31,7 +31,7 @@
       "properties": {
         "metrics": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Catalog metric names. The first is the primary metric." },
         "by": { "type": "array", "items": { "type": "string" }, "maxItems": 2, "uniqueItems": true, "description": "Zero, one or two catalog dimensions. With two, a layer must encode each: the second usually goes to color, to detail, or to the other axis of a grid of cells." },
-        "range": { "type": "string", "description": "For example \"28d\"." },
+        "range": { "type": "string", "description": "A count of days, hours or minutes, \"28d\", \"6h\" or \"1min\", or \"now\"." },
         "compare": { "const": "previous" },
         "limit": { "type": "integer", "minimum": 1, "description": "Top-N for each categorical dimension." },
         "where": {

@@ -62,6 +62,8 @@ const css = `
 .uav-row > .uav-f-label { grid-column: var(--uav-col, 1); padding-inline-end: 0; }
 :is(.uav-row, .uav-columns) > span:not(.uav-f-label) { grid-column: var(--uav-col); }
 :is(.uav-row, .uav-columns) > [data-anchor="end"] { text-align: end; }
+.uav-columns > [title] { cursor: help; }
+.uav[data-definitions] .uav-columns > [title] { text-decoration: underline dotted; text-underline-offset: 0.2em; }
 :is(.uav-row, .uav-columns) > [data-rank] { max-inline-size: max(0px, ${short}); padding-inline: min(${em(PAD)}, max(0px, ${short})); }
 .uav[data-layout="rows"] :is(.uav-legend, .uav-legend-top) { grid-column: 1 / -1; grid-row: 3; }
 /* What runs down a list from row to row (core's \`track\` part): the plot's lines and areas, drawn by the plot's painter
@@ -132,6 +134,8 @@ export const rows: LayoutPainter = {
     // A column's cell says which track is its own, so one that is given up leaves the others where they are.
     const cell = (c: HTMLElement | SVGElement, n: TextNode) => {
       text(c, n); c.setAttribute('data-anchor', n.anchor);
+      // What the column's metric counts, when its header is pointed at: the header is marked as an abbreviation is.
+      if (n.part === 'columns') { if (n.note) (c as HTMLElement).title = n.note; else c.removeAttribute('title'); }
       // The header over the labels stands in their column, the first, and is never given up for room.
       if (n.part === 'columns' && n.anchor === 'start') prop(c, '--uav-col', 1);
       else if (n.font !== 'label') { prop(c, '--uav-col', (n.rank || 0) + first); prop(c, '--uav-need', need(n.rank)); cells.push([c, n.rank]); }

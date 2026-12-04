@@ -43,6 +43,9 @@ export interface DimensionDef {
   /** What the values are codes of, when the engine sends codes: `country` is ISO 3166-1 alpha-2, in capitals, and is
    * written as the country's name. */
   values?: (typeof DIMENSION_VALUES)[number];
+  /** What a `number` dimension is measured in, as a metric says its own: its bins and the ticks along it are written in
+   * it ("90%–100%"). Left out, they are plain numbers. */
+  unit?: Unit;
 }
 export interface Catalog {
   /** By name. A companion the engine returns with a metric (`pageviews@rank`) may have an entry of its own, under its
@@ -77,6 +80,9 @@ export interface Result {
   /** With two dimensions in `by`: for each one, a row per value holding the metrics' totals over the other, in the
    * dimension's own order. A total covers the rows past `limit`. Proposed to the API's owners (chart-coverage-plan, section 3.5). */
   totalsBy?: Record<string, Row[]>;
+  /** With a `limit`: the engine's own figure, for each metric, of the values the limit left out. It is said after the
+   * sentence and listed in the table, over the total. No mark draws it, and a view never works it out from `totals`. */
+  other?: Row;
   /** The domain each scale takes, by the scale's name, where this result is one view's of a facet: the widest any of
    * the facet's views would take alone, so they are read against one another. `facets` sets it; an engine does not send it. */
   domains?: Domains;
@@ -207,6 +213,9 @@ export interface ContainerRules {
    * It is where the view lands, as its theme is, and never a spec's. A painter shows them whatever this says where the
    * reader's own settings ask for it: forced colours, more contrast. Colour alone where none is given. */
   patterns?: boolean;
+  /** Whether a column's header is marked where it has a definition to say, as an abbreviation is: true where left
+   * out. With false the header still says its definition when it is pointed at, and wears no mark of it. */
+  definitions?: boolean;
 }
 
 /* Plan: what a spec asks to have drawn, with no size. */

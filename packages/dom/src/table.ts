@@ -74,6 +74,8 @@ export function paintTable(table: HTMLTableElement, title: string | undefined, q
   tableRow(table.createTHead(), [...by.map((d): Cell => [catalog.dimensions[d]!.label, 'th']), ...fields.map((f): Cell => [label(f), 'th', true])]);
   const body = table.createTBody(), totals = fields.map((f) => value(result.totals[f], f));
   for (const r of result.rows) tableRow(body, [...by.map((d): Cell => [dimName(r, d, catalog, F), 'th']), ...fields.map((f) => value(r[f], f))]);
+  // The values a limit left out are a row of their own, by the engine's figure, over the total.
+  if (by.length && result.other) tableRow(body, [[F.say('others'), 'th'], ...by.slice(1).map((): Cell => ['', 'td']), ...fields.map((f) => value(result.other![f], f))]);
   if (!by.length) tableRow(body, totals);
   else tableRow(table.createTFoot(), [[F.say('total'), 'th'], ...by.slice(1).map((): Cell => ['', 'td']), ...totals]);
 }

@@ -20,7 +20,7 @@ import type { Catalog, Layout, PresetLibrary, Result, Spec, Where } from './type
 
 export interface Because {
   /** The part it is about, where it is about one. */
-  part?: string;
+  part?: string | undefined;
   /** What happened: "the layout is rows", "shown", "hidden", "shown in its place", "not drawn", a key's shorter
    * form ("shown as a thin strip"), or what went with a key ("hidden, and the marks it keyed drawn in one colour"). */
   what: string;
@@ -32,7 +32,7 @@ export interface Because {
   rule?: string;
   /** What would change it: in the spec, or for what a fit rule decided, the room the surface would have to give, since
    * a spec has no say in what a container gives up. Absent where nothing does, and the default decides. */
-  lever?: string;
+  lever?: string | undefined;
 }
 export interface Explanation { layout: Layout; entries: Because[] }
 
@@ -54,7 +54,7 @@ const has = (r?: Room | null) => (r ? Math.round(r.inline) + ' × ' + (r.block =
 
 /** What is said of a facet before its views: how many there are, and of what. */
 export const facetBecause = (spec: Spec, catalog: Catalog, count: number, first: string): Because => ({
-  what: 'drawn as ' + count + ' view' + (count === 1 ? '' : 's') + ', one for each ' + (catalog.dimensions[spec.facet!]?.label ?? spec.facet).toLowerCase(), from: 'facet',
+  what: 'drawn as ' + count + ' view' + (count === 1 ? '' : 's') + ', one for each ' + (catalog.dimensions[spec.facet!]?.label ?? spec.facet!).toLowerCase(), from: 'facet',
   why: 'a facet is a view for each value of "' + spec.facet + '", every one on the same scales, and where they stand is the surface\'s. What follows is said of the first, "' + first + '", at its own room',
   lever: 'remove "facet" to draw them as one view',
 });

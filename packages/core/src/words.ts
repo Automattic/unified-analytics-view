@@ -21,17 +21,20 @@ export const WORDS = {
   onPrevious: '{change} on the previous period',
   // A range, a bin by both its ends, a place in an order.
   now: 'right now', lastDays: { one: 'last day', other: 'last {count} days' },
+  lastHours: { one: 'last hour', other: 'last {count} hours' }, lastMinutes: { one: 'last minute', other: 'last {count} minutes' },
   bin: '{start}–{end}', binTo: '{start} to {end}',
   nth: { one: '{n}st', two: '{n}nd', few: '{n}rd', other: '{n}th' },
   // The number's note, the key to a unit's glyphs, and what stands in for marks with nothing to draw.
   sumOfDaily: 'Sum of daily counts', target: 'Target {value}', top: 'Top: {name}', eachIs: 'Each is {value}',
   nothingYet: '{metric}: nothing yet', nothingInPeriod: '{metric}: nothing in this period yet',
   // The sentence: a metric's clause, what follows it of its change and its target, then what closes it.
-  said: '{metric}: {value}{over}', saidNow: '{metric}: {value} right now.', over: ' in the {range}', noFigure: 'no figure',
+  said: '{metric}: {value}{over}', saidNow: '{metric}: {value} right now.', over: ' in the {range}', overNow: ' right now', noFigure: 'no figure',
   saidUp: ', up {change} on the previous period', saidDown: ', down {change} on the previous period',
   saidLevel: ', level with the previous period', saidNoPrior: ', with no prior period to compare',
   saidTarget: ', {share} of its target of {target}', sentence: '{clauses}.',
   saidSumOfDaily: 'This is a sum of daily counts, not a unique count.',
+  // What a limit left out, by the engine's own figure: in the sentence, and the name of its row in the table.
+  saidOthers: 'The others have {value}.', others: 'Others',
   nothingRecorded: '{metric}: nothing recorded{over}.',
   topSaid: 'The top {dimension:lower} is {name}.', topSaidAt: 'The top {dimension:lower} is {name}, at {share}.',
   // What an answer is filtered to: a dimension held to values, or between two of them.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene, formatDimension, formatValue, resolve, tldrProse, type Spec } from '@unified-analytics/core';
-import { adapt, type ApiResult } from '@unified-analytics/spacefast';
+import { adapt, adaptOverTime, type ApiResult } from '@unified-analytics/spacefast';
 import trends from './fixtures/spacefast/trends.response.json';
 import breakdowns from './fixtures/spacefast/breakdowns.response.json';
 
@@ -58,6 +58,32 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(result.totals['engaged_time@previous']).toBe(28104);
     expect(result.meta.compare).toBe('previous');
   });
+  it('what a limit left out is the figure the API gives: in the result, and said after the sentence', () => {
+    const pages = answer('pages'), cut: ApiResult = { ...pages, truncated: true, other: { page_views: 17, engaged_time: 33800, scroll_depth: 52.5 } };
+    const { query, result, catalog } = adapt(cut);
+    expect(result.other).toEqual({ page_views: 17, engaged_time: 33800, scroll_depth: 52.5 });
+    expect(tldrProse(query, result, false, catalog)).toMatch(/ The others have 17\.$/);
+    expect(adapt({ ...pages, other: null }).result.other).toBeUndefined();
+  });
+  it('a breakdown over time is laid from the series, the breakdown and a series for each value, with every total the answer gave', () => {
+    const traffic = answer('traffic'), countries = answer('countries'), [first, second] = countries.rows.map((r) => String(r.country));
+    // A series for each of two countries: the whole series' rows at a share, as a filtered answer would be.
+    const of = (share: number): ApiResult => ({ ...traffic, rows: traffic.rows.map((r) => ({ ...r, page_views: Math.round((r.page_views as number) * share) })) });
+    const { query, result, catalog } = adaptOverTime(traffic, countries, { [first!]: of(0.5), [second!]: of(0.2) });
+    expect(query).toMatchObject({ metrics: ['page_views'], by: ['bucket', 'country'] });
+    expect(result.rows).toHaveLength(traffic.rows.length * 2);
+    expect(result.totals).toEqual({ page_views: adapt(traffic).result.totals.page_views });
+    expect(result.totalsBy!.country!.map((r) => r.country)).toEqual([first, second]);
+    expect(result.totalsBy!.country![0]!.page_views).toBe(countries.rows[0]!.page_views);
+    expect(result.totalsBy!.bucket).toHaveLength(traffic.rows.length);
+    // And a view draws it: a line for each country, under the total the API gave for everything.
+    const spec = { spec: 'view/0', query, layers: [{ mark: 'line', encode: { x: 'bucket', y: 'page_views', color: 'country' } }] } as Spec;
+    const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog);
+    expect(new Set(scene.nodes.filter((n) => n.part === 'plot' && n.kind === 'path').map((n) => n.series)).size).toBe(2);
+    expect(plan.text).toBe('Page views: 13.4k in the last 30 days.');                // the series' own total, and not a sum of the two lines
+    expect(() => adapt({ ...traffic, columns: [...traffic.columns, countries.columns[0]!] })).toThrow(/adaptOverTime\(\)/);
+    expect(() => adaptOverTime(traffic, countries, {})).toThrow(/a series for none of the values/);
+  });
   it('a list\'s comparison is matched by value, and is null for a value that was not there before', () => {
     const pages = answer('pages'), before = { ...pages, rows: [{ path: '/shop', page_views: 90, engaged_time: null, scroll_depth: null }, { path: '/gone', page_views: 5, engaged_time: null, scroll_depth: null }], totals: { page_views: 3000, engaged_time: null, scroll_depth: null } };
     const { result } = adapt({ ...pages, previous: before });
@@ -69,7 +95,14 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 12 }, { scroll_depth_bucket: null, page_views: 3 }] };
     const { result, catalog } = adapt(bins);
     expect(catalog.dimensions.scroll_depth_bucket!.type).toBe('number');
-    expect(result.rows).toEqual([{ scroll_depth_bucket: 0, 'scroll_depth_bucket@end': 10, page_views: 40 }, { scroll_depth_bucket: 90, 'scroll_depth_bucket@end': 100, page_views: 12 }, { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
+    // The bins nobody stopped in are said too, as a count of none, so a view's scale is the whole page. They run in
+    // order, and what has no depth comes after them.
+    expect(result.rows).toEqual([...[0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => ({ scroll_depth_bucket: from, 'scroll_depth_bucket@end': from + 10, page_views: from === 0 ? 40 : from === 90 ? 12 : 0 })), { scroll_depth_bucket: null, 'scroll_depth_bucket@end': null, page_views: 3 }]);
+    expect(result.totals.page_views).toBe(adapt(answer('countries')).result.totals.page_views);
+    // A bin the period before had keeps its figure there, and what had no depth is no bin's, the first one's least.
+    const now: ApiResult = { ...bins, rows: [{ scroll_depth_bucket: '90', page_views: 12 }] }, before = { ...now, rows: [{ scroll_depth_bucket: null, page_views: 7 }, { scroll_depth_bucket: '30', page_views: 9 }] };
+    const compared = adapt({ ...now, previous: before }).result.rows;
+    expect([0, 10, 30].map((from) => compared.find((r) => r.scroll_depth_bucket === from)!['page_views@previous'])).toEqual([0, 0, 9]);
   });
   it('scroll buckets draw as a strip: a cell layer with no x is one column, a row for each bin', () => {
     const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '0', page_views: 40 }, { scroll_depth_bucket: '90', page_views: 25 }, { scroll_depth_bucket: '10', page_views: 12 }] };
@@ -78,9 +111,22 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog);
     expect(plan.layout).toBe('matrix');
     const cells = scene.nodes.filter((n) => n.part === 'plot') as { x: number; w: number; pair: string[] }[];
-    expect(cells.map((c) => [c.x, c.w, c.pair])).toEqual([[0, 1, ['', '0']], [0, 1, ['', '10']], [0, 1, ['', '90']]]);
-    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual(['0–10', '10–20', '90–100']);
+    // Every bin has its cell, the ones nobody stopped in among them.
+    expect(cells.map((c) => [c.x, c.w, c.pair])).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => [0, 1, ['', String(from)]]));
+    expect(scene.nodes.filter((n) => n.part === 'y-axis').map((n) => (n as { text: string }).text)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((from) => from + '%–' + (from + 10) + '%'));
     expect(scene.nodes.some((n) => n.part === 'x-axis')).toBe(false);
+  });
+  it('scroll buckets draw as a histogram over the whole page, in percent, however few were read', () => {
+    const bins: ApiResult = { ...answer('countries'), columns: [{ kind: 'dimension', id: 'scroll_depth_bucket', label: 'Deepest scroll', valueType: 'scroll_bucket' }, answer('countries').columns[1]!], rows: [{ scroll_depth_bucket: '60', page_views: 5 }] };
+    const { query, result, catalog } = adapt(bins);
+    expect(catalog.dimensions.scroll_depth_bucket).toMatchObject({ type: 'number', unit: 'percent' });
+    const spec = { spec: 'view/0', query, layers: [{ mark: 'bar', encode: { x: 'scroll_depth_bucket', y: 'page_views' } }] } as Spec;
+    const scene = buildScene(resolve(spec, result, catalog), spec.query, result, catalog);
+    const ticks = scene.nodes.filter((n) => n.part === 'x-axis').map((n) => (n as { text: string }).text);
+    expect([ticks[0], ticks.at(-1)]).toEqual(['0%', '100%']);
+    // The one bin that was read is a tenth of the plot, where it stands on the page.
+    const bar = scene.nodes.find((n) => n.part === 'plot' && n.row === '60') as { x: number; w: number };
+    expect([bar.x, bar.w].map((n) => +n.toFixed(3))).toEqual([0.6, 0.1]);
   });
   it('a cell layer with no y is one row, and a binned row is labelled at its edges', () => {
     const catalog = { metrics: { arrivals: { label: 'Arrivals', unit: 'count' as const, polarity: 'none' as const } }, dimensions: { ago: { label: 'Seconds from now', type: 'number' as const } } };
@@ -125,7 +171,7 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
   });
   it('what it cannot adapt is an error that names the fix', () => {
     expect(() => adapt({ id: 'x', problem: {} } as unknown as ApiResult)).toThrow(/A failed query has a `problem`/);
-    expect(() => adapt({ ...answer('traffic'), columns: [...answer('traffic').columns, answer('countries').columns[0]!] })).toThrow(/two queries in the batch/);
+    expect(() => adapt({ ...answer('traffic'), columns: [...answer('traffic').columns, answer('countries').columns[0]!] })).toThrow(/hand them to adaptOverTime\(\)/);
     expect(() => adapt({ ...answer('goals'), columns: answer('goals').columns.filter((c) => c.kind !== 'metric') })).toThrow(/Ask for at least one metric/);
     expect(() => adapt({ ...answer('goals'), columns: answer('goals').columns.filter((c) => c.id !== 'event_occurrences'), rows: [], totals: { revenue: [] } })).toThrow(/"revenue" has no amount in any currency over this range\. Ask for a count beside it, or a longer range/);
     const odd = answer('countries');

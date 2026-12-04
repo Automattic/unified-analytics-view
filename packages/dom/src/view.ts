@@ -42,6 +42,9 @@ const stylesOf = (painters: LayoutPainter[]) => `@layer uav {
  * children: the view is their container, so a face is one size across the whole of it. Read inside the plot, which
  * is a container itself, the same token would give another. They are registered as lengths (motion.ts), which is what
  * makes each a size here and not a formula handed down. Where that fails a part reads the token for itself.
+ * Unthemed, the label is 1em of the host and the rest so much of it. An em in a token is read here, against the label
+ * the host has taken: so a container sizes a view by its own font-size, and a label token given in em (not 1em) would
+ * apply twice, once on the host and once here.
  * What follows from a face is written from it: a line of the legend, and the x axis, are as tall as their text needs. */
 .uav, .uav-ruler, .uav-error, .uav-facets { ${FACES.map((f) => `--uav-font-${f}: ${token('font-size-' + f)};`).join(' ')} --uav-em: 1em;
   --uav-legend-line: calc(var(--uav-font-label) * ${LEGEND_LINE} / ${DRAWN.label}); --uav-x-axis-block: ${X_AXIS_FACE}; }
@@ -147,8 +150,8 @@ const allStyles = () => (styled === registered ? styles : ((styled = registered)
 
 /** The two surface layouts of docs/archive/dom-painter-plan.md section 4.2. The surface owns them; they are here so that a
  * surface which is itself a custom element can adopt them into its shadow root. */
-export const SURFACE_CSS = `.ua-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ua-space-s, 0.75rem); }
-.ua-row { display: flex; gap: var(--ua-space-s, 0.75rem); }
+export const SURFACE_CSS = `.ua-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ua-space-s, 0.75em); }
+.ua-row { display: flex; gap: var(--ua-space-s, 0.75em); }
 .ua-row > ua-view { flex: 1 1 0; min-inline-size: 0; block-size: 100%; container-type: size; }`;
 export function surfaceSheet(): CSSStyleSheet {
   const sheet = new CSSStyleSheet();
@@ -444,8 +447,19 @@ export class UaView extends Base {
   #queue(): void {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
+    this.removeAttribute('state');                                          // what it shows is no longer what it was handed
     if (!UaView.#due.size && !UaView.#next) queueMicrotask(() => UaView.#flush());
     UaView.#due.add(this);
+  }
+
+  /** Where the view stands with what it was handed, for a host or a test to wait on, as the `state` attribute:
+   * `drawn`, painted and fitted; `refused`, saying what is wrong in place of the view; `loading`, an input still to
+   * come. It is absent from the moment an input changes until the view has caught up. `ua-drawn` and `ua-refused` say
+   * the first two as they happen, and both bubble: a refusal carries what is wrong as `detail.message`, for a host
+   * that shows it in its own way and hides the view's (`ua-view[state="refused"]`). A facet is drawn once its views are made: each says its own. */
+  #state(state: 'drawn' | 'refused' | 'loading', message?: string): void {
+    this.setAttribute('state', state);
+    if (state !== 'loading') this.dispatchEvent(new CustomEvent('ua-' + state, { bubbles: true, composed: true, ...(message != null && { detail: { message } }) }));
   }
 
   #input(name: Input, required: boolean): unknown {
@@ -474,6 +488,7 @@ export class UaView extends Base {
       check(spec, result, catalog);
       if (!Array.isArray(rules.fit)) throw new Error('The rules need "fit", an array of fit rules. Leave it out to use the defaults.');
       if (rules.patterns != null && typeof rules.patterns !== 'boolean') throw new Error('The rules give "patterns" as ' + JSON.stringify(rules.patterns) + '. It is true or false: write true to show a pattern beside each series\' colour, or leave it out.');
+      if (rules.definitions != null && typeof rules.definitions !== 'boolean') throw new Error('The rules give "definitions" as ' + JSON.stringify(rules.definitions) + '. It is true or false: write false for column headers that wear no mark of their definitions, or leave it out.');
       if (spec.facet != null) return this.#facets(spec, result, catalog, rules);
       this.#board?.remove(); this.#board = null;
       // Every painter's extras and rules, the built-in ones' and those registered since this module loaded, for custom
@@ -491,6 +506,7 @@ export class UaView extends Base {
       fig.dataset.marks = [...new Set(plan.layers.map((l) => l.mark))].join(' ');
       // Patterns beside colour are the container's to ask for. The stylesheet shows them unasked where the reader's settings do (chrome/pattern.ts).
       fig.toggleAttribute('data-patterns', rules.patterns === true);
+      fig.toggleAttribute('data-definitions', rules.definitions !== false);
       if (spec.title) fig.setAttribute('aria-label', spec.title); else fig.removeAttribute('aria-label');
       // The plot's natural heights are the context's, read by the stylesheet. The painter hard-codes neither.
       fig.style.setProperty('--uav-axes-height', rules.axes.height + 'em'); fig.style.setProperty('--uav-bare-height', rules.bare.height + 'em');
@@ -557,6 +573,7 @@ export class UaView extends Base {
     if (cells.length !== board.children.length || cells.some((c, i) => board.children[i] !== c)) board.replaceChildren(...cells);
     this.#fallback?.remove(); this.#fallback = null;
     this.#fig.hidden = true; this.#layout = null; this.#error.hidden = true; this.#loading.hidden = true; clearTimeout(this.#late);
+    this.#state('drawn');
     return false;
   }
 
@@ -573,6 +590,7 @@ export class UaView extends Base {
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
       if (win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth)) still(this.#root);
       else for (const copy of this.#ruler) still(copy);
+      this.#state('drawn');
     } catch (e) { this.#fail(e, true); }
   }
 
@@ -588,6 +606,7 @@ export class UaView extends Base {
       this.#loading.hidden = !!this.#board || (this.#layout != null && !this.#fig.hidden); this.#error.hidden = true;   // a facet's views stay up too
       clearTimeout(this.#late);
       this.#late = window.setTimeout(() => console.warn('<ua-view> is still waiting. ' + e.message, this), 10000);
+      this.#state('loading');
       return;
     }
     this.#loading.hidden = true;
@@ -597,6 +616,7 @@ export class UaView extends Base {
     if (!kept) { this.#root.adoptedStyleSheets = [sheet(doc, BASE_CSS)]; this.#fallback?.remove(); this.#fallback = null; this.#board?.remove(); this.#board = null; }
     this.#error.textContent = e instanceof Error ? e.message : String(e);
     this.#fig.hidden = !kept; this.#error.hidden = false;
+    this.#state('refused', this.#error.textContent ?? '');
   }
 
   /* The measured pass: after each paint, and in the frame after the room or the ruler changes size. It reads sizes

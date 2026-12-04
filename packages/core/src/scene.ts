@@ -90,7 +90,7 @@ export function xScale(rows: string[], scale: 'band' | 'point', lo: number, hi: 
 interface Draw {
   id: string;
   /** The series this is, where the layer is split into them. `rows` are then that series' alone. */
-  series?: string;
+  series?: string | undefined;
   /** The series are in one paint, by `detail`, and lie over each other: a line lets the ones under it show, so where many run together reads darker. */
   mass?: boolean;
   role: Role;
@@ -516,7 +516,8 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (guides.x && !xDim) x.nice(4);
     const [left, right] = x.domain() as [number, number], to = (n: number) => (n - left) / (right - left || 1);
     xv = to;
-    const xM = xDim ? undefined : metricOf(catalog, xOn);                 // a number dimension has no unit in the catalog, so its ticks are plain numbers
+    // A number dimension's ticks are in its unit, where the catalog says one, and plain numbers where it says none.
+    const xD = xDim ? catalog.dimensions[xDim]! : undefined, xM = xD ? (xD.unit ? { label: xD.label, unit: xD.unit, polarity: 'none' as const } : undefined) : metricOf(catalog, xOn);
     unit = { x: (key) => to(lo(key)), w: 0, cx: (key) => to((lo(key) + hi(key)) / 2), span: (key) => to(hi(key)) - to(lo(key)) };
     if (guides.x && keys.length) x.ticks(4).forEach((t, i, all) => {
       nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, true), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
@@ -722,7 +723,7 @@ const turnLayer = ({ label: _label, ...l }: Layer): Layer => {
 const turn = (n: SceneNode): SceneNode => {
   if (n.kind === 'rect') { const { x: _x, w: _w, y, y2, ...rest } = n; return { ...rest, part: 'rows', ...(y != null && { x: y }), ...(y2 != null && { x2: y2 }) }; }
   if (n.kind === 'line') { const { x = 0, x2 = x, y, y2 = y, ...rest } = n, a = 1 - x, b = 1 - x2; return { ...rest, part: 'rows', x: y, x2: y2, y: Math.min(a, b), ...(a !== b && { y2: Math.max(a, b) }) }; }
-  if (n.kind === 'circle') { const { x = 0, y, w, h, ...rest } = n; return { ...rest, part: 'rows', x: y, y: 1 - x, ...(h != null && { w: h }), ...(w != null && { h: w }) }; }
+  if (n.kind === 'circle') { const { x = 0, y, w, h, ...rest } = n; return { ...rest, part: 'rows', x: y!, y: 1 - x, ...(h != null && { w: h }), ...(w != null && { h: w }) }; }
   return n;
 };
 /* The marks a row's track draws, by name: the plot's own functions. A new mark is a function there. Text is not among them: it is set in the row, not on the scale. */
@@ -822,8 +823,11 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   const rank = (l: Layer) => { const j = cols.indexOf(l); return j > 0 && { rank: j }; };
   // Where the columns are headed, so is what the rows are: the dimension's name over the labels, from the start.
   if (cols.length > 1) nodes.push({ key: 'column:' + dim, part: 'columns', kind: 'text', text: catalog.dimensions[dim]!.label, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' });
+  // What a column's metric counts goes with its header, as it goes with the number (number, below): said when the header is pointed at.
+  const def = (l: Layer) => (l.series === 'delta' ? undefined : catalog.metrics[l.encode!.text as string]?.definition);
   if (cols.length > 1) cols.forEach((l) => {
-    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l) });
+    const note = def(l);
+    nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l), ...(note && { note }) });
   });
   // A mark with a field on color is painted by it, row by row: rows that share a value share a series colour, in the
   // order the values first come. The row's own dimension there is a colour for each row.
@@ -1203,10 +1207,10 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   const tick = (f: string, v: string) => F.dimension(v, catalog.dimensions[f]!);
   // Down the side a bin's label is the bin, start to end. Along the foot there is no room for that, and a bin is read
   // as on any binned axis: an edge at each end of it.
-  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y)), { rank: rank(j) })));
+  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y), catalog.dimensions[yf]), { rank: rank(j) })));
   const edges = xf != null && xs.length > 0 && xs.every((x) => end(xf, x) != null);
   if (xf != null) xs.forEach((x, i) => nodes.push(axisTick('x-axis', x, (i + (edges ? 0 : 0.5)) / nx, tick(xf, x), { anchor: edges && !i ? 'start' : 'middle', rank: rank(i) })));
-  if (edges) nodes.push(axisTick('x-axis', 'end', 1, String(end(xf!, xs[nx - 1]!)), { anchor: 'end' }));
+  if (edges) nodes.push(axisTick('x-axis', 'end', 1, tick(xf!, String(end(xf!, xs[nx - 1]!))), { anchor: 'end' }));
   // A row of the grid at a time, from the top: reading order. A layer at a time, the cells under the dots.
   const each = (draw: (x: string, y: string, i: number, j: number) => SceneNode) => ys.forEach((y, j) => xs.forEach((x, i) => nodes.push(draw(x, y, i, j))));
   if (cell) each((x, y, i, j) => ({ key: ids[layers.indexOf(cell)] + ':' + x + ':' + y, part: 'plot', kind: 'rect', x: i / nx, w: 1 / nx, y: 1 - (j + 1) / ny, h: 1 / ny, pair: [x, y], paint: seq!.paint(at!.get(x + '\n' + y)), layer: 'data', role: roleOf(cell) }));
@@ -1234,7 +1238,7 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
 /** The value shown as the number, formatted. */
 export function tldrValueText(catalog: Catalog, q: Query, result: Result, compact?: boolean, F: Formats = formats()): string {
   const m = q.metrics[0]!, M = catalog.metrics[m]!;
-  return F.value(M.instant ? result.totals[m] || 0 : result.meta.empty ? 0 : result.totals[m], M, compact ? 'compact' : undefined);
+  return F.value(M.instant ? (result.totals[m] === null ? null : result.totals[m] || 0) : result.meta.empty ? 0 : result.totals[m], M, compact ? 'compact' : undefined);
 }
 
 /* The tldr value: a total from the engine, a delta if the query compares, and a derived note.
@@ -1245,9 +1249,9 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
   const value = (text: string, short = text) => nodes.push({ key: 'value', part: 'number', kind: 'text', text, ...(short !== text && { short }), anchor: 'start', font: 'display', paint: 'ink', layer: 'data', ...(M.definition && { note: M.definition }) });
   const sub = (text: string, rank?: number) => nodes.push({ key: 'sub', part: 'number', kind: 'text', text, anchor: 'start', font: 'tick', paint: 'ink.muted', layer: 'guide', ...(rank && { rank }) });
   if (M.instant) {
-    const n = t[m] || 0;
+    const known = t[m] !== null, n = t[m] || 0;                                // null is a count the engine does not know: a dash, and not "0"
     nodes.push({ key: 'pulse', part: 'number', kind: 'circle', paint: n > 0 ? 'live' : 'ink.muted', pulse: n > 0, layer: 'data' });
-    value(F.value(n, M)); sub(F.say('now'));
+    value(F.value(known ? n : null, M)); sub(F.say('now'));
     return nodes;
   }
   if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, false, F)); return nodes; }
@@ -1279,6 +1283,7 @@ function checkValues(result: Result, catalog: Catalog): void {
   };
   result.rows.forEach((r, i) => check(r, 'row ' + (i + 1)));
   check(result.totals, 'its totals');
+  if (result.other) check(result.other, 'its other');
   for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]'));
 }
 

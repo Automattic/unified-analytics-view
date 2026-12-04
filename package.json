@@ -5,7 +5,7 @@
   "scripts": {
     "test": "vitest run --dir test",
     "bench": "pnpm --filter @unified-analytics/bench dev",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.strict.json",
     "agent": "node packages/agent/src/server.ts"
   },
   "devDependencies": {
@@ -28,6 +28,7 @@
     "d3-array": "^3.2.4",
     "d3-scale": "^4.0.2",
     "d3-shape": "^3.2.0",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "utopia-core": "^1.6.0",
     "vitest": "^5.0.3"

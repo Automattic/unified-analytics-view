@@ -98,8 +98,23 @@ describe('a proposal folded into the filter held', () => {
   it('extend on a categorical dimension is a toggle: the order it is drawn in is no order of its values', () => {
     expect(fold({ channel: 'Search' }, { channel: 'Email' }, 'extend')).toEqual({ channel: ['Search', 'Email'] });
   });
+  it('a run proposed whole, as a drag proposes one: held as it is, let go where it is held already, and taken in by a run reached to it', () => {
+    const day = (d: number) => '2026-09-' + d, run = (a: number, b: number) => ({ 'date.day': { from: day(a), to: day(b) } });
+    expect(fold(null, run(21, 27))).toEqual(run(21, 27));
+    expect(fold({ 'date.day': day(14), device: 'Mobile' }, run(21, 27))).toEqual({ ...run(21, 27), device: 'Mobile' });
+    expect(fold(run(21, 27), run(21, 27))).toBeNull();
+    expect(fold(run(21, 27), run(22, 27))).toEqual(run(22, 27));
+    // With Cmd or Ctrl a run has no list to join: it stands in place of what was held, or leaves.
+    expect(fold({ 'date.day': [day(14), day(15)] }, run(21, 27), 'toggle')).toEqual(run(21, 27));
+    expect(fold(run(21, 27), run(21, 27), 'toggle')).toBeNull();
+    // With Shift what is held grows to take the run in.
+    expect(fold(run(21, 24), run(26, 28), 'extend')).toEqual(run(21, 28));
+    expect(fold({ 'date.day': day(25) }, run(21, 23), 'extend')).toEqual(run(21, 25));
+    expect(fold({ 'date.day': { from: day(21) } }, run(14, 16), 'extend')).toEqual({ 'date.day': { from: day(14) } });   // an end left open stays open
+    expect(fold(null, run(21, 27), 'extend')).toEqual(run(21, 27));
+  });
   it('and every filter it makes is one a query may hold', () => {
-    const made = [fold({ channel: 'Search' }, { channel: 'Social' }, 'toggle')!, fold({ 'date.day': '2026-09-21' }, { 'date.day': '2026-09-27' }, 'extend')!];
+    const made = [fold({ channel: 'Search' }, { channel: 'Social' }, 'toggle')!, fold({ 'date.day': '2026-09-21' }, { 'date.day': '2026-09-27' }, 'extend')!, fold(null, { 'date.day': { from: '2026-09-21', to: '2026-09-27' } })!];
     for (const where of made) expect(() => runQuery({ metrics: ['visitors'], where })).not.toThrow();
   });
 });

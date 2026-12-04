@@ -163,6 +163,9 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     return f;
   };
   // A length of time, from milliseconds, in the largest terms that read: "340ms", "1.2s", "2m 05s", "1h 05m".
+  // ponytail: outside English the two terms are each Intl's, joined by a space, and the second keeps English's two digits.
+  // A fall of a minute or more in a script that runs from the right leads with Intl's left-to-right mark, which may
+  // order the second term wrongly: not yet seen in a browser. Intl.DurationFormat says both as one, where a host has it.
   function duration(ms: number): string {
     const neg = ms < 0, sign = neg ? '-' : '', a = Math.abs(ms), s = a / 1000, t = Math.round(s), of = (v: number) => (neg ? -v : v);
     const two = t < 3600 ? [Math.floor(t / 60), t % 60] as const : [Math.floor(t / 3600), Math.floor((t % 3600) / 60)] as const, [big, small] = t < 3600 ? ['minute', 'second'] as const : ['hour', 'minute'] as const;

@@ -70,6 +70,62 @@ describe('the element, in a document', () => {
     expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
     view.remove();
   });
+  it('makes a series\' legend entry a thing to choose: it brings its series out, and proposes the filter the series is', async () => {
+    const spec = moreSamples.series!.spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog }), root = view.shadowRoot!;
+    const split = spec.query.by![1]!, legend = root.querySelector<HTMLElement>('.uav-legend[data-names]')!, entries = [...legend.children] as HTMLElement[], names = entries.map((el) => el.getAttribute('data-series')!);
+    const paths = () => [...root.querySelectorAll('.uav-plot path[data-series]')], state = (el: Element) => [el.getAttribute('data-interaction'), el.hasAttribute('data-focus'), el.getAttribute('data-emphasis')];
+    // A listbox of its own, after the points', and each entry an option by its name.
+    expect([legend.getAttribute('role'), legend.getAttribute('tabindex'), legend.getAttribute('aria-label'), legend.getAttribute('aria-orientation')]).toEqual(['listbox', '0', catalog.dimensions[split]!.label, 'horizontal']);
+    expect(entries.map((el) => [el.getAttribute('role'), el.getAttribute('aria-selected')])).toEqual(names.map(() => ['option', 'false']));
+    // The pointer over an entry holds it, and every atom of its series is Highlighted with the rest of the plot Dimmed. No point is held.
+    entries[1]!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(entries.map(state)).toEqual([[null, false, null], ['hover', false, 'highlighted'], [null, false, null]]);
+    expect(paths().length).toBeGreaterThan(2);
+    for (const p of paths()) expect(p.getAttribute('data-emphasis')).toBe(p.getAttribute('data-series') === names[1] ? 'highlighted' : 'dimmed');
+    expect(root.querySelector('.uav-labels [data-series="' + names[1] + '"]')!.getAttribute('data-emphasis')).toBe('highlighted');
+    expect(root.querySelectorAll('.uav-hits [data-interaction]').length).toBe(0);
+    // A click proposes the series as the filter it is, and how it was activated. The view keeps nothing.
+    const proposed: unknown[] = []; let activated = 0;
+    view.addEventListener('ua-select', (e) => proposed.push((e as CustomEvent).detail)); view.addEventListener('ua-activate', () => activated++);
+    entries[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    entries[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+    expect(proposed).toEqual([{ key: names[1], where: { [split]: names[1] }, how: 'pick' }, { key: names[1], where: { [split]: names[1] }, how: 'toggle' }]);
+    expect(activated).toBe(0);                                             // a series is no row to activate
+    expect(entries[1]!.hasAttribute('data-selected')).toBe(false);
+    // The host keeps it, and the entry says so with every atom of its series. The mouse leaving lets go of the entry, never of the selection.
+    view.selected = { [split]: names[1]! };
+    expect(entries.map((el) => el.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+    legend.parentElement!.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    expect(root.querySelectorAll('.uav-body [data-emphasis], .uav-body [data-interaction]').length).toBe(0);
+    expect(entries[1]!.hasAttribute('data-selected')).toBe(true);
+    // The keys: nothing chosen on focus, the arrows step and stop at the ends, Enter activates, Escape lets go.
+    const key = (k: string, more: object = {}) => legend.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...more }));
+    legend.focus();
+    expect(entries.some((el) => el.hasAttribute('data-focus'))).toBe(false);
+    key('ArrowRight'); key('ArrowRight'); key('ArrowRight'); key('ArrowRight');
+    expect(entries.map(state)).toEqual([[null, false, null], [null, false, null], [null, true, 'highlighted']]);
+    expect(legend.getAttribute('aria-activedescendant')).toBe(entries[2]!.id);
+    key('Enter', { shiftKey: true });
+    expect(proposed[2]).toEqual({ key: names[2], where: { [split]: names[2] }, how: 'extend' });
+    key('Escape');
+    expect(root.querySelectorAll('.uav-body [data-emphasis], .uav-body [data-focus]').length).toBe(0);
+    expect(legend.hasAttribute('aria-activedescendant')).toBe(false);
+    // A point chosen takes the key's place.
+    key('ArrowLeft');
+    root.querySelector('.uav-hits [data-row]')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(entries.some((el) => el.hasAttribute('data-focus'))).toBe(false);
+    expect(root.querySelectorAll('.uav-hits [data-interaction]').length).toBe(1);
+    view.remove();
+  });
+  it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
+    const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
+    expect(legend.children.length).toBeGreaterThan(1);
+    expect([legend.getAttribute('role'), legend.getAttribute('tabindex')]).toEqual([null, null]);
+    expect(view.shadowRoot!.querySelector('.uav-labels')!.getAttribute('aria-hidden')).toBe('true');
+    legend.children[0]!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(view.shadowRoot!.querySelectorAll('.uav-body [data-emphasis], .uav-body [data-interaction]').length).toBe(0);
+    view.remove();
+  });
   it('gives every column of a list its header and its cells in one track', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
       layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };

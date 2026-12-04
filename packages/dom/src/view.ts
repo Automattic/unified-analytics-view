@@ -42,6 +42,9 @@ const stylesOf = (painters: LayoutPainter[]) => `@layer uav {
  * children: the view is their container, so a face is one size across the whole of it. Read inside the plot, which
  * is a container itself, the same token would give another. They are registered as lengths (motion.ts), which is what
  * makes each a size here and not a formula handed down. Where that fails a part reads the token for itself.
+ * Unthemed, the label is 1em of the host and the rest so much of it. An em in a token is read here, against the label
+ * the host has taken: so a container sizes a view by its own font-size, and a label token given in em (not 1em) would
+ * apply twice, once on the host and once here.
  * What follows from a face is written from it: a line of the legend, and the x axis, are as tall as their text needs. */
 .uav, .uav-ruler, .uav-error, .uav-facets { ${FACES.map((f) => `--uav-font-${f}: ${token('font-size-' + f)};`).join(' ')} --uav-em: 1em;
   --uav-legend-line: calc(var(--uav-font-label) * ${LEGEND_LINE} / ${DRAWN.label}); --uav-x-axis-block: ${X_AXIS_FACE}; }
@@ -147,8 +150,8 @@ const allStyles = () => (styled === registered ? styles : ((styled = registered)
 
 /** The two surface layouts of docs/archive/dom-painter-plan.md section 4.2. The surface owns them; they are here so that a
  * surface which is itself a custom element can adopt them into its shadow root. */
-export const SURFACE_CSS = `.ua-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ua-space-s, 0.75rem); }
-.ua-row { display: flex; gap: var(--ua-space-s, 0.75rem); }
+export const SURFACE_CSS = `.ua-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ua-space-s, 0.75em); }
+.ua-row { display: flex; gap: var(--ua-space-s, 0.75em); }
 .ua-row > ua-view { flex: 1 1 0; min-inline-size: 0; block-size: 100%; container-type: size; }`;
 export function surfaceSheet(): CSSStyleSheet {
   const sheet = new CSSStyleSheet();

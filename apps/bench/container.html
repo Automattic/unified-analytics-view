@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Container type</title>
+  <!-- No theme on this page: no token is set, so every view is in its fallbacks, and its container's type sizes it. -->
+  <style>
+    body { margin: 1rem; font-family: system-ui, sans-serif; }
+    nav, #controls { display: flex; flex-wrap: wrap; gap: 1em; align-items: center; margin-block-end: 1em; }
+    fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: .75em; }
+    #views { display: flex; flex-wrap: wrap; gap: 2em; align-items: start; }
+    #views section { inline-size: 24em; display: grid; gap: 1em; }
+    #views h2 { font-size: 1em; margin: 0; }
+    #views .ua-row { block-size: 4em; }
+    small { display: block; opacity: .7; }
+  </style>
+</head>
+<body>
+  <!-- bench:nav -->
+  <form id="controls">
+    <fieldset><legend>The page's root</legend>
+      <label><input type="radio" name="root" value="100%" checked> 100%</label>
+      <label><input type="radio" name="root" value="62.5%"> 62.5%</label>
+      <label><input type="radio" name="root" value="150%"> 150%</label>
+    </fieldset>
+  </form>
+  <main id="views"></main>
+  <script type="module" src="/src/container.ts"></script>
+</body>
+</html>

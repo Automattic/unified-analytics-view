@@ -61,7 +61,7 @@ A test waits on `ua-view[state="drawn"]`. It does not wait on, or read, the clas
 
 Until the packages are published, a host keeps a copy of their source. `scripts/copy-to-host.sh <host>/packages` writes it, byte for byte, with the commit it copied. Keep no patch in the copy: a change the host needs is made here first.
 
-The copy imports with `.ts` extensions, so a tsconfig in the host that typechecks it sets `allowImportingTsExtensions`. This repository typechecks the copied packages under a host's stricter flags (`tsconfig.strict.json`).
+The copy imports with `.ts` extensions, so every tsconfig in the host whose program reaches it must allow them: `allowImportingTsExtensions` where nothing is emitted, `rewriteRelativeImportExtensions` where something is. Set it once, in the tsconfig the host's packages extend. Spacefast found its consumers one failed build at a time: a package reaches the copy through any package it compiles the source of. This repository typechecks the copied packages under a host's stricter flags (`tsconfig.strict.json`).
 
 ## Knowing what will show, before a browser
 

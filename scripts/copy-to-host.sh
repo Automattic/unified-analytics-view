@@ -2,7 +2,7 @@
 # Copy the packages a host vendors into it, byte for byte: core, dom, geo and spacefast, source only.
 #   scripts/copy-to-host.sh <the host's packages folder>      e.g. ../spacefast-monorepo/packages
 # The host keeps them as ua-core, ua-dom, ua-geo and ua-spacefast, with its own package.json in each. Nothing is
-# rewritten, so a tsconfig there that typechecks them sets allowImportingTsExtensions. The commit copied is written to
+# rewritten, so every tsconfig there that reaches them allows .ts imports (docs/host-guide.md). The commit copied is written to
 # ua-core/UPSTREAM, so the host says which source it has.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)

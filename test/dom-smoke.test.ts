@@ -86,8 +86,11 @@ describe('the element, in a document', () => {
     send(1, 'pointerdown', { button: 2, buttons: 2 }); send(4, 'pointermove', { buttons: 2 }); send(4, 'pointerup', { button: 2, buttons: 0 });
     // A button let go where the view could not see it ends the drag at the next move.
     send(1, 'pointerdown'); send(4, 'pointermove'); send(5, 'pointermove', { buttons: 0 }); expect(frame()).toBeNull(); send(5, 'pointerup', { buttons: 0 });
-    // A hand that slips onto the next point has not dragged: under half an em it is still a press.
+    // A hand that slips onto the next point has not dragged: under half an em it is still a press, and a click on the
+    // point it pressed, though the browser sends the click itself to neither point.
+    await new Promise((r) => setTimeout(r));                               // past the click the last drag would end in
     send(3, 'pointerdown'); send(4, 'pointermove', { clientX: 62 }); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0, clientX: 62 });
+    expect(said.pop()).toEqual({ key: String(day(3)), where: { 'date.day': day(3) }, how: 'pick' });
     // Escape gives a drag up, and so does letting go where the view does not hear it: the next drag over it is another's.
     send(1, 'pointerdown'); send(4, 'pointermove'); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });
     send(1, 'pointerdown'); window.dispatchEvent(new PointerEvent('pointerup')); send(4, 'pointermove'); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });

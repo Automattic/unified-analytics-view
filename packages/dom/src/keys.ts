@@ -409,6 +409,8 @@ export class Keys {
   #how: 'keys' | 'pointer' = 'pointer';
   // What a crosshair says at each row of a plot of lines, the dimension on x, and the crosshair once one is drawn.
   #cross = new Map<string, CrossMark[]>(); #x: string | undefined; #crossEl: HTMLElement | null = null;
+  // Whether a drag has just been let go, so that the click it ends in is not a point's (#drag).
+  #dragged = false;
 
   constructor(host: HTMLElement, fig: HTMLElement, body: HTMLElement) {
     this.#host = host; this.#fig = fig; this.#body = body;
@@ -451,7 +453,7 @@ export class Keys {
 
   /** Bind the drag, once, to the body: a mouse pressed on a point of a plot whose x has an order, moved to another and
    * let go proposes the run between them. Until it reaches a second point, and has moved half an em, it is a press,
-   * and the click it ends in is the point's: on a plot of many days a point is a pixel wide, and a hand that slips
+   * and a click on the point it pressed: on a plot of many days a point is a pixel wide, and a hand that slips
    * one has not dragged. From there the view holds the pointer, so the drag goes on past the plot's edge and stops at
    * its last point, and the click that follows is on no point and activates none. Back at the point it began on it is
    * no run, and proposes nothing, and Escape gives it up. */
@@ -469,7 +471,8 @@ export class Keys {
       // A press let go outside the view is over, though the body never hears of it; so is one given up with Escape,
       // and one whose pointer the browser takes back. The body hears its own first, and proposes there.
       const on = { signal: (heard = new AbortController()).signal };
-      addEventListener('pointerup', end, on); addEventListener('pointercancel', end, on);
+      const over = (p: PointerEvent) => { if (p.pointerId === id) end(); };                  // its own pointer's end, and no other's
+      addEventListener('pointerup', over, on); addEventListener('pointercancel', over, on);
       addEventListener('keydown', (k) => { if (k.key === 'Escape') end(); }, { ...on, capture: true });
       this.#box()?.addEventListener('lostpointercapture', end, on);
     });
@@ -491,6 +494,13 @@ export class Keys {
     body.addEventListener('pointerup', (e) => {
       if (from == null || e.pointerId !== id) return;
       const at = (k: string | null) => this.#rows[this.#keys.indexOf(k ?? '')]?.[0], where = to != null && to !== from ? runOf(this.#x, at(from), at(to)) : null;
+      // A press let go on the next point over, short of a drag, is a click on the point it pressed. The browser sends
+      // that click to what holds the two, which is no point, so it is activated here.
+      const slip = to == null && (point(e) ?? this.#under(e.clientX)) !== from ? from : null;
+      if (slip != null) { this.#show(slip, null, 'pointer'); this.#activate('pointer', e); }
+      // The click that follows either is spent, wherever a browser sends it: back on the point a drag began on, it
+      // activates none. It follows at once, so the next turn of the loop is past it.
+      if (to != null || slip != null) { this.#dragged = true; setTimeout(() => { this.#dragged = false; }); }
       end();
       if (where) propose(this.#host, null, where, gestureOf(e));
     });
@@ -503,13 +513,18 @@ export class Keys {
     const box = this.#box(), type = this.#x == null ? undefined : this.#catalog?.dimensions[this.#x]?.type;
     return !!box && box.classList.contains('uav-hits') && box.dataset.hits === 'x' && (type === 'time' || type === 'number');
   }
-  /** The point on show that a place across the screen is in: the last that starts at or before it, and the first where
-   * none does. A plot's points tile it from the left whichever way the page reads. */
+  /** The point on show that a place across the screen is in: the one that starts nearest at or before it, and the
+   * leftmost where none does. A plot's points tile it from the left whichever way the page reads. */
   #under(x: number): string | null {
     const box = this.#box();
-    let at: HTMLElement | undefined;
-    for (const el of box ? this.#points(box) : []) if (!at || el.getBoundingClientRect().left <= x) at = el;
-    return at?.getAttribute('data-row') ?? null;
+    // By where each is, and not by the order of the rows, which an engine may send ranked.
+    let at: HTMLElement | undefined, best = -Infinity, first: HTMLElement | undefined, least = Infinity;
+    for (const el of box ? this.#points(box) : []) {
+      const left = el.getBoundingClientRect().left;
+      if (left <= x && left > best) { at = el; best = left; }
+      if (left < least) { first = el; least = left; }
+    }
+    return (at ?? first)?.getAttribute('data-row') ?? null;
   }
   /** Frame the run a drag is along, from one point to another, or take the frame away. */
   #frame(from: string | null, to: string | null): void {
@@ -707,6 +722,7 @@ export class Keys {
    * them, whether or not the row has a point on show. */
   #activate(how: How, e?: Event): boolean {
     const box = this.#box();
+    if (how === 'pointer' && this.#dragged) return false;
     if (this.#at == null || (how === 'keys' && (!box || !this.#points(box).some((el) => el.getAttribute('data-row') === this.#at)))) return false;
     const i = this.#keys.indexOf(this.#at!), rows = this.#rows[i] ?? [], row = this.#pair(i) ?? rows[0];
     if (row) this.#host.dispatchEvent(new CustomEvent('ua-activate', { bubbles: true, composed: true, detail: { row, rows } }));

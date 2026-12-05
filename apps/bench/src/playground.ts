@@ -39,8 +39,8 @@ const requery = (spec: Spec, where: Where) => {
 };
 view.addEventListener('ua-select', (e) => {
   let next = select(view.selected, (e as CustomEvent<Proposal>).detail, catalog), refused = '';
-  // The spec the view is drawing, which is not the editor's while that one is refused.
-  const spec = view.spec as Spec | undefined, d = zooms.checked && next ? (spec?.query?.by ?? []).find((by) => isRun(next![by])) : undefined;
+  // The spec the view is drawing. While the editor's is refused the two differ, and a zoom would write over the edit: the run is marked.
+  const spec = view.spec as Spec | undefined, d = zooms.checked && next && !editor.hasAttribute('aria-invalid') ? (spec?.query?.by ?? []).find((by) => isRun(next![by])) : undefined;
   if (spec && d) {
     const where = { ...spec.query.where, [d]: next![d]! };
     try { runQuery({ ...spec.query, where }, new FormData(controls).get('scenario') as Scenario); } catch (err) { refused = (err as Error).message; }

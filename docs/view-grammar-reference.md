@@ -245,7 +245,7 @@ The list holds companions of the query's metrics and nothing else. A metric ther
 
 A value is matched as the engine writes it. One the axis does not have is not drawn and is no error, so a view does not break when its range moves past a date.
 
-**A dot at a value** (Proposed; Open 25). A point annotation is a `dot` that says which value of x it is at, as a rule does. It is the plot's own dot, of the rows that have the value and of no other, so it stands on its line at the row's own y. Its `label` is what the author says of that point:
+**A dot at a value** (Proposed; Open 27). A point annotation is a `dot` that says which value of x it is at, as a rule does. It is the plot's own dot, of the rows that have the value and of no other, so it stands on its line at the row's own y. Its `label` is what the author says of that point:
 
 ```json
 { "query": { "metrics": ["visitors"], "by": ["date.day"], "range": "28d" },
@@ -1007,7 +1007,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 22. Settled: Decided 70.
 23. Settled: Decided 75.
 24. Settled: Decided 87.
-25. A point annotation: whether a `dot` reads `at` and `label`, as a `rule` does (section 6, "A dot at a value"). It is built so, as a first form to judge, and adds no field: Decided 46 already says a mark's place may be said as a value. Recommendation: keep it. The alternative is a mark or a spec field of its own for annotations, which would say again what `dot`, `at` and `label` say, and would be one more thing no other mark composes with. Also his: whether the words stand in the point labels' face and place, as built, or as a rule's label does; and what a point wears where only some rows have a dot. As built the dot wears the outline and the point keeps its share's frame and its crosshair, where a plot with a dot on every row has the outline alone.
+27. A point annotation: whether a `dot` reads `at` and `label`, as a `rule` does (section 6, "A dot at a value"). It is built so, as a first form to judge, and adds no field: Decided 46 already says a mark's place may be said as a value. Recommendation: keep it. The alternative is a mark or a spec field of its own for annotations, which would say again what `dot`, `at` and `label` say, and would be one more thing no other mark composes with. Also his: whether the words stand in the point labels' face and place, as built, or as a rule's label does; and what a point wears where only some rows have a dot. As built the dot wears the outline and the point keeps its share's frame and its crosshair, where a plot with a dot on every row has the outline alone.
 
 ---
 

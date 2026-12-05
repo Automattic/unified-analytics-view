@@ -65,7 +65,7 @@ describe('the element, in a document', () => {
     const hits = Array.from(view.shadowRoot!.querySelectorAll<HTMLElement>('.uav-hits > [data-row]')), day = (i: number) => result.rows[i]!['date.day'];
     const said: { key: unknown; where: unknown; how: unknown }[] = [];
     view.addEventListener('ua-select', (e) => said.push((e as CustomEvent).detail));
-    const send = (i: number, type: string, init: object = {}) => hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, ...init }));
+    const send = (i: number, type: string, init: object = {}) => hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: i * 20, ...init }));
     const frame = () => view.shadowRoot!.querySelector<HTMLElement>('.uav-drag > i');
     send(3, 'pointerdown');
     expect(frame()).toBeNull();                                            // a press alone is no drag
@@ -86,6 +86,13 @@ describe('the element, in a document', () => {
     send(1, 'pointerdown', { button: 2, buttons: 2 }); send(4, 'pointermove', { buttons: 2 }); send(4, 'pointerup', { button: 2, buttons: 0 });
     // A button let go where the view could not see it ends the drag at the next move.
     send(1, 'pointerdown'); send(4, 'pointermove'); send(5, 'pointermove', { buttons: 0 }); expect(frame()).toBeNull(); send(5, 'pointerup', { buttons: 0 });
+    // A hand that slips onto the next point has not dragged: under half an em it is still a press.
+    send(3, 'pointerdown'); send(4, 'pointermove', { clientX: 62 }); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0, clientX: 62 });
+    // Escape gives a drag up, and so does letting go where the view does not hear it: the next drag over it is another's.
+    send(1, 'pointerdown'); send(4, 'pointermove'); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });
+    send(1, 'pointerdown'); window.dispatchEvent(new PointerEvent('pointerup')); send(4, 'pointermove'); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });
+    // And a second pointer's moves are not the drag's.
+    send(1, 'pointerdown'); send(4, 'pointermove', { pointerId: 7 }); expect(frame()).toBeNull(); send(1, 'pointerup', { buttons: 0 });
     expect(said).toHaveLength(2);
     view.remove();
   });
@@ -96,7 +103,7 @@ describe('the element, in a document', () => {
     let said = 0;
     view.addEventListener('ua-select', () => said++);
     expect(hits.length).toBeGreaterThan(2);
-    for (const [i, type] of [[0, 'pointerdown'], [2, 'pointermove'], [2, 'pointerup']] as const) hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
+    for (const [i, type] of [[0, 'pointerdown'], [2, 'pointermove'], [2, 'pointerup']] as const) hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: i * 20 }));
     expect(view.shadowRoot!.querySelector('.uav-drag')).toBeNull();
     expect(said).toBe(0);
     view.remove();

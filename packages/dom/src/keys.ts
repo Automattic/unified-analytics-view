@@ -450,35 +450,50 @@ export class Keys {
   }
 
   /** Bind the drag, once, to the body: a mouse pressed on a point of a plot whose x has an order, moved to another and
-   * let go proposes the run between them. Until it reaches a second point it is a press, and the click it ends in is
-   * the point's. From there the view holds the pointer, so the drag goes on past the plot's edge and stops at its last
-   * point, and the click that follows is on no point and activates none. Back at the point it began on it is no run,
-   * and proposes nothing. */
+   * let go proposes the run between them. Until it reaches a second point, and has moved half an em, it is a press,
+   * and the click it ends in is the point's: on a plot of many days a point is a pixel wide, and a hand that slips
+   * one has not dragged. From there the view holds the pointer, so the drag goes on past the plot's edge and stops at
+   * its last point, and the click that follows is on no point and activates none. Back at the point it began on it is
+   * no run, and proposes nothing, and Escape gives it up. */
   #drag(row: (e: Event) => string | null): void {
     const body = this.#body;
-    let from: string | null = null, to: string | null = null;
-    const end = () => { from = to = null; this.#frame(null, null); };
+    // Where it began and has reached, the pointer it is, where across the screen it was pressed, and what is listening for its end.
+    let from: string | null = null, to: string | null = null, id = -1, x0 = 0, heard: AbortController | null = null;
+    const end = () => { from = to = null; heard?.abort(); heard = null; this.#frame(null, null); };
     // A point of the plot, and not what echoes one elsewhere: a legend's entry, a rug's tick.
     const point = (e: Event) => (this.#box()?.contains(e.target as Node) ? row(e) : null);
-    body.addEventListener('pointerdown', (e) => { end(); if (e.pointerType === 'mouse' && e.button === 0 && this.#runs()) from = point(e); });
+    body.addEventListener('pointerdown', (e) => {
+      end();
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !this.#runs() || (from = point(e)) == null) return;
+      id = e.pointerId; x0 = e.clientX;
+      // A press let go outside the view is over, though the body never hears of it; so is one given up with Escape,
+      // and one whose pointer the browser takes back. The body hears its own first, and proposes there.
+      const on = { signal: (heard = new AbortController()).signal };
+      addEventListener('pointerup', end, on); addEventListener('pointercancel', end, on);
+      addEventListener('keydown', (k) => { if (k.key === 'Escape') end(); }, { ...on, capture: true });
+      this.#box()?.addEventListener('lostpointercapture', end, on);
+    });
     body.addEventListener('pointermove', (e) => {
-      if (from == null) return;
-      // A button let go where the view could not see it, over another window: the drag is over.
+      if (from == null || e.pointerId !== id) return;
+      // A button let go where nothing could see it, over another window: the drag is over.
       if (!(e.buttons & 1)) return end();
       // Held, the pointer's events are the holder's and name no point: the one it is over is found by where it is.
       const k = point(e) ?? this.#under(e.clientX);
       if (k == null || k === (to ?? from)) return;
-      if (to == null) try { this.#box()?.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is already gone has nothing to hold */ }
+      if (to == null) {
+        if (Math.abs(e.clientX - x0) < (parseFloat(getComputedStyle(body).fontSize) || 16) / 2) return;
+        try { this.#box()?.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is already gone has nothing to hold */ }
+      }
       to = k;
       this.#show(k, null, 'pointer');
       this.#frame(from, to);
     });
     body.addEventListener('pointerup', (e) => {
+      if (from == null || e.pointerId !== id) return;
       const at = (k: string | null) => this.#rows[this.#keys.indexOf(k ?? '')]?.[0], where = to != null && to !== from ? runOf(this.#x, at(from), at(to)) : null;
       end();
       if (where) propose(this.#host, null, where, gestureOf(e));
     });
-    body.addEventListener('pointercancel', end);
     // A press that is on its way to being a drag selects no text of the axes it passes.
     body.addEventListener('selectstart', (e) => { if (from != null) e.preventDefault(); });
   }

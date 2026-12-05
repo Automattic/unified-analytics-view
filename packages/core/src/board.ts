@@ -52,7 +52,8 @@ export function select(held: Where | null | undefined, { where, how = 'pick' }: 
     return none(next);
   }
   for (const d of dims) {
-    const v = value(d), h = next[d], ordered = catalog.dimensions[d]?.type === 'time' || catalog.dimensions[d]?.type === 'number', run = where[d];
+    // A dimension held to a list of none is not held: a host may hand one in, though nothing here makes one.
+    const v = value(d), h = Array.isArray(next[d]) && !(next[d] as unknown[]).length ? undefined : next[d], ordered = catalog.dimensions[d]?.type === 'time' || catalog.dimensions[d]?.type === 'number', run = where[d];
     if (isRun(run)) {
       // The lesser of two ends, or the greater, and neither where one is open.
       const l = listed(h), outer = (a: string | number | undefined, b: string | number | undefined, up: boolean) => (a == null || b == null ? undefined : (up ? a > b : a < b) ? a : b);

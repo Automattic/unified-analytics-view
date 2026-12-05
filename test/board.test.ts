@@ -112,6 +112,9 @@ describe('a proposal folded into the filter held', () => {
     expect(fold({ 'date.day': day(25) }, run(21, 23), 'extend')).toEqual(run(21, 25));
     expect(fold({ 'date.day': { from: day(21) } }, run(14, 16), 'extend')).toEqual({ 'date.day': { from: day(14) } });   // an end left open stays open
     expect(fold(null, run(21, 27), 'extend')).toEqual(run(21, 27));
+    // A list of none, which a host may hand in, is nothing held.
+    expect(fold({ 'date.day': [] }, run(21, 27), 'extend')).toEqual(run(21, 27));
+    expect(fold({ 'date.day': [] }, { 'date.day': day(21) }, 'extend')).toEqual({ 'date.day': day(21) });
   });
   it('and every filter it makes is one a query may hold', () => {
     const made = [fold({ channel: 'Search' }, { channel: 'Social' }, 'toggle')!, fold({ 'date.day': '2026-09-21' }, { 'date.day': '2026-09-27' }, 'extend')!, fold(null, { 'date.day': { from: '2026-09-21', to: '2026-09-27' } })!];

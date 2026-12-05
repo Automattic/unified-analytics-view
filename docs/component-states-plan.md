@@ -169,4 +169,11 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Rule 6 holds for a box and not for a shape,** as it did in Figma for focus alone (below). Round a bar or a dot the focus outline stands clear of the frame, and in a row it keeps the edge while the frame steps in. An arc and a region have one edge, so a selected one under the keys wears focus's colour at the width of both, and its frame is not seen until the keys move on.
 - **A holder's own focus outline lies over the frames at its edge** while it has the keyboard: a band's segments at their top and foot, and a grid's outer cells.
 
+**A drag for a run, December 4.** Built in code alone, for David to judge (reference, section 13 and Open 9). It is version 4's drag to zoom, said as a selection: a mouse dragged along a plot whose x is a time or a number proposes the run it crossed on `ua-select`, and a host that zooms puts the run in its query. Against this plan:
+- **The band of a drag is chrome and no state.** It is one box over the plot, in the pointer's look (`HOVER` in `tokens.ts`): its hairline, about the run. No atom under it is written to: the gap review had already called version 4's zoom selection chrome. No token is new. Version 4 has two for it, a fill and a stroke.
+- **It has no fill.** The pointer's tint (`color-hover`) was tried over the run. It is made to lie behind a row's words, and the bench's theme has it nearly opaque, so over marks it washed the run out, which reads as set back. A fill for a dragged run would be a token of its own, as version 4 has, and that is David's to add.
+- **It was first drawn with Selected's frame, and a test turned that down.** A rule that reads the frame's width asks for the state (`test/dom-tokens.test.ts`), so that a view with nothing selected is as it was, and during a drag nothing is selected yet. The pointer's look is the true one: the frame comes when the host marks the run.
+- **Active is still without a look.** The points a drag has crossed are not pressed, and are not marked so.
+- **Figma has none of it,** as it has none of Selected's look.
+
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

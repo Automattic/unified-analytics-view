@@ -38,17 +38,31 @@ const listed = (h: Held | undefined): (string | number)[] => (h == null || isRun
  *   inside it becomes its end. With nothing held it is a pick. On a categorical dimension it is a toggle, since the
  *   order its values are drawn in is no order of theirs.
  * A proposal of two dimensions, a grid's cell, is folded one dimension at a time: dimensions are joined by "and", so
- * two cells toggled are their columns and their rows. */
+ * two cells toggled are their columns and their rows.
+ * A proposal may be of a run whole, which is what a drag along a plot proposes. Picked, the dimension is held to the
+ * run, and the run held already is let go. A run has no list to join, so toggled it does as a pick does. Extended, what
+ * is held grows to take the run in, and an end left open stays open. */
 export function select(held: Where | null | undefined, { where, how = 'pick' }: Proposal, catalog: Catalog): Where | null {
   const next: Where = { ...held }, dims = Object.keys(where), value = (d: string) => where[d] as string | number;
+  // Whether a dimension is held to just what is proposed of it: the one value, or the run from end to end.
+  const is = (d: string) => { const h = next[d], v = where[d], l = listed(h); return isRun(v) ? isRun(h) && same(h.from, v.from) && same(h.to, v.to) : l.length === 1 && same(l[0], v); };
   if (how === 'pick') {
-    const was = dims.length > 0 && dims.every((d) => { const l = listed(next[d]); return l.length === 1 && same(l[0], value(d)); });
-    for (const d of dims) { if (was) delete next[d]; else next[d] = value(d); }
+    const was = dims.length > 0 && dims.every(is);
+    for (const d of dims) { if (was) delete next[d]; else next[d] = where[d]!; }
     return none(next);
   }
   for (const d of dims) {
-    const v = value(d), h = next[d], ordered = catalog.dimensions[d]?.type === 'time' || catalog.dimensions[d]?.type === 'number';
-    if (how === 'extend' && ordered && h != null) {
+    // A dimension held to a list of none is not held: a host may hand one in, though nothing here makes one.
+    const v = value(d), h = Array.isArray(next[d]) && !(next[d] as unknown[]).length ? undefined : next[d], ordered = catalog.dimensions[d]?.type === 'time' || catalog.dimensions[d]?.type === 'number', run = where[d];
+    if (isRun(run)) {
+      // The lesser of two ends, or the greater, and neither where one is open.
+      const l = listed(h), outer = (a: string | number | undefined, b: string | number | undefined, up: boolean) => (a == null || b == null ? undefined : (up ? a > b : a < b) ? a : b);
+      if (how === 'extend' && ordered && h != null) {
+        const from = outer(isRun(h) ? h.from : l.reduce((a, b) => (b < a ? b : a)), run.from, false), to = outer(isRun(h) ? h.to : l.reduce((a, b) => (b > a ? b : a)), run.to, true);
+        next[d] = { ...(from != null && { from }), ...(to != null && { to }) };
+      } else if (is(d)) delete next[d];
+      else next[d] = run;
+    } else if (how === 'extend' && ordered && h != null) {
       const l = listed(h), from = isRun(h) ? h.from ?? v : l.reduce((a, b) => (b < a ? b : a)), to = isRun(h) ? h.to ?? v : l.reduce((a, b) => (b > a ? b : a));
       const run = v < from ? { from: v, to } : { from, to: v };
       next[d] = same(run.from, run.to) ? run.from : run;

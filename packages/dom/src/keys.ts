@@ -34,7 +34,13 @@ import { FROM_TOP, em } from './layout.ts';
  * many there are and which has the most, and not every one. Up and down step through them as they do through
  * colours, one at a time in the engine's order: a chosen one stands out of the mass, which is the one way to read a
  * single line of many. ponytail: one press a series, so the fortieth of forty is forty presses away. Home, End and a
- * step of several would shorten it, if a plot of that many is ever read by keyboard. */
+ * step of several would shorten it, if a plot of that many is ever read by keyboard.
+ *
+ * A plot whose x has an order of its own, a time or a number, takes a drag: a mouse pressed on one point and let go on
+ * another proposes the run between them, both included, as the filter it is (`ua-select`, with a run for its `where`).
+ * It is version 4's drag to zoom, said as a selection, since a view filters no row: a host that zooms puts the run in
+ * its query's `where` and asks the engine again. The keyboard reaches the same run with what it has: Enter at one end
+ * and Shift with Enter at the other. A touch that moves is a scroll, and proposes none. */
 
 /** The companions of a metric the view asked for: the fields of `row` that came with `m` and that one of the plan's
  * layers encodes or its spec names to be read out (`also`, the plan's `readout`), in the engine's order. A result may
@@ -189,6 +195,14 @@ export function step(key: string, at: number, count: number, vertical = false, r
   return d && count ? Math.min(Math.max(at + d, 0), count - 1) : null;
 }
 
+/** The filter a drag from one row to another is: the run of the dimension along x between the two, both included, by
+ * the order its values are written in, whichever end the drag began at. Null where either row has no value of it. */
+export function runOf(x: string | undefined, a: Row | undefined, b: Row | undefined): Where | null {
+  const u = x == null ? null : a?.[x], v = x == null ? null : b?.[x];
+  if (u == null || v == null || typeof u === 'boolean' || typeof v === 'boolean') return null;
+  return { [x!]: u <= v ? { from: u, to: v } : { from: v, to: u } };
+}
+
 /** The hit targets of a plot: one per row that drew a mark, tiling the plot from edge to edge, each reaching half
  * way to its neighbours. `c` is where the row's own x falls inside its target, for the rule that marks it: the
  * middle of its bars taken together, since a group has several side by side. */
@@ -263,9 +277,16 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
  * The readout is taken out with \`hidden\`, so its first style is where the wait starts from. */
 .uav:has(.uav-row > .uav-f-value) > .uav-readout { transition: visibility 0s ${token('motion-delay-tooltip')}; }
 @starting-style { .uav:has(.uav-row > .uav-f-value) > .uav-readout { visibility: hidden; } }
-.uav-hits { position: absolute; inset: 0; }
-.uav-body[data-scale="point"] .uav-hits { inset-inline: ${POINT_INSET}em; }
-.uav-hits i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-x) * 100%); inline-size: calc(var(--uav-w) * 100%); }
+:is(.uav-hits, .uav-drag) { position: absolute; inset: 0; }
+.uav-body[data-scale="point"] :is(.uav-hits, .uav-drag) { inset-inline: ${POINT_INSET}em; }
+:is(.uav-hits, .uav-drag) i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-x) * 100%); inline-size: calc(var(--uav-w) * 100%); }
+/* The run a mouse is being dragged along (Keys.#drag) is the pointer's, and wears the pointer's look (HOVER in
+ * tokens.ts): its hairline, about the run from the start of the first point's share of the plot to the end of the
+ * last's. It is chrome and no atom, a box of its own over the plot that takes no pointer, and nothing is selected
+ * until the host says so. The hairline is a border, which forced colours keep. It has no tint: the pointer's tint is
+ * made to lie behind a row's words, and over marks a theme's may be opaque. */
+.uav-drag { pointer-events: none; }
+.uav-drag i { box-sizing: border-box; border: ${HOVER.width} solid ${HOVER.color}; }
 /* Hit targets are not marks. On a data change they take their new places at once, and one whose row has gone
  * goes at once: motion.ts keeps a leaving node only while --uav-leaving is set. */
 .uav[data-moving] .uav-hits [data-key] { transition: none; }
@@ -425,6 +446,81 @@ export class Keys {
         return to == null ? null : { row: points[to]!.getAttribute('data-row')!, series: this.#series };
       },
     });
+    this.#drag(row);
+  }
+
+  /** Bind the drag, once, to the body: a mouse pressed on a point of a plot whose x has an order, moved to another and
+   * let go proposes the run between them. Until it reaches a second point, and has moved half an em, it is a press,
+   * and the click it ends in is the point's: on a plot of many days a point is a pixel wide, and a hand that slips
+   * one has not dragged. From there the view holds the pointer, so the drag goes on past the plot's edge and stops at
+   * its last point, and the click that follows is on no point and activates none. Back at the point it began on it is
+   * no run, and proposes nothing, and Escape gives it up. */
+  #drag(row: (e: Event) => string | null): void {
+    const body = this.#body;
+    // Where it began and has reached, the pointer it is, where across the screen it was pressed, and what is listening for its end.
+    let from: string | null = null, to: string | null = null, id = -1, x0 = 0, heard: AbortController | null = null;
+    const end = () => { from = to = null; heard?.abort(); heard = null; this.#frame(null, null); };
+    // A point of the plot, and not what echoes one elsewhere: a legend's entry, a rug's tick.
+    const point = (e: Event) => (this.#box()?.contains(e.target as Node) ? row(e) : null);
+    body.addEventListener('pointerdown', (e) => {
+      end();
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !this.#runs() || (from = point(e)) == null) return;
+      id = e.pointerId; x0 = e.clientX;
+      // A press let go outside the view is over, though the body never hears of it; so is one given up with Escape,
+      // and one whose pointer the browser takes back. The body hears its own first, and proposes there.
+      const on = { signal: (heard = new AbortController()).signal };
+      addEventListener('pointerup', end, on); addEventListener('pointercancel', end, on);
+      addEventListener('keydown', (k) => { if (k.key === 'Escape') end(); }, { ...on, capture: true });
+      this.#box()?.addEventListener('lostpointercapture', end, on);
+    });
+    body.addEventListener('pointermove', (e) => {
+      if (from == null || e.pointerId !== id) return;
+      // A button let go where nothing could see it, over another window: the drag is over.
+      if (!(e.buttons & 1)) return end();
+      // Held, the pointer's events are the holder's and name no point: the one it is over is found by where it is.
+      const k = point(e) ?? this.#under(e.clientX);
+      if (k == null || k === (to ?? from)) return;
+      if (to == null) {
+        if (Math.abs(e.clientX - x0) < (parseFloat(getComputedStyle(body).fontSize) || 16) / 2) return;
+        try { this.#box()?.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is already gone has nothing to hold */ }
+      }
+      to = k;
+      this.#show(k, null, 'pointer');
+      this.#frame(from, to);
+    });
+    body.addEventListener('pointerup', (e) => {
+      if (from == null || e.pointerId !== id) return;
+      const at = (k: string | null) => this.#rows[this.#keys.indexOf(k ?? '')]?.[0], where = to != null && to !== from ? runOf(this.#x, at(from), at(to)) : null;
+      end();
+      if (where) propose(this.#host, null, where, gestureOf(e));
+    });
+    // A press that is on its way to being a drag selects no text of the axes it passes.
+    body.addEventListener('selectstart', (e) => { if (from != null) e.preventDefault(); });
+  }
+  /** Whether a drag along the points is a run: they are a plot's, across it, and the dimension along them is a time
+   * or a number. The order a categorical dimension is drawn in is no order of its values, as with Shift (core's select). */
+  #runs(): boolean {
+    const box = this.#box(), type = this.#x == null ? undefined : this.#catalog?.dimensions[this.#x]?.type;
+    return !!box && box.classList.contains('uav-hits') && box.dataset.hits === 'x' && (type === 'time' || type === 'number');
+  }
+  /** The point on show that a place across the screen is in: the last that starts at or before it, and the first where
+   * none does. A plot's points tile it from the left whichever way the page reads. */
+  #under(x: number): string | null {
+    const box = this.#box();
+    let at: HTMLElement | undefined;
+    for (const el of box ? this.#points(box) : []) if (!at || el.getBoundingClientRect().left <= x) at = el;
+    return at?.getAttribute('data-row') ?? null;
+  }
+  /** Frame the run a drag is along, from one point to another, or take the frame away. */
+  #frame(from: string | null, to: string | null): void {
+    const box = this.#box(), of = (k: string | null) => (k == null || !box ? undefined : (Array.from(box.children) as HTMLElement[]).find((el) => el.getAttribute('data-row') === k));
+    const a = of(from), b = of(to), plot = box?.parentElement;
+    if (!plot || !a || !b || a === b) { this.#body.querySelector('.uav-drag')?.remove(); return; }
+    const frame = ensure(plot, 'div', 'uav-drag'), el = (frame.firstElementChild as HTMLElement | null) ?? frame.appendChild(document.createElement('i'));
+    frame.setAttribute('aria-hidden', 'true');
+    const x = (p: HTMLElement) => Number(p.style.getPropertyValue('--uav-x')), w = (p: HTMLElement) => Number(p.style.getPropertyValue('--uav-w'));
+    const lo = Math.min(x(a), x(b)), hi = Math.max(x(a) + w(a), x(b) + w(b));
+    prop(el, '--uav-x', lo); prop(el, '--uav-w', hi - lo);
   }
 
   /** After each paint: name the points the layout made, and keep the chosen one if it is still there. */

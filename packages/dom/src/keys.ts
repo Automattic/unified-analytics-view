@@ -218,6 +218,10 @@ export function hitNodes(scene: Scene): (RectNode & { c: number })[] {
   });
 }
 
+/** The plot's dots, where every row has one to wear what its point is: the outline, in place of the share's own frame
+ * and of the crosshair. The holder says so (`data-every`, points.ts). Where only some rows have a dot, a dot `at` a
+ * value among them, each point keeps its share's frame and its crosshair, with a dot or without. */
+export const EVERY_DOT = '.uav-dots[data-every]';
 /* Nothing here changes a size the measured pass reads: the readout is out of flow, and a chosen point gains only
  * an outline, an underline, a tint or a rule.
  *
@@ -277,7 +281,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav[data-moving] .uav-hits [data-key] { transition: none; }
 .uav[data-moving] .uav-plot .uav-hits [data-exit] { --uav-leaving: initial; transition: none; }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
-.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
+.uav-plot:has(:is(.uav-bars, ${EVERY_DOT}) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
 /* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
 .uav-plot :is(.uav-bars i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
@@ -303,7 +307,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-hits > ${IS.selected} + ${IS.selected} { ${SELECTED.sides('top', 'bottom', 'right')} }
 .uav-hits > ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom', 'left')} }
 .uav-hits > ${IS.selected} + ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom')} }
-.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.selected}) .uav-hits > ${IS.selected} { box-shadow: none; }
+.uav-plot:has(:is(.uav-bars, ${EVERY_DOT}) > ${IS.selected}) .uav-hits > ${IS.selected} { box-shadow: none; }
 /* A row, and a box that holds boxes, have their own content painted over their edge, so there the frame is a box of
  * its own, over it, with the corners a row's tint has. A selected thing inside a selected thing says nothing more: a
  * treemap's box is framed once. */
@@ -574,7 +578,7 @@ export class Keys {
     const marks = this.#cross.get(key) ?? [], body = this.#body;
     if (!marks.length) return [];
     const shown = (sel: string) => (body.querySelector(sel)?.getClientRects().length ?? 0) > 0;
-    if (!shown('.uav-x-axis') || !shown('.uav-y-axis') || body.querySelector(':is(.uav-bars, .uav-dots) > ' + IS.held)) return [];
+    if (!shown('.uav-x-axis') || !shown('.uav-y-axis') || body.querySelector(':is(.uav-bars, ' + EVERY_DOT + ') > ' + IS.held)) return [];
     return this.#order.length ? marks.filter((m) => series != null && m.series === series) : marks;
   }
 

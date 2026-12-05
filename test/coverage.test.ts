@@ -548,13 +548,19 @@ describe('a dot at a value of x', () => {
     const { scene } = ofUnbounded(noted), path = scene.nodes.find((n) => n.key === 'primary:line') as unknown as { points: { row: string; x: number; y: number }[] };
     const on = path.points.find((p) => p.row === day)!;
     expect(dots(noted)).toMatchObject([{ key: 'primary:dot:' + day, row: day, part: 'plot', paint: 'series.1', x: on.x, y: on.y }]);
-    expect(labels(noted)).toMatchObject([{ key: 'primary:dot:' + day + ':label', row: day, text: 'Newsletter', x: on.x, y: on.y, anchor: 'middle', halo: true, layer: 'guide', rank: 1 }]);
+    expect(labels(noted)).toMatchObject([{ key: 'primary:dot:label:' + day, row: day, text: 'Newsletter', x: on.x, y: on.y, anchor: 'middle', halo: true, layer: 'guide' }]);
+    // What an author said of one point has no rank, so it is kept before the ranked labels a text layer gives every point.
+    expect(labels(noted)[0]!.rank).toBeUndefined();
     expect(scene.parts).toContain('point-labels');
     expect(view(noted), JSON.stringify(view.errors)).toBe(true);
   });
   it('a list of values is a dot at each, and a value the axis does not have is not drawn and is no error', () => {
     expect(dots(of({ ...dot, at: [day, '2026-09-21'] })).map((n) => n.row)).toEqual([day, '2026-09-21']);
-    expect(labels(of({ ...dot, at: ['2026-09-21', day] })).map((n) => [n.row, n.rank])).toEqual([['2026-09-21', 1], [day, 2]]);
+    expect(labels(of({ ...dot, at: ['2026-09-21', day] })).map((n) => n.row)).toEqual(['2026-09-21', day]);
+    // A value said twice is one dot and one label, whichever way it is written: keys stay unique.
+    const twice = ofUnbounded(of({ ...dot, at: [day, day] })).scene.nodes.map((n) => n.key);
+    expect(new Set(twice).size).toBe(twice.length);
+    expect(labels(of({ ...dot, at: [day, day] }))).toHaveLength(1);
     const gone = of({ ...dot, at: '2025-01-01' });
     expect(dots(gone)).toEqual([]);
     expect(labels(gone)).toEqual([]);
@@ -584,6 +590,8 @@ describe('a dot at a value of x', () => {
     expect(err(of({ mark: 'dot', encode: dot!.encode, label: 'Newsletter' }))).toBe('Layer 2 is a dot for each row with the label "Newsletter", which has no one place to stand. Say the value of x the dot is at, { "at": "2026-09-08" }, or remove "label" and name each point with a "text" layer.');
     const points = { metrics: ['visitors', 'pageviews'], by: ['channel'], range: '28d' };
     expect(err({ ...noted, query: points, layers: [{ mark: 'dot', encode: { x: 'visitors', y: 'pageviews' }, at: 'Social' }] } as Spec)).toBe('Layer 1 is a dot "at" a value of x, and this plot\'s x is the metric "visitors", which is a scale and has no values to stand at. Remove "at": a dot here stands at each row\'s own two values.');
+    // And there a label has the one fix: the other is refused.
+    expect(err({ ...noted, query: points, layers: [{ mark: 'dot', encode: { x: 'visitors', y: 'pageviews' }, label: 'Note' }] } as Spec)).toBe('Layer 1 is a dot for each row with the label "Note", which has no one place to stand. Remove "label" and name each point with a "text" layer.');
     const list = [{ mark: 'bar', encode: { y: 'channel', x: 'visitors' } }, { mark: 'text', encode: { y: 'channel', text: 'channel' } }];
     expect(err(of({ mark: 'dot', at: 'Social', encode: { y: 'channel', x: 'visitors' } }, { metrics: ['visitors'], by: ['channel'], range: '28d' }, list))).toMatch(/Layer 3 has "at", and the "dot" mark in a "rows" layout reads none/);
   });

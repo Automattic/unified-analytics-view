@@ -64,8 +64,8 @@ export function paintTable(table: HTMLTableElement, title: string | undefined, q
     // Two dimensions: the first down the side, the second across, and each field once more for the whole row.
     const p = pivot(q, result, fields), per = (v: Row[string][]) => v.map((x, i): Cell => (x === undefined ? ['', 'td', true] : value(x, fields[i % fields.length]!)));
     // A bin is named by both its ends, as the readout names it.
-    // And a row's with what the layers say of it: the label of a rule or a dot at its value of x (keys.ts, noted).
-    const dim = (i: number, v: Row[string]) => { const d = by[i]!, row = (result.totalsBy?.[d] ?? result.rows).find((r) => r[d] === v) ?? { [d]: v }; return i ? dimName(row, d, catalog, F) : noted(dimName(row, d, catalog, F), row, layers, catalog); };
+    // And with what the layers say of that value, down the side or across: the label of a rule or a dot at it, where the dimension is the plot's x (keys.ts, noted).
+    const dim = (i: number, v: Row[string]) => { const d = by[i]!, row = (result.totalsBy?.[d] ?? result.rows).find((r) => r[d] === v) ?? { [d]: v }; return noted(dimName(row, d, catalog, F), { [d]: v }, layers, catalog); };
     tableRow(table.createTHead(), [[catalog.dimensions[by[0]!]!.label, 'th'], ...p.cols.flatMap((c) => fields.map((f): Cell => [dim(1, c) + (fields.length > 1 ? ', ' + label(f) : ''), 'th', true])), ...fields.map((f): Cell => [label(f), 'th', true])]);
     const tbody = table.createTBody();
     for (const r of p.rows) tableRow(tbody, [[dim(0, r.key), 'th'], ...per(r.cells)]);

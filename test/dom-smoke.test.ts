@@ -77,10 +77,24 @@ describe('the element, in a document', () => {
     expect([...root.querySelectorAll('.uav-point-labels > span')].map((el) => el.textContent)).toEqual(['Newsletter']);
     // The labels are a picture, hidden from assistive technology: the row's own name says the note (test/readout.test.ts), and so does the table.
     expect(root.querySelector('.uav-point-labels')!.getAttribute('aria-hidden')).toBe('true');
+    // One row of many has a dot, so the holder does not say its dots are of every row: each point is still framed and read by its share of the plot.
+    expect(root.querySelector('.uav-dots')!.hasAttribute('data-every')).toBe(false);
     const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
     view.toggleAttribute('table', true); await again;
     expect([...root.querySelectorAll('.uav-table tbody th')].map((el) => el.textContent).filter((t) => t!.includes('Newsletter'))).toEqual(['Sep 16, Newsletter']);
     view.remove();
+  });
+  it('says a label at a value in a table of two dimensions, on the header of the dimension along x, down the side or across', async () => {
+    const enc = { x: 'date.day', y: 'visitors', color: 'channel' }, layers = [{ mark: 'line', encode: enc }, { mark: 'dot', encode: enc, at: '2026-09-16', label: 'Newsletter' }];
+    for (const [by, cell] of [[['date.day', 'channel'], 'tbody th'], [['channel', 'date.day'], 'thead th']] as const) {
+      const spec = { spec: 'view/0', title: 'By channel', query: { metrics: ['visitors'], by: [...by], range: '28d' }, layers } as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });
+      const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+      view.toggleAttribute('table', true); await again;
+      const said = [...view.shadowRoot!.querySelectorAll('.uav-table th')].filter((el) => el.textContent!.includes('Newsletter'));
+      expect(said.map((el) => el.textContent), by.join()).toEqual(['Sep 16, Newsletter']);
+      expect(said[0]!.matches('.uav-table ' + cell), by.join()).toBe(true);
+      view.remove();
+    }
   });
   it('gives every column of a list its header and its cells in one track', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },

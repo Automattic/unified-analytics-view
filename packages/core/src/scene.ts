@@ -210,8 +210,8 @@ const bar: MarkFn = (_l, { id, series, role, paint, prev, rows, k, unit, ends, p
   return { ...markOf(id, k(r), series), part: 'plot', kind: 'rect', x: unit.x(k(r)) + j * w, w, y: v, ...(v0 && { y2: v0 }),
     paint: toned(polarity, v0, v, paint), opacity: r.partial && !prev ? FADED : 1, layer: 'data', role };
 });
-/** The values a layer is `at`, each as a row says its value of x. */
-const atValues = (at: NonNullable<Layer['at']>): string[] => [at].flat().map(String);
+/** The values a layer is `at`, each once, as a row says its value of x. */
+const atValues = (at: NonNullable<Layer['at']>): string[] => [...new Set([at].flat().map(String))];
 /** What a plot's layers say of a row, in their authors' words: the `label` of each layer that is `at` the row's value
  * of x, a rule's and a dot's alike, in layer order. A surface says them with the row, in its readout, its name and its
  * table, so a note that is drawn is never drawn only (reference, Decided 46 and section 14). */
@@ -221,12 +221,13 @@ export function notesOf(layers: Layer[], catalog: Catalog, row: Row): string[] {
   return layers.filter((l) => l.label && l.at != null && atValues(l.at).includes(String(row[x]))).map((l) => l.label!);
 }
 /** The label of a dot `at` values of x: once at each value, on the highest dot there, where the layer is split into
- * series. It is a label on a point, in their part, and is given up as they are. The first value's is kept the longest. */
+ * series. It is a label on a point, in their part, and is given up as they are. It has no rank: what an author said of
+ * one point is kept before the labels a `text` layer gives every point, and the first value's before the next. */
 function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[] {
   if (l.mark !== 'dot' || !l.label || !at) return [];
-  return at.flatMap(({ value, key }, i): SceneNode[] => {
+  return at.flatMap(({ value, key }): SceneNode[] => {
     const top = drawn.filter((n): n is CircleNode => n.kind === 'circle' && n.row === key).sort((a, b) => (b.y ?? 0) - (a.y ?? 0))[0];
-    return top ? [{ key: id + ':' + value + ':label', row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'tick', paint: 'ink', halo: true, rank: i + 1, layer: 'guide', role }] : [];
+    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'tick', paint: 'ink', halo: true, layer: 'guide', role }] : [];
   });
 }
 /** Whether a rule runs across the plot from one place to another: it has both ends on both axes. */
@@ -603,7 +604,9 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (l.at != null && xOn && !xDim) throw new Error('Layer ' + (i + 1) + ' is a ' + l.mark + ' "at" a value of x, and this plot\'s x is the metric "' + xOn + '", which is a scale and has no values to stand at. '
       + (l.mark === 'rule' ? 'Give the place as a number: { "encode": { "x": ' + (typeof l.at === 'number' ? l.at : 0) + ' } }.' : 'Remove "at": a dot here stands at each row\'s own two values.'));
     // A dot for each row has as many places as rows, and one label has one. Each row's own words are a `text` layer's.
-    if (l.mark === 'dot' && l.label && l.at == null) throw new Error('Layer ' + (i + 1) + ' is a dot for each row with the label ' + JSON.stringify(l.label) + ', which has no one place to stand. Say the value of x the dot is at, { "at": ' + JSON.stringify(rows[0] ? str(rows[0], xField) : '<a value of ' + xField + '>') + ' }, or remove "label" and name each point with a "text" layer.');
+    // Where x is a metric there is no value to be at, and the one fix is the second.
+    if (l.mark === 'dot' && l.label && l.at == null) throw new Error('Layer ' + (i + 1) + ' is a dot for each row with the label ' + JSON.stringify(l.label) + ', which has no one place to stand. '
+      + (xOn && !xDim ? 'Remove' : 'Say the value of x the dot is at, { "at": ' + JSON.stringify(rows[0] ? str(rows[0], xField) : '<a value of ' + xField + '>') + ' }, or remove') + ' "label" and name each point with a "text" layer.');
     // Where each value a rule or a dot is `at` stands: the place of a row that has it on x. One no row has is not drawn.
     const at = l.at == null ? undefined : atValues(l.at).flatMap((value) => { const key = [...said].find(([, has]) => has === value); return key ? [{ value, key: key[0], x: unit.cx(key[0]) }] : []; });
     // A dot `at` values is the dot of the rows that have them, and of no other.

@@ -136,7 +136,10 @@ export function paintPoints(plot: HTMLElement, scene: Scene): void {
   const nodes = scene.nodes, dots = (part: string) => nodes.filter((n): n is CircleNode => n.part === part && n.kind === 'circle');
   const dot = (el: HTMLElement | SVGElement, n: CircleNode) => { prop(el, '--uav-x', n.x); prop(el, '--uav-t', n.y); prop(el, '--uav-size', n.size); unitDot(el, n); };
   const drawn = dots('points'), sizes = new Map(drawn.concat(dots('plot')).map((n) => [n.row, n.size]));
-  keyed(ensure(plot, 'div', 'uav-dots'), dots('plot'), () => 'i', dot);
+  // Dots of every row say so, and wear what each point is (keys.ts, EVERY_DOT). Where only some rows have one, a dot `at`
+  // a value among them, a point is still read by its share of the plot. A unit's glyphs are counted, and a row may have none.
+  const own = dots('plot'), every = own.some((n) => n.w != null) || new Set(own.map((n) => n.row)).size >= (scene.rows?.length ?? 0), all = ensure(plot, 'div', 'uav-dots');
+  keyed(all, own, () => 'i', dot); all.toggleAttribute('data-every', every);
   // A line that joins the points of two metrics (core puts its path in their part). Where no layer draws a dot on them,
   // each point of the line is a target all the same, with nothing painted: there is still a point to step to and read.
   const joined = nodes.filter((n): n is PathNode => n.part === 'points' && n.kind === 'path'), bare = drawn.length ? [] : pathTargets(joined);

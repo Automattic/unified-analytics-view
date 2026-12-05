@@ -289,7 +289,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
 .uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
 /* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
-.uav-plot :is(.uav-bars i, .uav-dots i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+.uav-plot :is(.uav-bars i, .uav-dots i, .uav-hatch i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
 .uav-body[data-mass] .uav-plot path${IS.highlighted} { opacity: 1 !important; }
 /* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. */
@@ -554,8 +554,10 @@ export class Keys {
    * option, and a list with none on show is no tab stop. Where a group of glyphs share a row, a unit's cells or its
    * seats, the first of them is the group's option and the rest are its picture, as are the glyphs that are no row's. */
   name(): void {
-    // A fit rule may have taken the holder the keys were in, with no paint and no blur to say so: its series is let go.
-    if (this.#entry?.how === 'keys' && !this.#holders.some((h) => focused(h) && h.getClientRects().length > 0)) { this.#entry = null; this.#show(null); }
+    // A fit rule may have taken the holder the keys were in, or the measured pass the entry itself, with no paint and
+    // no blur to say so: its series is let go, as a point that is no longer on show is not activated.
+    const on = this.#entry;
+    if (on?.how === 'keys' && !this.#holders.some((h) => focused(h) && h.getClientRects().length > 0 && this.#entries(h).some((el) => el.getAttribute('data-series') === on.series))) { this.#entry = null; this.#show(null); }
     const box = this.#box();
     if (!box) return;
     const shown = new Set(this.#points(box));
@@ -631,12 +633,14 @@ export class Keys {
    * ribbons, sets back every point but the held one. Nothing is inferred from another atom by a stylesheet. */
   #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null, whole = false): void {
     const to = new Map<Element, Emphasis>(lit.map((el) => [el, 'highlighted']));
-    if (chosenSeries) for (const el of lit) {
-      const plot = el.closest?.('.uav-plot'), row = el.parentElement?.matches?.('.uav-row') ? el.parentElement : null;
+    if (chosenSeries) {
+      // Each plot and each row once: a series chosen whole is lit at every row, and would have its plot read again for each.
+      const plots = new Set<Element>(), rows = new Set<Element>();
+      for (const el of lit) { const plot = el.closest?.('.uav-plot'), row = el.parentElement; if (plot) plots.add(plot); if (row?.matches?.('.uav-row')) rows.add(row); }
       // A series chosen whole, by its key, sets back the other series' dots as well. One chosen at a point leaves the
-      // dots be, as it did: its own at the other points would stand back from its line.
-      plot?.querySelectorAll(whole ? '.uav-bars i, .uav-dots i, path' : '.uav-bars i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
-      row?.querySelectorAll(':scope > i[data-series]').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
+      // dots be, as it did: its own at the other points would stand back from its line. A fill's pattern stands back with its fill.
+      for (const plot of plots) plot.querySelectorAll(whole ? '.uav-bars i, .uav-dots i, .uav-hatch i, path' : '.uav-bars i, .uav-hatch i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
+      for (const row of rows) row.querySelectorAll(':scope > i[data-series]').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
     }
     if (box?.hasAttribute('data-dims') && box.querySelector(IS.held)) for (const el of Array.from(box.children)) if (!to.has(el) && !el.matches(IS.held)) to.set(el, 'dimmed');
     this.#body.querySelectorAll('[data-emphasis]').forEach((el) => { if (!to.has(el)) emphasise(el, null); });

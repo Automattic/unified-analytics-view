@@ -52,7 +52,7 @@ describe('the dot-matrix face', () => {
     expect(BASE_CSS).toContain(DOTS_CSS);
     expect(NUMBER_FITS.at(-1)).toBe('small short');
     // The words are still there where a shadow is not drawn.
-    expect(DOTS_CSS).toMatch(/@media \(forced-colors: active\) \{\s+\.uav-glyphs \{ display: none; \}/);
+    expect(DOTS_CSS).toMatch(/@media \(forced-colors: active\) \{\s+\.uav-glyphs, \.uav-hole \.uav-glyphs \{ display: none; \}/);
   });
 
   // A screen fills its room. A number too wide for it keeps its cells and loses its end.

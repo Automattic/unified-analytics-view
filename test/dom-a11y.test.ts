@@ -63,6 +63,18 @@ describe('the table', () => {
   });
 });
 
+describe('a treemap\'s table', () => {
+  it('has no heading with nothing in it: a treemap\'s foot is blank under its second dimension', async () => {
+    const spec = all.treemap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });
+    const said = again(view); view.toggleAttribute('table', true); await said;
+    const heads = [...view.shadowRoot!.querySelectorAll('.uav-table th')];
+    expect(heads.length).toBeGreaterThan(3);
+    expect(heads.filter((h) => !h.textContent)).toEqual([]);
+    expect(view.shadowRoot!.querySelectorAll('.uav-table tfoot td').length).toBe(1 + spec.query.metrics.length);
+    view.remove();
+  });
+});
+
 describe('under forced colours', () => {
   const forced = DOTS_CSS.split('@media (forced-colors: active) {')[1]!;
   it('shows a number in dots as its words wherever it stands, a circle\'s middle among them, and no screen behind them', () => {

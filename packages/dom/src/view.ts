@@ -317,6 +317,8 @@ export class UaView extends Base {
     this.#body = ensure(this.#fig, 'div', 'uav-body');
     this.#table = ensure(this.#fig, 'table', 'uav-table');
     this.#keys = new Keys(this, this.#fig, this.#body);
+    // A figure kept as a tab stop only because the keyboard was on it (#scrolls) gives the stop up as focus leaves it.
+    this.#fig.addEventListener('focusout', (e) => { if (e.target === this.#fig) queueMicrotask(() => this.#scrolls()); });
     this.#error = ensure(this.#root as unknown as Element, 'p', 'uav-error');
     this.#error.setAttribute('role', 'alert'); this.#error.hidden = true;
     // Loading until the first paint: the base sheet is adopted now so the placeholder is drawn before the view is.
@@ -663,10 +665,12 @@ export class UaView extends Base {
     this.#scrolls();
   }
   /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
-   * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. */
+   * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. But a stop
+   * the keyboard is on is not taken from under it, when new data fits or the box grows: a reader would be put back at
+   * the top of the page. It goes when focus leaves (the constructor listens). */
   #scrolls(): void {
-    const fig = this.#fig;
-    attr(fig, 'tabindex', this.hasAttribute('table') && (fig.scrollWidth > fig.clientWidth || fig.scrollHeight > fig.clientHeight) ? 0 : null);
+    const fig = this.#fig, scrolls = this.hasAttribute('table') && (fig.scrollWidth > fig.clientWidth || fig.scrollHeight > fig.clientHeight);
+    if (scrolls || this.#root.activeElement !== fig) attr(fig, 'tabindex', scrolls ? 0 : null);
   }
 }
 

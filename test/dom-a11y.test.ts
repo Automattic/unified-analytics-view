@@ -71,6 +71,21 @@ describe('the table', () => {
     expect(fig.hasAttribute('tabindex')).toBe(false);
     view.remove();
   });
+  it('keeps the stop while the keyboard is on it, though the table no longer scrolls, and gives it up when focus leaves', async () => {
+    const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;
+    let wide = 500;
+    Object.defineProperty(fig, 'scrollWidth', { configurable: true, get: () => wide });
+    Object.defineProperty(fig, 'clientWidth', { configurable: true, get: () => 300 });
+    let said = again(view); view.toggleAttribute('table', true); await said;
+    fig.focus();
+    expect(view.shadowRoot!.activeElement).toBe(fig);
+    wide = 300; said = again(view); view.result = runQuery(spec.query, 'typical'); await said;
+    expect(fig.getAttribute('tabindex')).toBe('0');
+    expect(view.shadowRoot!.activeElement).toBe(fig);
+    fig.blur(); await new Promise((r) => setTimeout(r));
+    expect(fig.hasAttribute('tabindex')).toBe(false);
+    view.remove();
+  });
   it('is a tab stop as soon as it is drawn, in a view that was its sentence alone until its table was asked for', async () => {
     const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;
     // Under the prose the table has no box, and so nothing to scroll: it has one once the pass has taken the prose off.

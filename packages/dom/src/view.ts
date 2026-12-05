@@ -14,7 +14,7 @@ import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
 import { fitNumber, readNumber } from './measure.ts';
 import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
-import { FACES, token } from './tokens.ts';
+import { FACES, FOCUS, token } from './tokens.ts';
 import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, lineOf, shortForm, type LayoutPainter } from './layout.ts';
 
 /* <ua-view>: one view, in whatever room it is handed. It plans once per data change, for a container with no
@@ -140,6 +140,8 @@ ${IN_BOX} { .uav-body { block-size: auto; } }
 .uav-table [data-num] { text-align: end; padding-inline: 1em 0; }
 :host([table]) .uav > :not(.uav-table, .uav-prose, .uav-room) { display: none !important; }
 :host([table]) .uav { display: block; overflow: auto; }
+/* It is a tab stop while it scrolls (#scrolls), and wears the one outline then. */
+.uav:focus-visible { ${FOCUS.inside} }
 :host([table]) .uav-table { display: table; }
 }`;
 /** The element's stylesheet with the built-in painters, which is what a view loading or refused adopts. */
@@ -584,7 +586,7 @@ export class UaView extends Base {
       // At once, not a frame later: new data is never shown unfitted. This is not an observer's callback, so nothing
       // it writes is reported as a loop. A frame already asked for reads the same sizes after it and writes nothing.
       // The measured pass sets the plot on whole pixels and names the options; with no observer that is done here.
-      if (this.#sizes) this.#measure(true); else { pixels(this.#fig); this.#keys.name(); }
+      if (this.#sizes) this.#measure(true); else { pixels(this.#fig); this.#keys.name(); this.#scrolls(); }
       // What would play as it loads is ended before a frame starts it where no one sees it: always in the ruler, whose
       // copies of the number are never shown, and everywhere in a view painted out of sight, which comes in drawn.
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
@@ -655,6 +657,13 @@ export class UaView extends Base {
     if (prose) fig.setAttribute('data-fit', 'prose'); else if (this.#layout) LAYOUTS[this.#layout]?.measure?.(body, room);
     // What the pass took away is no longer an option.
     this.#keys.name();
+    this.#scrolls();
+  }
+  /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
+   * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. */
+  #scrolls(): void {
+    const fig = this.#fig;
+    attr(fig, 'tabindex', this.hasAttribute('table') && (fig.scrollWidth > fig.clientWidth || fig.scrollHeight > fig.clientHeight) ? 0 : null);
   }
 }
 

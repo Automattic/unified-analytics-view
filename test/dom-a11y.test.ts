@@ -46,6 +46,23 @@ describe('what is selected, said', () => {
   });
 });
 
+describe('the table', () => {
+  it('is a tab stop while it is wider or taller than its box, so the keys can scroll it, and no longer', async () => {
+    const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;
+    let wide = 500;
+    Object.defineProperty(fig, 'scrollWidth', { configurable: true, get: () => wide });
+    Object.defineProperty(fig, 'clientWidth', { configurable: true, get: () => 300 });
+    expect(fig.hasAttribute('tabindex')).toBe(false);                       // the marks are showing, and scroll nothing
+    let said = again(view); view.toggleAttribute('table', true); await said;
+    expect(fig.getAttribute('tabindex')).toBe('0');
+    wide = 300; said = again(view); view.result = runQuery(spec.query, 'typical'); await said;
+    expect(fig.hasAttribute('tabindex')).toBe(false);
+    wide = 500; said = again(view); view.toggleAttribute('table', false); await said;
+    expect(fig.hasAttribute('tabindex')).toBe(false);
+    view.remove();
+  });
+});
+
 describe('under forced colours', () => {
   const forced = DOTS_CSS.split('@media (forced-colors: active) {')[1]!;
   it('shows a number in dots as its words wherever it stands, a circle\'s middle among them, and no screen behind them', () => {

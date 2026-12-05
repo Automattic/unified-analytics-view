@@ -43,6 +43,9 @@ export const WORDS = {
   or: ' or ', comma: ', ', and: ', and ',
   // The readout, the table and the notes.
   soFar: 'so far', notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',
+  // After a point's name, the series selected there where they are not all of them: a point is selected, to a screen
+  // reader, only when all of it is.
+  selectedOf: '{said}; selected: {names}',
   previous: 'previous period', theMost: 'the most {said}', counted: '{count} {dimension:plural}', by: '{a} by {b}', loading: 'Loading', total: 'Total',
   // A column of a row's change, over its values; and a treemap's table, a parent's row over its children's.
   change: 'Change', all: 'All',

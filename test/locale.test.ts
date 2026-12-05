@@ -41,6 +41,10 @@ describe('formatters are made for a locale', () => {
     expect(de.unit(-3900, 's')).toBe(u('hour', narrow).format(-1) + ' ' + u('minute', { ...narrow, minimumIntegerDigits: 2 }).format(5));
     expect([de.unit(512, 'bytes'), de.unit(-1234567, 'bytes')]).toEqual([u('byte', short).format(512), u('megabyte', short).format(-1.2)]);
     expect([de.unit(1234, 'ms', 'exact'), de.unit(125, 's', 'exact'), de.unit(1234567, 'bytes', 'exact')]).toEqual([u('millisecond').format(1234), u('second').format(125), u('byte').format(1234567)]);
+    // Another language in other digits takes them too, in every term: the sweep below is in English, which never comes this way.
+    for (const said of [[340, 'ms'], [125000, 'ms'], [-3900, 's'], [1234567, 'bytes']] as const) for (const form of [undefined, 'exact'] as const) expect(formats('de-u-nu-arab').unit(said[0], said[1], form)).not.toMatch(/[0-9]/);
+    // What rounds to nothing has no sign, in either.
+    expect([en.unit(-0.04, 'ms'), en.unit(-0.3, 'bytes'), de.unit(-0.04, 'ms'), de.unit(-0.3, 'bytes')]).toEqual(['0ms', '0 B', u('millisecond', narrow).format(0), u('byte', short).format(0)]);
     // And they are not English's: a minute is no "m" in German, nor a megabyte "MB" in French.
     expect(de.unit(125000, 'ms')).not.toBe(en.unit(125000, 'ms'));
     expect(formats('fr').unit(1234567, 'bytes')).not.toMatch(/MB/);

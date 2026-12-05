@@ -167,7 +167,8 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   // A fall of a minute or more in a script that runs from the right leads with Intl's left-to-right mark, which may
   // order the second term wrongly: not yet seen in a browser. Intl.DurationFormat says both as one, where a host has it.
   function duration(ms: number): string {
-    const neg = ms < 0, sign = neg ? '-' : '', a = Math.abs(ms), s = a / 1000, t = Math.round(s), of = (v: number) => (neg ? -v : v);
+    // What rounds to nothing has no sign: "0ms", and never "-0ms".
+    const a = Math.abs(ms), neg = ms < 0 && a >= 0.05, sign = neg ? '-' : '', s = a / 1000, t = Math.round(s), of = (v: number) => (neg ? -v : v);
     const two = t < 3600 ? [Math.floor(t / 60), t % 60] as const : [Math.floor(t / 3600), Math.floor((t % 3600) / 60)] as const, [big, small] = t < 3600 ? ['minute', 'second'] as const : ['hour', 'minute'] as const;
     if (!english) return a < 999.5 ? U('millisecond', 'narrow').format(of(+a.toFixed(a < 10 ? 1 : 0))) : s < 59.95 ? U('second', 'narrow').format(of(+s.toFixed(1))) : U(big, 'narrow').format(of(two[0])) + ' ' + U(small, 'two').format(two[1]);
     if (a < 999.5) return sign + N1.format(+a.toFixed(a < 10 ? 1 : 0)) + 'ms';
@@ -178,8 +179,8 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   function bytes(v: number): string {
     let a = Math.abs(v), i = 0;
     while (a >= 999.95 && i < BYTES.length - 1) { a /= 1000; i++; }
-    const n = +a.toFixed(i ? 1 : 0);
-    return english ? (v < 0 ? '-' : '') + N1.format(n) + ' ' + BYTES[i] : U(BYTE_UNITS[i]!, 'short').format(v < 0 ? -n : n);
+    const n = +a.toFixed(i ? 1 : 0), neg = v < 0 && n !== 0;                 // what rounds to nothing has no sign
+    return english ? (neg ? '-' : '') + N1.format(n) + ' ' + BYTES[i] : U(BYTE_UNITS[i]!, 'short').format(neg ? -n : n);
   }
   // A value in the unit it came in, with every digit: "1,234 ms", and "1.234 ms" where the locale writes it so.
   const exactly = (v: number, letters: string, unit: string) => (english ? NF.format(v) + ' ' + letters : U(unit, 'exact').format(v));

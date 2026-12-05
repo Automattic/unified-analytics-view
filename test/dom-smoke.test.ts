@@ -117,6 +117,35 @@ describe('the element, in a document', () => {
     expect(root.querySelectorAll('.uav-hits [data-interaction]').length).toBe(1);
     view.remove();
   });
+  it('keeps what a click is for when the click moves focus between the points and the legend', async () => {
+    const spec = moreSamples.series!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    const box = root.querySelector<HTMLElement>('[data-hits]')!, legend = root.querySelector<HTMLElement>('.uav-legend[data-names]')!, entry = legend.children[1] as HTMLElement, point = box.querySelector<HTMLElement>('[data-row]')!;
+    let proposed = 0, activated = 0;
+    view.addEventListener('ua-select', () => proposed++); view.addEventListener('ua-activate', () => activated++);
+    const over = (el: Element) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    // The press that comes before a click moves focus, and the holder it left says so on the body both listen on.
+    box.focus(); over(entry); legend.focus(); click(entry);
+    expect([proposed, activated]).toEqual([1, 0]);
+    expect(entry.getAttribute('data-emphasis')).toBe('highlighted');
+    over(point); box.focus(); click(point);
+    expect([proposed, activated]).toEqual([2, 1]);
+    // Focus leaving the legend for somewhere else lets go of the entry the keys chose.
+    legend.focus(); legend.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(legend.querySelectorAll('[data-focus]').length).toBe(1);
+    legend.blur();
+    expect(root.querySelectorAll('.uav-body [data-focus], .uav-body [data-emphasis]').length).toBe(0);
+    view.remove();
+  });
+  it('sets back the other series\' dots with their lines when a series is chosen whole', async () => {
+    const spec: Spec = { spec: 'view/0', title: 'Visitors by channel', query: { metrics: ['visitors'], by: ['date.week', 'channel'], range: '14d' },
+      layers: [{ mark: 'line', encode: { x: 'date.week', y: 'visitors', color: 'channel' } }, { mark: 'dot', encode: { x: 'date.week', y: 'visitors', color: 'channel' } }] };
+    const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!, entry = root.querySelector<HTMLElement>('.uav-legend[data-names]')!.children[1] as HTMLElement;
+    const dots = [...root.querySelectorAll('.uav-dots i[data-series]')], said = () => dots.map((d) => d.getAttribute('data-emphasis'));
+    expect(dots.length).toBeGreaterThan(2);
+    entry.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(said()).toEqual(dots.map((d) => (d.getAttribute('data-series') === entry.getAttribute('data-series') ? 'highlighted' : 'dimmed')));
+    view.remove();
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

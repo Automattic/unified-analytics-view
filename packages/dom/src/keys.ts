@@ -289,7 +289,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
 .uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
 /* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
-.uav-plot :is(.uav-bars i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+.uav-plot :is(.uav-bars i, .uav-dots i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
 .uav-body[data-mass] .uav-plot path${IS.highlighted} { opacity: 1 !important; }
 /* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. */
@@ -431,6 +431,8 @@ export class Keys {
       choose: (t, how) => this.#show(t?.row ?? null, t?.series ?? null, how),
       activate: (how, e) => this.#activate(how, e),
       holder: () => this.#box(),
+      // Focus leaving a holder of series' keys is not the points' to answer: a click on a point takes it from there.
+      blurs: (el) => !this.#holders.includes(el as HTMLElement),
       step: (e) => {
         const box = this.#box()!, points = this.#points(box), at = points.findIndex((el) => el.getAttribute('data-row') === this.#at);
         // Points in two dimensions: an arrow goes to the nearest point that way (layouts/points.ts). A proposal, not version 4's.
@@ -464,6 +466,8 @@ export class Keys {
         return on != null;
       },
       holder: () => this.#holders.find((h) => focused(h)) ?? null,
+      // And focus leaving the points is not theirs: a click on an entry takes it from the points, and is for the entry.
+      blurs: (el) => this.#holders.includes(el as HTMLElement),
       step: (e) => {
         const holder = this.#holders.find((h) => focused(h));
         if (!holder) return null;
@@ -550,6 +554,8 @@ export class Keys {
    * option, and a list with none on show is no tab stop. Where a group of glyphs share a row, a unit's cells or its
    * seats, the first of them is the group's option and the rest are its picture, as are the glyphs that are no row's. */
   name(): void {
+    // A fit rule may have taken the holder the keys were in, with no paint and no blur to say so: its series is let go.
+    if (this.#entry?.how === 'keys' && !this.#holders.some((h) => focused(h) && h.getClientRects().length > 0)) { this.#entry = null; this.#show(null); }
     const box = this.#box();
     if (!box) return;
     const shown = new Set(this.#points(box));
@@ -590,7 +596,7 @@ export class Keys {
       if ((on && echo) || (of != null && (entry ? of === entry.series : of === series && (row == null || on)))) lit.push(el);
       if (on && el.parentElement === box) point ??= el;                       // the first of a group of glyphs is its point
     });
-    this.#relay(lit, series != null || entry != null, box);
+    this.#relay(lit, series != null || entry != null, box, entry != null);
     if (box) attr(box, 'aria-activedescendant', (point as Element | null)?.id);
     for (const holder of this.#holders) attr(holder, 'aria-activedescendant', held.get(holder)?.id);
     const marks = point ? this.#crossAt(key!, series) : [], i = this.#keys.indexOf(key ?? ''), pair = this.#pair(i);
@@ -623,11 +629,13 @@ export class Keys {
   /** Relay emphasis: what is drawn from the chosen series, or echoes the chosen row, is Highlighted. A chosen series
    * sets back the rest of a plot and the rest of its row in a list. A holder of points with `data-dims`, a Sankey's
    * ribbons, sets back every point but the held one. Nothing is inferred from another atom by a stylesheet. */
-  #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null): void {
+  #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null, whole = false): void {
     const to = new Map<Element, Emphasis>(lit.map((el) => [el, 'highlighted']));
     if (chosenSeries) for (const el of lit) {
       const plot = el.closest?.('.uav-plot'), row = el.parentElement?.matches?.('.uav-row') ? el.parentElement : null;
-      plot?.querySelectorAll('.uav-bars i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
+      // A series chosen whole, by its key, sets back the other series' dots as well. One chosen at a point leaves the
+      // dots be, as it did: its own at the other points would stand back from its line.
+      plot?.querySelectorAll(whole ? '.uav-bars i, .uav-dots i, path' : '.uav-bars i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
       row?.querySelectorAll(':scope > i[data-series]').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
     }
     if (box?.hasAttribute('data-dims') && box.querySelector(IS.held)) for (const el of Array.from(box.children)) if (!to.has(el) && !el.matches(IS.held)) to.set(el, 'dimmed');

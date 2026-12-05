@@ -1,7 +1,7 @@
 import type { SceneNode, TextNode } from '@unified-analytics/core';
 import { dots } from './dots.ts';
 import { leave } from './motion.ts';
-import { token } from './tokens.ts';
+import { named, namedText, token, TOKENS } from './tokens.ts';
 
 /* How the painter touches the document. Everything goes through the object model, as a strict content
  * security policy asks: createElement, never innerHTML; style.setProperty, never a style attribute in markup. */
@@ -13,10 +13,15 @@ const PAINT: Record<string, string> = {
   'delta.good': 'delta-good', 'delta.bad': 'delta-bad', delta: 'trend-neutral', live: 'live',
   'band.1': 'band-1', 'band.2': 'band-2', 'band.3': 'band-3',
 };
-/** The custom property a paint token reads. A token the table does not know maps by name: `series.2` is `--ua-charts-color-series-2`. */
+/* A spec can name its own paint, so the name is reduced to what a custom property may hold. */
+const nameOf = (paint: string) => 'color-' + String(paint).replace(/[^\w-]/g, '-');
+/** The custom property a paint token reads. A token the table does not know maps by name: `series.2` is
+ * `--ua-charts-color-series-2`, and falls back to what the element has for it with no theme (`named` in tokens.ts). */
 export function paintVar(paint: string): string {
-  // A spec can name its own paint, so the name is reduced to what a custom property may hold.
-  return Object.hasOwn(PAINT, paint) ? token('color-' + PAINT[paint]) : token('color-' + String(paint).replace(/[^\w-]/g, '-'), 'currentColor');
+  if (Object.hasOwn(PAINT, paint)) return token('color-' + PAINT[paint]);
+  // A paint named after a token of the table has that token's own fallback: a treemap's label is `background`.
+  const name = nameOf(paint);
+  return Object.hasOwn(TOKENS, name) ? token(name) : token(name, named(name));
 }
 
 /** The child of `parent` with this class, made on first use. Children stay in the order they were first asked for. */
@@ -101,11 +106,12 @@ export function prop(el: HTMLElement | SVGElement, name: string, v: string | num
 }
 /** The colour a node is painted with. A tint is its paint's lighter colour, whole, where the tokens have one
  * (`--ua-charts-color-series-1-soft`), and the paint at the node's opacity where they do not. Text in a series colour
- * takes the step that holds contrast for text (`-text`), where the tokens have that, and the mark's colour where not. */
+ * takes the step that holds contrast for text (`-text`), where the tokens have that, and the mark's colour where not.
+ * With no token at all it is the element's own hue, set toward the text's colour (`namedText`). */
 export function nodePaint(n: Pick<SceneNode, 'paint' | 'kind' | 'tone' | 'opacity'>): string {
   const base = paintVar(n.paint), name = base.slice(4, base.indexOf(','));
   if (n.tone === 'soft') return 'var(' + name + '-soft, color-mix(in srgb, ' + base + ' ' + +((n.opacity ?? 1) * 100).toFixed(2) + '%, transparent))';
-  return n.kind === 'text' && n.paint.startsWith('series.') ? 'var(' + name + '-text, ' + base + ')' : base;
+  return n.kind === 'text' && n.paint.startsWith('series.') ? 'var(' + name + '-text, ' + token(nameOf(n.paint), namedText(nameOf(n.paint))) + ')' : base;
 }
 /** The series whose pattern a node wears beside its paint (chrome/pattern.ts): the number of its paint, where that is
  * a series after the first. The first is plain, and so is a tint, which marks nothing. */

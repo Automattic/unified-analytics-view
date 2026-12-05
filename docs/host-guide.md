@@ -35,7 +35,7 @@ A view is sized, themed and worded by where it lands. A host sets these on the e
 | The size of everything | `font-size` on the container. A view's type is its container's, and every gap and height in it is in em of that. Nothing follows the page's root |
 | The room | A `.ua-stack` round a view that takes its natural height, or a `.ua-row` with a height, in em, round one that is handed a box. Adopt `SURFACE_CSS` where the view stands |
 | The language of its numbers and words | `rules.locale`. Left out, a view takes the page's `lang`, which is wrong for an overlay on someone else's page |
-| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback |
+| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback, so a page that sets none still has a view whose series are told apart: the first in the text's colour, the five after it in hues of the element's own. Those hues are fixed and held against a light page and a dark one: a page that sets a ground of its own (`color-background`, `color-label`) sets the series too |
 | One view's colour | Set the token on that view's own container. Spacefast's scroll histogram takes the tint with `--ua-charts-color-series-1: var(--ua-charts-color-series-1-soft)` on its card |
 | The mark on a column header that has a definition | `rules.definitions: false` takes the dotted underline off. The header still says its definition when pointed at |
 | What a reader sees when a view is refused | The view says what is wrong, in red. To say it your own way, hide `ua-view[state="refused"]` and read `detail.message` off `ua-refused` |

@@ -34,7 +34,17 @@ import { FROM_TOP, em } from './layout.ts';
  * many there are and which has the most, and not every one. Up and down step through them as they do through
  * colours, one at a time in the engine's order: a chosen one stands out of the mass, which is the one way to read a
  * single line of many. ponytail: one press a series, so the fortieth of forty is forty presses away. Home, End and a
- * step of several would shorten it, if a plot of that many is ever read by keyboard. */
+ * step of several would shorten it, if a plot of that many is ever read by keyboard.
+ *
+ * A series' key is a thing to choose as well: its entry in the legend, and its name at its line's end, which stands
+ * in for the legend where a rule swaps them (reference, Decided 88). Each holder of them is a tab stop of its own,
+ * after the points', and is the same model: nothing chosen on focus, the arrows step and stop at the ends, Enter or
+ * Space activates, Escape lets go. The pointer chooses the entry it is over. A chosen entry brings its whole series
+ * out, Highlighted wherever it is drawn with the rest of the plot Dimmed, as a series chosen at a point is. Activated,
+ * it proposes the filter the series is, its value of the split's dimension, on `ua-select`: what that does to the
+ * selection is the host's, as for a point. It is not version 4's, whose legend hides a series: nothing here is hidden,
+ * since what a view is of is its query's (reference, Open 25). An entry for a metric, where a plot's layers measure
+ * several, is no value of a dimension, so no filter says it, and it is not chosen. */
 
 /** The companions of a metric the view asked for: the fields of `row` that came with `m` and that one of the plan's
  * layers encodes or its spec names to be read out (`also`, the plan's `readout`), in the engine's order. A result may
@@ -221,6 +231,12 @@ export function hitNodes(scene: Scene): (RectNode & { c: number })[] {
  * quieter one (HOVER): a hairline in those places, and a tint behind a row. A plot of lines has no mark at a point to
  * wear either, so a rule stands there, in the width and colour of whichever it is; where a bar or a dot is there to
  * wear it, the rule goes. */
+/* The holders of series' keys: the legend of names, and the names at the line ends that stand in for it. */
+const SERIES_KEYS = ':is(.uav-legend[data-names], .uav-labels)';
+/* Whether an element has the keyboard's focus, in the document or the shadow tree it is in. */
+const focused = (el: Element): boolean => (el.getRootNode() as Partial<DocumentOrShadowRoot>).activeElement === el;
+const isKeys = (el: Element): boolean => !!el.classList && (el.classList.contains('uav-labels') || (el.classList.contains('uav-legend') && el.hasAttribute('data-names')));
+
 export const KEYS_CSS = `
 :is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }
 /* A row's bar and its text are positioned, and so are the rows of a list, so they are painted over an outline drawn
@@ -273,7 +289,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
 .uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
 /* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
-.uav-plot :is(.uav-bars i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+.uav-plot :is(.uav-bars i, .uav-dots i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
 .uav-body[data-mass] .uav-plot path${IS.highlighted} { opacity: 1 !important; }
 /* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. */
@@ -281,6 +297,10 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-row > i${IS.highlighted} { opacity: 1 !important; }
 /* A legend's entry of the chosen row or series is Highlighted, and underlined. A line end's name is a plot label, which draws its own (chrome/label.ts). */
 :is(.uav-legend, .uav-legend-top) span${IS.highlighted} { text-decoration: underline; }
+/* A holder of series' keys with the keyboard's focus, and the entry an arrow chose in it, wear the one outline. The
+ * pointer's entry has no look but its series': Highlighted, with it. */
+${SERIES_KEYS}:focus-visible { ${FOCUS.inside} }
+${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 /* Selected: what the host keeps picked is framed (SELECTED in tokens.ts), every atom of it that is a mark, a row or a
  * swatch, in any layout: these rules name what a thing is, and no layout. Every one asks for the state, so a view with
  * nothing selected is drawn by none of them. A mark that stands free wears the frame round it, and is lifted over its
@@ -388,6 +408,8 @@ export class Keys {
   #how: 'keys' | 'pointer' = 'pointer';
   // What a crosshair says at each row of a plot of lines, the dimension on x, and the crosshair once one is drawn.
   #cross = new Map<string, CrossMark[]>(); #x: string | undefined; #crossEl: HTMLElement | null = null;
+  // The holders of series' keys this paint made, the filter each series that has a key is, and the series whose key is held, with how.
+  #holders: HTMLElement[] = []; #filters = new Map<string, Where>(); #entry: { series: string; how: How } | null = null;
 
   constructor(host: HTMLElement, fig: HTMLElement, body: HTMLElement) {
     this.#host = host; this.#fig = fig; this.#body = body;
@@ -409,6 +431,8 @@ export class Keys {
       choose: (t, how) => this.#show(t?.row ?? null, t?.series ?? null, how),
       activate: (how, e) => this.#activate(how, e),
       holder: () => this.#box(),
+      // Focus leaving a holder of series' keys is not the points' to answer: a click on a point takes it from there.
+      blurs: (el) => !this.#holders.includes(el as HTMLElement),
       step: (e) => {
         const box = this.#box()!, points = this.#points(box), at = points.findIndex((el) => el.getAttribute('data-row') === this.#at);
         // Points in two dimensions: an arrow goes to the nearest point that way (layouts/points.ts). A proposal, not version 4's.
@@ -425,6 +449,39 @@ export class Keys {
         return to == null ? null : { row: points[to]!.getAttribute('data-row')!, series: this.#series };
       },
     });
+    // The series' keys, by the same interaction: what is chosen is a series, by its entry.
+    rove<string>(body, {
+      hit: (e) => {
+        const el = (e.target as Element).closest?.('[data-series]:not([data-row])'), s = el && this.#holders.includes(el.parentElement!) ? el.getAttribute('data-series') : null;
+        return s != null && this.#filters.has(s) ? s : null;
+      },
+      chosen: () => this.#entry?.series ?? null,
+      // A key chosen takes the place of a point that was: the series is brought out whole, and nothing is read out.
+      // Letting go where no key is held is not this holder's to do: the point a touch chose stays for its click.
+      choose: (s, how) => { if (s == null && !this.#entry) return; this.#entry = s == null ? null : { series: s, how: how ?? 'pointer' }; this.#show(null); },
+      activate: (_, e) => {
+        // Its key is the series itself, as a point's is its row: the same from the legend and from a line's end.
+        const on = this.#entry?.series;
+        if (on != null) propose(this.#host, on, this.#filters.get(on)!, gestureOf(e));
+        return on != null;
+      },
+      holder: () => this.#holders.find((h) => focused(h)) ?? null,
+      // And focus leaving the points is not theirs: a click on an entry takes it from the points, and is for the entry.
+      blurs: (el) => this.#holders.includes(el as HTMLElement),
+      step: (e) => {
+        const holder = this.#holders.find((h) => focused(h));
+        if (!holder) return null;
+        // A legend's entries run the way the page reads, and wrap. The names at the line ends run down the plot's side, wherever each line ended.
+        const down = holder.classList.contains('uav-labels'), entries = this.#entries(holder);
+        if (down) entries.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const to = step(e.key, entries.findIndex((el) => el.getAttribute('data-series') === this.#entry?.series), entries.length, down, !down && getComputedStyle(holder).direction === 'rtl');
+        return to == null ? null : entries[to]!.getAttribute('data-series');
+      },
+    });
+  }
+  /** The entries of a holder of series' keys that can be chosen and are on show: one the measured pass gave up is passed over. */
+  #entries(holder: HTMLElement): HTMLElement[] {
+    return (Array.from(holder.children) as HTMLElement[]).filter((el) => this.#filters.has(el.getAttribute('data-series') ?? '') && !el.hasAttribute('data-thin') && !el.hasAttribute('data-exit') && el.getClientRects().length > 0);
   }
 
   /** After each paint: name the points the layout made, and keep the chosen one if it is still there. */
@@ -438,6 +495,22 @@ export class Keys {
     // A mass is in one paint, so it is said in words alone (readoutAt). Series painted apart each have a line and a swatch.
     this.#lines = this.#keys.map((k, i) => (split == null || !scene.series ? null : readoutLines(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, F)));
     this.#paints = split == null || !scene.series ? new Map() : new Map(scene.nodes.filter((n) => n.series != null && n.layer === 'data').reverse().map((n) => [n.series!, n.paint]));
+    // A series painted apart has a key, and is chosen by it where a filter can say it: by the row's own value of the split.
+    const of = found.split;
+    this.#filters = new Map((of == null ? [] : scene.series ?? []).flatMap((s) => { const row = result.rows.find((r) => String(r[of!]) === s), where = row && whereOf(row, [of]); return where && Object.keys(where).length ? [[s, where] as const] : []; }));
+    this.#holders = (Array.from(this.#body.children ?? []) as HTMLElement[]).filter(isKeys);
+    for (const holder of this.#holders) {
+      // To assistive technology a holder with series to choose is a listbox of them, as the points' is, each an option
+      // by its name. The names at the line ends are a picture where they are not (layouts/cartesian.ts), and say so again.
+      const entries = (Array.from(holder.children) as HTMLElement[]).filter((el) => this.#filters.has(el.getAttribute('data-series') ?? '')), any = entries.length > 0, ends = holder.classList.contains('uav-labels');
+      attr(holder, 'role', any ? 'listbox' : null); attr(holder, 'aria-multiselectable', any ? 'true' : null); attr(holder, 'tabindex', any ? 0 : null);
+      attr(holder, 'aria-label', of != null && any ? catalog.dimensions[of]?.label : null); attr(holder, 'aria-orientation', any ? (ends ? 'vertical' : 'horizontal') : null);
+      if (ends) attr(holder, 'aria-hidden', any ? null : 'true');
+      for (const el of Array.from(holder.children)) { const on = entries.indexOf(el as HTMLElement); attr(el, 'role', on < 0 ? null : 'option'); attr(el, 'id', on < 0 ? null : (ends ? 'end-' : 'key-') + on); if (on < 0) attr(el, 'aria-selected', null); }
+    }
+    // A key held by the keyboard, or by a mouse still over the view, is kept through a paint, as a point is.
+    const entry = this.#entry;
+    if (entry && !(this.#filters.has(entry.series) && (this.#holders.some((h) => focused(h)) || this.#body.matches(':hover')))) this.#entry = null;
     const box = this.#box();
     if (box) {
       attr(box, 'role', 'listbox'); attr(box, 'aria-multiselectable', 'true'); attr(box, 'aria-label', catalog.dimensions[x!]?.label);
@@ -450,7 +523,7 @@ export class Keys {
     const at = this.#at, held = at != null && this.#keys.includes(at) && !!box && (box.matches(':focus') || this.#body.matches(':hover'));
     // A view with no points of its own to choose, a treemap's, shows the one readout itself (chooseItem), and a paint
     // that keeps its choice has just shown it again: the keys leave it be.
-    if (box || at != null) this.#show(held ? at : null, held && this.#series != null && this.#order.includes(this.#series) ? this.#series : null);
+    if (box || at != null || entry) this.#show(held && !this.#entry ? at : null, held && !this.#entry && this.#series != null && this.#order.includes(this.#series) ? this.#series : null);
     this.select(this.#selected);
   }
 
@@ -481,6 +554,8 @@ export class Keys {
    * option, and a list with none on show is no tab stop. Where a group of glyphs share a row, a unit's cells or its
    * seats, the first of them is the group's option and the rest are its picture, as are the glyphs that are no row's. */
   name(): void {
+    // A fit rule may have taken the holder the keys were in, with no paint and no blur to say so: its series is let go.
+    if (this.#entry?.how === 'keys' && !this.#holders.some((h) => focused(h) && h.getClientRects().length > 0)) { this.#entry = null; this.#show(null); }
     const box = this.#box();
     if (!box) return;
     const shown = new Set(this.#points(box));
@@ -508,17 +583,22 @@ export class Keys {
     this.#at = key; this.#series = series = key == null ? null : series; this.#how = how;
     const box = this.#box(), tip = this.#tip;
     let point: Element | null = null;
-    const lit: Element[] = [];
+    // A point chosen takes the place of a series' key that was.
+    const lit: Element[] = [], entry = key == null ? this.#entry : (this.#entry = null);
+    const held = new Map<Element, Element>();                                // the entry held in each holder of keys
     this.#body.querySelectorAll('[data-row], [data-series]').forEach((el) => {
       const row = el.getAttribute('data-row'), of = el.getAttribute('data-series'), on = key != null && row === key;
       // What echoes a row elsewhere, its rug tick and its legend entry, is Highlighted with it, and is not itself held.
       const echo = !!el.closest?.('.uav-ranges, .uav-legend, .uav-legend-top');
       if (row != null) hold(el, on && !echo ? how : null);
-      if ((on && echo) || (of != null && of === series && (row == null || on))) lit.push(el);
+      // A series' key is held where it is the one chosen, and everything drawn from its series is Highlighted with it, at every row.
+      else if (this.#holders.includes(el.parentElement!)) { const mine = entry != null && of === entry.series; hold(el, mine ? entry.how : null); if (mine) held.set(el.parentElement!, el); }
+      if ((on && echo) || (of != null && (entry ? of === entry.series : of === series && (row == null || on)))) lit.push(el);
       if (on && el.parentElement === box) point ??= el;                       // the first of a group of glyphs is its point
     });
-    this.#relay(lit, series != null, box);
+    this.#relay(lit, series != null || entry != null, box, entry != null);
     if (box) attr(box, 'aria-activedescendant', (point as Element | null)?.id);
+    for (const holder of this.#holders) attr(holder, 'aria-activedescendant', held.get(holder)?.id);
     const marks = point ? this.#crossAt(key!, series) : [], i = this.#keys.indexOf(key ?? ''), pair = this.#pair(i);
     // A crosshair says each line's value there and no more. Where the row says more, a metric or a companion that no
     // line draws, it would be said nowhere a reader looks: the readout stands with the crosshair.
@@ -549,11 +629,13 @@ export class Keys {
   /** Relay emphasis: what is drawn from the chosen series, or echoes the chosen row, is Highlighted. A chosen series
    * sets back the rest of a plot and the rest of its row in a list. A holder of points with `data-dims`, a Sankey's
    * ribbons, sets back every point but the held one. Nothing is inferred from another atom by a stylesheet. */
-  #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null): void {
+  #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null, whole = false): void {
     const to = new Map<Element, Emphasis>(lit.map((el) => [el, 'highlighted']));
     if (chosenSeries) for (const el of lit) {
       const plot = el.closest?.('.uav-plot'), row = el.parentElement?.matches?.('.uav-row') ? el.parentElement : null;
-      plot?.querySelectorAll('.uav-bars i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
+      // A series chosen whole, by its key, sets back the other series' dots as well. One chosen at a point leaves the
+      // dots be, as it did: its own at the other points would stand back from its line.
+      plot?.querySelectorAll(whole ? '.uav-bars i, .uav-dots i, path' : '.uav-bars i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
       row?.querySelectorAll(':scope > i[data-series]').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
     }
     if (box?.hasAttribute('data-dims') && box.querySelector(IS.held)) for (const el of Array.from(box.children)) if (!to.has(el) && !el.matches(IS.held)) to.set(el, 'dimmed');

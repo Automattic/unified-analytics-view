@@ -71,6 +71,16 @@ describe('the table', () => {
     expect(fig.hasAttribute('tabindex')).toBe(false);
     view.remove();
   });
+  it('is a tab stop as soon as it is drawn, in a view that was its sentence alone until its table was asked for', async () => {
+    const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;
+    // Under the prose the table has no box, and so nothing to scroll: it has one once the pass has taken the prose off.
+    Object.defineProperty(fig, 'scrollWidth', { configurable: true, get: () => (fig.getAttribute('data-fit') === 'prose' ? 300 : 500) });
+    Object.defineProperty(fig, 'clientWidth', { configurable: true, get: () => 300 });
+    fig.setAttribute('data-fit', 'prose');
+    const said = again(view); view.toggleAttribute('table', true); await said;
+    expect(fig.getAttribute('tabindex')).toBe('0');
+    view.remove();
+  });
 });
 
 describe('a treemap\'s table', () => {

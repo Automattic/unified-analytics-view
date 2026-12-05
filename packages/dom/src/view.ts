@@ -631,8 +631,7 @@ export class UaView extends Base {
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
     const seen = JSON.stringify([room, sizes]);
     // Whether the table scrolls is its own size against the room's, and its type can grow while the room stands.
-    this.#scrolls();
-    if (!painted && seen === this.#seen) return;
+    if (!painted && seen === this.#seen) { this.#scrolls(); return; }
     this.#seen = seen;
     const fig = this.#fig, number = this.#number, body = this.#body;
     // Whether the number shows, and where, is the stylesheet's to say, and under the prose it has no box to read.
@@ -660,6 +659,8 @@ export class UaView extends Base {
     if (prose) fig.setAttribute('data-fit', 'prose'); else if (this.#layout) LAYOUTS[this.#layout]?.measure?.(body, room);
     // What the pass took away is no longer an option.
     this.#keys.name();
+    // After what the pass wrote, and not before: a view that was its prose alone has its table only once that is taken off.
+    this.#scrolls();
   }
   /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
    * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. */

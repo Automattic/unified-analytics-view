@@ -1,7 +1,7 @@
 import type { SceneNode, TextNode } from '@unified-analytics/core';
 import { dots } from './dots.ts';
 import { leave } from './motion.ts';
-import { named, namedText, token } from './tokens.ts';
+import { named, namedText, token, TOKENS } from './tokens.ts';
 
 /* How the painter touches the document. Everything goes through the object model, as a strict content
  * security policy asks: createElement, never innerHTML; style.setProperty, never a style attribute in markup. */
@@ -18,7 +18,10 @@ const nameOf = (paint: string) => 'color-' + String(paint).replace(/[^\w-]/g, '-
 /** The custom property a paint token reads. A token the table does not know maps by name: `series.2` is
  * `--ua-charts-color-series-2`, and falls back to what the element has for it with no theme (`named` in tokens.ts). */
 export function paintVar(paint: string): string {
-  return Object.hasOwn(PAINT, paint) ? token('color-' + PAINT[paint]) : token(nameOf(paint), named(nameOf(paint)));
+  if (Object.hasOwn(PAINT, paint)) return token('color-' + PAINT[paint]);
+  // A paint named after a token of the table has that token's own fallback: a treemap's label is `background`.
+  const name = nameOf(paint);
+  return Object.hasOwn(TOKENS, name) ? token(name) : token(name, named(name));
 }
 
 /** The child of `parent` with this class, made on first use. Children stay in the order they were first asked for. */

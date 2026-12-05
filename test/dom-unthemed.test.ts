@@ -43,6 +43,9 @@ describe('a view with no theme', () => {
     expect(weights).toEqual([...weights].sort((a, b) => a - b));
     expect(new Set(weights).size).toBe(10);
     expect(weights[9]).toBe(100);
+    // The least is still a mark: a quarter of its hue, and twice the weight of a cell with no value.
+    expect(weights[0]).toBeGreaterThanOrEqual(25);
+    expect(weights[0]).toBeGreaterThanOrEqual(2 * +/ (\d+)%/.exec(fallback('seq.none'))![1]!);
     // Nothing is not a little: a cell with no value is the text's colour, faint, and never a step of the hue.
     expect(fallback('seq.none')).toMatch(/^color-mix\(in srgb, currentColor \d+%, transparent\)$/);
   });
@@ -69,5 +72,8 @@ describe('a view with no theme', () => {
   it('leaves a paint it has no colour for in the text\'s own: a seventh series, a name a spec made up', () => {
     expect(fallback('series.7')).toBe('currentColor');
     expect(fallback('brand')).toBe('currentColor');
+  });
+  it('gives a paint named after a token of the table that token\'s fallback: a treemap\'s label on its box', () => {
+    expect(paintVar('background')).toBe('var(--ua-charts-color-background, Canvas)');
   });
 });

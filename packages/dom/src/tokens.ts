@@ -114,8 +114,11 @@ export const HUES = ['#0072b2', '#d55e00', '#009e73', '#8a6d00', '#b0528d'];
 export const INK_IN_TEXT = 40;
 const weight = (colour: string, percent: number) => 'color-mix(in srgb, ' + colour + ' ' + percent + '%, transparent)';
 /* A ramp's steps, unthemed, are weights of a hue over the page, so the heaviest is the furthest from it in either
- * scheme. A sequential ramp is the first hue. A diverging one is the first two, about a middle of no hue. */
-const SEQ_LEAST = 15, DIV_WEIGHTS = [100, 75, 50, 28];
+ * scheme. A sequential ramp is the first hue. A diverging one is the first two, about a middle of no hue. They are
+ * weights over whatever is behind them, as the bands and the grid are, and not mixed with a ground the element would
+ * have to guess: so a step drawn over another mark is not quite its swatch. The least step is a quarter of its hue,
+ * twice the weight of a cell with no value, and is still faint: a ramp's low end is near the page. */
+const SEQ_LEAST = 25, DIV_WEIGHTS = [100, 75, 50, 30];
 /** What a colour a scene names falls back to with no token: `name` is the token's, `color-series-2`. A name with no
  * colour of its own here, a spec's own paint among them, is the text's. */
 export function named(name: string): string {

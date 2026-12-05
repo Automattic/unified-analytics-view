@@ -402,7 +402,8 @@ export class UaView extends Base {
     if (Object.hasOwn(this, 'inputs')) { const v = this.inputs; delete (this as Partial<UaView>).inputs; this.inputs = v; }
     if (Object.hasOwn(this, 'selected')) { const v = this.selected; delete (this as Partial<UaView>).selected; this.selected = v; }
     this.#children.observe(this, { childList: true, characterData: true, subtree: true });
-    for (const el of [this.#room, ...this.#ruler]) this.#sizes?.observe(el);
+    // The table too: it can outgrow its box with nothing else changing size, and then it scrolls (#scrolls).
+    for (const el of [this.#room, ...this.#ruler, this.#table]) this.#sizes?.observe(el);
     // And what it stands in, out through any shadow root, to the document's root: when one of those changes size the
     // view may have moved, and its plot is set on whole px again where it now is (pixels.ts). The pass reads the
     // room too and stops there where that is as it was.
@@ -629,6 +630,8 @@ export class UaView extends Base {
     pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
     const seen = JSON.stringify([room, sizes]);
+    // Whether the table scrolls is its own size against the room's, and its type can grow while the room stands.
+    this.#scrolls();
     if (!painted && seen === this.#seen) return;
     this.#seen = seen;
     const fig = this.#fig, number = this.#number, body = this.#body;
@@ -657,7 +660,6 @@ export class UaView extends Base {
     if (prose) fig.setAttribute('data-fit', 'prose'); else if (this.#layout) LAYOUTS[this.#layout]?.measure?.(body, room);
     // What the pass took away is no longer an option.
     this.#keys.name();
-    this.#scrolls();
   }
   /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
    * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. */

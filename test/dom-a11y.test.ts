@@ -39,9 +39,19 @@ describe('what is selected, said', () => {
     expect(one.slice(1)).toEqual(plain.slice(1));
     // A whole series: every point says it.
     for (const [name, on] of said({ device: ['Desktop', 'Tablet'] })) { expect(name).toMatch(/; selected: Desktop, Tablet$/); expect(on).toBe('false'); }
+    // While a series is chosen in a point the name is that series' own, and says whether that one is selected.
+    const holder = view.shadowRoot!.querySelector<HTMLElement>('[role="listbox"]')!, press = (key: string) => holder.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    press('ArrowRight'); press('ArrowUp');
+    expect(options()[0]!.getAttribute('aria-label')).toBe('Sep 8, Desktop: Visitors 217; selected: Desktop');
+    press('ArrowUp');
+    expect(options()[0]!.getAttribute('aria-label')).toBe('Sep 8, Mobile: Visitors 173');
+    press('Escape');
+    expect(options()[0]!.getAttribute('aria-label')).toBe(plain[0]![0] + '; selected: Desktop, Tablet');
     // A whole point is selected as an option is, and its name says nothing more.
     expect(said({ 'date.day': day })[0]).toEqual([plain[0]![0], 'true']);
     expect(said(null)).toEqual(plain);
+    // Only an option is named: what is not on show is its holder's picture.
+    for (const el of holder.querySelectorAll('[role="presentation"]')) expect(el.hasAttribute('aria-label')).toBe(false);
     view.remove();
   });
 });

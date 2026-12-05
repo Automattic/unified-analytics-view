@@ -465,6 +465,23 @@ export class Keys {
   /** Say what is selected to assistive technology: each thing that can be chosen says whether it is, as the state says to a stylesheet. */
   #say(): void {
     this.#body.querySelectorAll(CHOSEN).forEach((el) => attr(el, 'aria-selected', String(el.hasAttribute(STATE.selected))));
+    for (const el of Array.from(this.#box()?.children ?? [])) { const says = this.#called.get(el); if (says != null) attr(el, 'aria-label', this.#named(el, says)); }
+  }
+  // What each point was last called, before what is said after it of the selection (#named).
+  #called = new WeakMap<Element, string>();
+  /** Call a point by its readout, or by nothing. */
+  #call(el: Element, says: string | undefined): void {
+    if (says == null) this.#called.delete(el); else this.#called.set(el, says);
+    attr(el, 'aria-label', says == null ? null : this.#named(el, says));
+  }
+  /** A point's name with what is selected there: a point of several series is one option, which is selected only when
+   * all of it is, so where some of its series are selected and not all, their names follow its own. Else a series
+   * framed on the screen would be said nowhere. */
+  #named(el: Element, says: string): string {
+    const held = this.#selected, of = this.#of, rows = this.#rows[this.#keys.indexOf(el.getAttribute('data-row') ?? '')] ?? [];
+    if (!held || of == null || rows.length < 2) return says;
+    const on = rows.filter((r) => holds(r, held));
+    return on.length && on.length < rows.length ? this.#F.say('selectedOf', { said: says, names: on.map((r) => this.#F.dimension(r[of], this.#catalog!.dimensions[of]!)).join(this.#F.say('comma')) }) : says;
   }
   /** The rows an element stands for: what its holder says of it where its things are no rows (roveItems); the rows at
    * its point (`data-row`), of its series where it is one's (`data-series`); or every row of its series. */
@@ -487,7 +504,7 @@ export class Keys {
     attr(box, 'tabindex', shown.size ? 0 : null);
     for (const el of Array.from(box.children)) {
       const on = shown.has(el as HTMLElement), i = on ? this.#keys.indexOf(el.getAttribute('data-row')!) : -1;
-      attr(el, 'role', on ? 'option' : 'presentation'); attr(el, 'id', on ? 'hit-' + i : null); attr(el, 'aria-label', on ? this.#says[i] : null);
+      attr(el, 'role', on ? 'option' : 'presentation'); attr(el, 'id', on ? 'hit-' + i : null); this.#call(el, on ? this.#says[i] : undefined);
       if (!on) attr(el, 'aria-selected', null);
     }
     this.#say();
@@ -531,7 +548,7 @@ export class Keys {
     const says = pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i] ?? '';
     // The option is named by what is read out, so a series chosen inside it is announced as it is shown.
     // ponytail: the name of the option in focus changes under it. Whether a screen reader says so is not checked.
-    if (this.#order.length) for (const el of Array.from(box!.children)) attr(el, 'aria-label', el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')]);
+    if (this.#order.length) for (const el of Array.from(box!.children)) this.#call(el, el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')]);
     if (cross) return;
     // A row that has every value in writing is its own readout. The option's name above still says it to a screen reader.
     const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]);

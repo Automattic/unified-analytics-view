@@ -25,6 +25,27 @@ function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown }):
 const again = (view: UaView) => new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
 const all = { ...samples, ...moreSamples };
 
+describe('what is selected, said', () => {
+  it('says the series selected at a point in the point\'s name, where they are not all of them', async () => {
+    const spec = all.stacked!.spec as Spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog });
+    const day = result.rows[0]!['date.day'] as string, options = () => [...view.shadowRoot!.querySelectorAll('[role="option"]')];
+    const said = (where: Where | null) => { view.selected = where; return options().map((o) => [o.getAttribute('aria-label')!, o.getAttribute('aria-selected')]); };
+    expect(options().length).toBeGreaterThan(1);
+    const plain = said(null);
+    for (const [name, on] of plain) { expect(name).not.toContain('selected'); expect(on).toBe('false'); }
+    // One series at one point: the point is not selected, and says which of its series is.
+    const one = said({ 'date.day': day, device: 'Desktop' });
+    expect(one[0]).toEqual([plain[0]![0] + '; selected: Desktop', 'false']);
+    expect(one.slice(1)).toEqual(plain.slice(1));
+    // A whole series: every point says it.
+    for (const [name, on] of said({ device: ['Desktop', 'Tablet'] })) { expect(name).toMatch(/; selected: Desktop, Tablet$/); expect(on).toBe('false'); }
+    // A whole point is selected as an option is, and its name says nothing more.
+    expect(said({ 'date.day': day })[0]).toEqual([plain[0]![0], 'true']);
+    expect(said(null)).toEqual(plain);
+    view.remove();
+  });
+});
+
 describe('under forced colours', () => {
   const forced = DOTS_CSS.split('@media (forced-colors: active) {')[1]!;
   it('shows a number in dots as its words wherever it stands, a circle\'s middle among them, and no screen behind them', () => {

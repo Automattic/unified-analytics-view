@@ -6,7 +6,7 @@ import { customMarks, type CustomMark, type MarkView } from './marks.ts';
 import { crossesZero, emptyNote, endsOf, leader, portion } from './prose.ts';
 import { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 import { baseOf } from './types.ts';
-import type { ArcNode, Catalog, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
+import type { ArcNode, Catalog, CircleNode, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
 
 /* Node kinds: rect, path, line, circle, text. Every node has a stable key,
  * a part, a paint token (never a colour) and a layer: "data" or "guide".
@@ -116,8 +116,8 @@ interface Draw {
   slot?: [number, number];
   /** For a bar or an area with two ends that is painted by direction, and for bars that go both ways from nothing: its metric's polarity, which turns the paint of the way it goes. */
   polarity?: Polarity | undefined;
-  /** For a rule `at` values of the list on x: each one the axis has, and where it stands. */
-  at?: { value: string; x: number }[] | undefined;
+  /** For a rule or a dot `at` values of the list on x: each one the axis has, the row that has it, and where it stands. */
+  at?: { value: string; key: string; x: number }[] | undefined;
   /** For a `unit`: what one of its glyphs is worth, in its metric's own terms. */
   worth?: number | undefined;
   /** x is a number dimension the engine cut into bins: a line or an area is flat across each, and steps at its edges, as a bar there has no gap. */
@@ -210,6 +210,26 @@ const bar: MarkFn = (_l, { id, series, role, paint, prev, rows, k, unit, ends, p
   return { ...markOf(id, k(r), series), part: 'plot', kind: 'rect', x: unit.x(k(r)) + j * w, w, y: v, ...(v0 && { y2: v0 }),
     paint: toned(polarity, v0, v, paint), opacity: r.partial && !prev ? FADED : 1, layer: 'data', role };
 });
+/** The values a layer is `at`, each once, as a row says its value of x. */
+const atValues = (at: NonNullable<Layer['at']>): string[] => [...new Set([at].flat().map(String))];
+/** What a plot's layers say of a row, in their authors' words: the `label` of each layer that is `at` the row's value
+ * of x, a rule's and a dot's alike, in layer order. A surface says them with the row, in its readout, its name and its
+ * table, so a note that is drawn is never drawn only (reference, Decided 46 and section 14). */
+export function notesOf(layers: Layer[], catalog: Catalog, row: Row): string[] {
+  const x = xDimOf(catalog, layers);
+  if (x == null || row[x] == null) return [];
+  return layers.filter((l) => l.label && l.at != null && atValues(l.at).includes(String(row[x]))).map((l) => l.label!);
+}
+/** The label of a dot `at` values of x: once at each value, on the highest dot there, where the layer is split into
+ * series. It is a label on a point, in their part, and is given up as they are. It has no rank: what an author said of
+ * one point is kept before the labels a `text` layer gives every point, and the first value's before the next. */
+function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[] {
+  if (l.mark !== 'dot' || !l.label || !at) return [];
+  return at.flatMap(({ value, key }): SceneNode[] => {
+    const top = drawn.filter((n): n is CircleNode => n.kind === 'circle' && n.row === key).sort((a, b) => (b.y ?? 0) - (a.y ?? 0))[0];
+    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'tick', paint: 'ink', halo: true, layer: 'guide', role }] : [];
+  });
+}
 /** Whether a rule runs across the plot from one place to another: it has both ends on both axes. */
 const across = (l: Layer) => l.mark === 'rule' && l.encode != null && l.encode.x2 != null && l.encode.y2 != null;
 const rule: MarkFn = (l, { id, series, role, rows, k, unit, ends, v, xv, at }) => {
@@ -581,15 +601,22 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     // An area fills down from a line that runs one way along x. The points of two metrics run in no order there.
     if (l.mark === 'area' && xOn && !xDim) throw new Error('Layer ' + (i + 1) + ' is an area with the metric "' + xOn + '" on x, and an area fills under a line that runs one way along x, which the points of two metrics do not. Use "line" to join the points in the order of their rows, or put a dimension on x.');
     if ((l.mark === 'bar' || l.mark === 'unit') && xOn && rows.length && rows[0]![xOn + '@end'] == null) throw new Error((l.mark === 'bar' ? 'Bars' : 'The glyphs of a unit') + ' on the number dimension "' + xOn + '" need its bins, and this result has no "' + xOn + '@end". Return where each bin ends from the query layer, or use line or dot.');
-    if (l.at != null && xOn && !xDim) throw new Error('Layer ' + (i + 1) + ' is a rule "at" a value of x, and this plot\'s x is the metric "' + xOn + '", which is a scale and has no values to stand at. Give the place as a number: { "encode": { "x": ' + (typeof l.at === 'number' ? l.at : 0) + ' } }.');
-    // Where each value a rule is `at` stands: the place of a row that has it on x. One no row has is not drawn.
-    const at = l.at == null ? undefined : [l.at].flat().flatMap((value) => { const key = [...said].find(([, has]) => has === String(value)); return key ? [{ value: String(value), x: unit.cx(key[0]) }] : []; });
+    if (l.at != null && xOn && !xDim) throw new Error('Layer ' + (i + 1) + ' is a ' + l.mark + ' "at" a value of x, and this plot\'s x is the metric "' + xOn + '", which is a scale and has no values to stand at. '
+      + (l.mark === 'rule' ? 'Give the place as a number: { "encode": { "x": ' + (typeof l.at === 'number' ? l.at : 0) + ' } }.' : 'Remove "at": a dot here stands at each row\'s own two values.'));
+    // A dot for each row has as many places as rows, and one label has one. Each row's own words are a `text` layer's.
+    // Where x is a metric there is no value to be at, and the one fix is the second.
+    if (l.mark === 'dot' && l.label && l.at == null) throw new Error('Layer ' + (i + 1) + ' is a dot for each row with the label ' + JSON.stringify(l.label) + ', which has no one place to stand. '
+      + (xOn && !xDim ? 'Remove' : 'Say the value of x the dot is at, { "at": ' + JSON.stringify(rows[0] ? str(rows[0], xField) : '<a value of ' + xField + '>') + ' }, or remove') + ' "label" and name each point with a "text" layer.');
+    // Where each value a rule or a dot is `at` stands: the place of a row that has it on x. One no row has is not drawn.
+    const at = l.at == null ? undefined : atValues(l.at).flatMap((value) => { const key = [...said].find(([, has]) => has === value); return key ? [{ value, key: key[0], x: unit.cx(key[0]) }] : []; });
+    // A dot `at` values is the dot of the rows that have them, and of no other.
+    const noted = l.mark === 'dot' && at ? new Set(at.map((a) => a.key)) : null;
     const v = scaleOf(l).v, far = units.indexOf(unitOf(catalog, l, xField)!) > 0;
     // What is on the second scale says so, node by node: it goes with the axis it is read against.
     // And what is painted a colour that the legend is the key to says so: it is drawn plain where there is no legend.
     const on = (drawn: SceneNode[], keyed = false) => { for (const n of drawn) { if (far) n.axis = 2; if (keyed) n.legend = true; } return drawn; };
     const m = several ? measureOf(catalog, l) : null;
-    const d: Draw = { say, id: ids[i]!, role: roleOf(l), paint: paintOf(l, catalog, result) || (prev ? 'compare' : 'series.' + (m == null || !told ? 1 : measures.indexOf(m) + 1)), prev, rows: rows.filter((r) => (rug ? r[xOn!] != null : across(l) || span.has(r))), k, unit, v, xv, at, size: guides.size ? size : undefined, points: !!xOn && !xDim, worth: worths[i],
+    const d: Draw = { say, id: ids[i]!, role: roleOf(l), paint: paintOf(l, catalog, result) || (prev ? 'compare' : 'series.' + (m == null || !told ? 1 : measures.indexOf(m) + 1)), prev, rows: rows.filter((r) => (rug ? r[xOn!] != null : across(l) || span.has(r)) && (!noted || noted.has(k(r)))), k, unit, v, xv, at, size: guides.size ? size : undefined, points: !!xOn && !xDim, worth: worths[i],
       ends: (r) => { const [lo, hi] = span.get(r)!; return [v(lo), v(hi)]; },
       step: !!xDim && !!xOn && rows.length > 0 && rows[0]![xOn + '@end'] != null,
       // A mark with two ends is painted by which way it goes only where its layer says so: `paint: "direction"`.
@@ -608,19 +635,21 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (!splitOf(catalog, l, xField)) {
       const drawn = shade(on(draw(l, beside.length > 1 && beside.includes(i) ? { ...d, slot: [beside.indexOf(i), beside.length] } : d), m != null && !prev && !l.paint), d.rows), last = m == null || prev ? undefined : drawn.filter((n): n is PathNode => n.kind === 'path').map((n) => n.points[n.points.length - 1]!).pop();
       if (last) ends.set(m!, last.y);                                       // where the metric's line ends, for its label
-      return nodes.push(...drawn);
+      nodes.push(...drawn, ...notes(l, d, drawn));
+      return;
     }
     // Split by detail, every series is in the layer's own paint, and none has a label at its end: a label is in its series' colour.
-    const plain = !paintedOf(catalog, l, xField);
+    const plain = !paintedOf(catalog, l, xField), dots: SceneNode[] = [];
     series.forEach((s, j) => {
       // Bars of one x that are not stacked sit side by side: overlapping bars are never what was meant. Lines and areas overlay.
       const own = d.rows.filter((r) => str(r, split!) === s);
       const drawn = shade(on(draw(l, { ...d, series: s, paint: prev || plain || !told ? d.paint : 'series.' + (j + 1), ...(plain && { mass: true }), rows: own, ...(l.mark === 'bar' && !l.stack && { slot: [j, series.length] }) }), !prev && !plain), own);
-      nodes.push(...drawn);
+      nodes.push(...drawn); dots.push(...drawn);
       // Where the series' line ends, for its label: half way up its band where areas are stacked.
       const last = drawn.filter((n): n is PathNode => n.kind === 'path').map((n) => n.points[n.points.length - 1]!).pop();
       if (last && !plain) ends.set(s, l.mark === 'area' && l.stack ? ((last.y2 || 0) + last.y) / 2 : last.y);
     });
+    nodes.push(...notes(l, d, dots));
   });
   if (painted) {
     // Both keys to the series, each in its own part, as a band has. The plan names one in `parts`; a fit rule swaps them.

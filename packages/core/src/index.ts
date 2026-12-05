@@ -4,7 +4,7 @@ export { FIT_RULES, SLACK, applies, fitTo, hasOf, needAt, type Fit, type FitRule
 export { PRESETS, customPresets, expand, fills, registerPreset } from './presets.ts';
 export { facets, layoutOf, resolve, viewAt, type Facet, type LayoutChoice } from './plan.ts';
 export { explain, facetBecause, selectedBecause, type Because, type Explanation, type ExplainRoom } from './explain.ts';
-export { buildScene, detailOf, isDim, isMetric, layerKeys, metricOf, roleOf, rowKeys, uniqueKeys, unitsOf } from './scene.ts';
+export { buildScene, detailOf, isDim, isMetric, layerKeys, metricOf, notesOf, roleOf, rowKeys, uniqueKeys, unitsOf } from './scene.ts';
 export { COLUMNS_BLOCK, EM, FACET_GAP, FACET_LEAST, columnRooms, declutter, facetColumns, inColumn, type LabelBox } from './sizes.ts';
 export { arcD, pathD, steady, type PathBox } from './path.ts';
 export { place, pathBox, type At, type Box } from './place.ts';

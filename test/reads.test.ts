@@ -44,7 +44,7 @@ describe('what each mark reads', () => {
 
   it('refuses a label, an align or a sweep on a mark that has no use for it', () => {
     expect(err({ query: byPage, layers: [{ ...bars, align: 'end' }] })).toBe('Layer 1 has "align", and the "bar" mark in a "cartesian" layout reads none. Remove it. It is read by: tick in cartesian, text in rows, tick in rows.');
-    expect(err({ query: byPage, layers: [{ mark: 'rule', encode: { y: 'page', x: 'pageviews' }, label: 'Target' }] })).toBe('Layer 1 has "label", and the "rule" mark in a "rows" layout reads none. Remove it. It is read by: rule in cartesian.');
+    expect(err({ query: byPage, layers: [{ mark: 'rule', encode: { y: 'page', x: 'pageviews' }, label: 'Target' }] })).toBe('Layer 1 has "label", and the "rule" mark in a "rows" layout reads none. Remove it. It is read by: rule in cartesian, dot in cartesian.');
     expect(err({ query: { metrics: ['visitors'], by: ['country'] }, layers: [{ mark: 'geo', encode: { x: 'country', color: 'visitors' }, sweep: 'half' }] })).toBe('Layer 1 has "sweep", and the "geo" mark reads none. Remove it. It is read by: arc in radial, unit in radial.');
     // In a plot a label is a line's at a number. A rule for each row has no place for one, and its builder says so.
     expect(err({ query: byPage, layers: [bars, { mark: 'rule', encode: { x: 'page', y: 'pageviews' }, label: 'Hello' }] })).toBe('A rule for each row has no place for its label yet. Remove "label", and name what the strokes are in the view\'s title.');

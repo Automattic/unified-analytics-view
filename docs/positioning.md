@@ -1,8 +1,8 @@
 # Positioning: `<ua-view>` beside `@automattic/charts`
 
-As of October 5, 2026, with what is not there yet brought up to date on November 24, and what this is said on December 4. A five-minute read.
+As of October 5, 2026. What is not there yet, and what this is, were brought up to date on December 4. A five-minute read.
 
-**What this is.** Steering, not a plan. It was written to give the work something real to shoot for: what version 4 of `@automattic/charts` does, a view should do too. Replacing version 4 is a different discussion. Whether the two converge, and how, is open with the Charts team, who have asked for an RFC on their P2, and is David's to settle.
+**What this is.** Steering, not a plan. It was written to give the work something real to shoot for: what version 4 of `@automattic/charts` does, a view should do too, by its grammar and within the vision. Replacing version 4 is a different discussion. Whether the two converge, and how, is open with the Charts team, who have asked for an RFC on their P2, and is for them and David to settle.
 
 **How much to trust this.** The facts about the two existing codebases are in `design-inputs/4-a8c-charts-and-jetpack-stats.md`, read from `Automattic/jetpack` trunk at `a737864` (`@automattic/charts` 4.7.0, `jetpack-premium-analytics` 0.11.0). The dependency between them, the token names and the size of the Stats wrapper layer were checked directly. The descriptions of what the wrappers do come from a delegated read. Nothing was run. That Stats drove particular changes in the charts package is an inference. `design-inputs/5-jetpack-stats-gap.md` reads both again at `56174bc` (charts 4.10.0) and lists the gap in full.
 
@@ -49,12 +49,12 @@ The parts of `@automattic/charts` worth keeping are kept by name.
 
 - **The tokens.** Its names, under our own prefix until the two interoperate: `--ua-charts-color-series-1`, `-grid`, `-label`, `-annotation` and the rest, for its `--a8c-charts-*`, with their mapping onto the WordPress Design System. A page themed for version 4 themes a view by aliasing each token across, name for name. Three tokens are new: a comparison colour, a live colour, and good and bad deltas, which default to the existing up and down colours.
 - **The keyboard model.** One tab stop per chart, arrows step through points, Enter activates, Escape leaves.
-- **The accessibility groundwork:** forced-colours support, reduced motion, colour-blind-safe palettes, labels that keep their contrast on a fill, and patterns as a second channel beside colour. Patterns are built here since December 1 (reference, Decided 76), as a first version for design to look at: a dot holds none, so points split by colour are still told by colour alone.
+- **The accessibility groundwork:** forced-colours support, reduced motion, colour-blind-safe palettes, labels that keep their contrast on a fill, and patterns as a second channel beside colour. Patterns are built here since December 1 (reference, Decided 76), as a first version for design to look at. They show under forced colours and where the reader asks for more contrast, and else only where a container's rules ask (`rules.patterns`). A dot holds none, so points and seats split by colour are still told by colour alone.
 - **The time axis:** bucket inference, declared resolution, locale and time zone.
 - **The interaction designs:** tooltips, legends that toggle series, drag to zoom, annotations. Re-implemented, not redesigned.
 - **The chart names.** `LineChart` becomes the `line` preset, `BarListChart` the `bar-list` preset. A chart type stops being a component and becomes a saved combination of marks.
-- **The stories and tests,** as the acceptance set the new version has to pass.
-- **The package, its home and its consumers.**
+- **The stories and tests,** as the acceptance set a view has to pass.
+- **The package, its home and its consumers,** should the two converge: whether they do is the RFC's question, and nothing here assumes it.
 
 ## What changes
 
@@ -95,8 +95,8 @@ None of these is in the Spacefast MVP. All of them are needed before Jetpack Sta
 
 ## The path
 
-1. **This week:** built in its own repository against the Spacefast MVP, so it can move at the week's pace. It already uses version 4's token names, keyboard model and chart names.
-2. **Friday:** the MVP is the demonstration. It shows the approach holding on a real product, at sidebar width, on a site that is not WordPress.
+1. **The week of October 5:** built in its own repository against the Spacefast MVP, so it can move at the week's pace. It already uses version 4's token names, keyboard model and chart names.
+2. **Friday, October 9:** the MVP is the demonstration. It shows the approach holding on a real product, at sidebar width, on a site that is not WordPress.
 3. **After:** take it to the charts and Stats owners, as the RFC on the Charts P2 that they asked for, which is not yet posted. Whether it becomes the next major, stands beside version 4 or lends it parts is for them and David to settle. Nothing here assumes which.
 
 Step 3 is a conversation with the people who own the package and the people rebuilding Stats on it. Their dates have already slipped once, and when anything breaking lands is theirs to weigh.

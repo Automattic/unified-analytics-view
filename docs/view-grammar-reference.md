@@ -560,7 +560,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 }
 ```
 
-**The library ships the common charts and no more** (Decided 54), each named after the `@automattic/charts` component it replaces where one exists. A form that is less common is written as its layers: the bench has a sample of each, a box plot and a waterfall, a bump chart and a waffle.
+**The library ships the common charts and no more** (Decided 54), each named after the `@automattic/charts` component that draws the same chart, where one exists. A form that is less common is written as its layers: the bench has a sample of each, a box plot and a waterfall, a bump chart and a waffle.
 
 | Preset | The query needs | Draws |
 |---|---|---|

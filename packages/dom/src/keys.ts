@@ -218,9 +218,10 @@ export function hitNodes(scene: Scene): (RectNode & { c: number })[] {
   });
 }
 
-/** The plot's dots, where every row has one to wear what its point is: the outline, in place of the share's own frame
- * and of the crosshair. The holder says so (`data-every`, points.ts). Where only some rows have a dot, a dot `at` a
- * value among them, each point keeps its share's frame and its crosshair, with a dot or without. */
+/** The plot's dots, where every row has one to wear Selected in place of its share's frame: the holder says so
+ * (`data-every`, points.ts). Where only some rows have a dot, a dot `at` a value among them, a run of selected points
+ * keeps its one frame, and the dot wears the outline as well. A held point is asked one at a time, as it always was:
+ * the dot there wears the outline and its row has the readout, and a point with no dot has its crosshair. */
 export const EVERY_DOT = '.uav-dots[data-every]';
 /* Nothing here changes a size the measured pass reads: the readout is out of flow, and a chosen point gains only
  * an outline, an underline, a tint or a rule.
@@ -281,7 +282,7 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav[data-moving] .uav-hits [data-key] { transition: none; }
 .uav[data-moving] .uav-plot .uav-hits [data-exit] { --uav-leaving: initial; transition: none; }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
-.uav-plot:has(:is(.uav-bars, ${EVERY_DOT}) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
+.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
 /* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
 .uav-plot :is(.uav-bars i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
@@ -578,7 +579,7 @@ export class Keys {
     const marks = this.#cross.get(key) ?? [], body = this.#body;
     if (!marks.length) return [];
     const shown = (sel: string) => (body.querySelector(sel)?.getClientRects().length ?? 0) > 0;
-    if (!shown('.uav-x-axis') || !shown('.uav-y-axis') || body.querySelector(':is(.uav-bars, ' + EVERY_DOT + ') > ' + IS.held)) return [];
+    if (!shown('.uav-x-axis') || !shown('.uav-y-axis') || body.querySelector(':is(.uav-bars, .uav-dots) > ' + IS.held)) return [];
     return this.#order.length ? marks.filter((m) => series != null && m.series === series) : marks;
   }
 

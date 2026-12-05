@@ -77,7 +77,7 @@ describe('the element, in a document', () => {
     expect([...root.querySelectorAll('.uav-point-labels > span')].map((el) => el.textContent)).toEqual(['Newsletter']);
     // The labels are a picture, hidden from assistive technology: the row's own name says the note (test/readout.test.ts), and so does the table.
     expect(root.querySelector('.uav-point-labels')!.getAttribute('aria-hidden')).toBe('true');
-    // One row of many has a dot, so the holder does not say its dots are of every row: each point is still framed and read by its share of the plot.
+    // One row of many has a dot, so the holder does not say its dots are of every row: a selected point keeps its share of the frame.
     expect(root.querySelector('.uav-dots')!.hasAttribute('data-every')).toBe(false);
     const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
     view.toggleAttribute('table', true); await again;

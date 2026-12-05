@@ -480,6 +480,8 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (share && rows.length && !whole.size) throw new Error('stack: "normalize" divides by the engine\'s total for each "' + xField + '", and this result has no totalsBy. Return it from the query layer, or use stack: "zero".');
     return stacked(rows, series, split!, k, f, l.stack, share ? (r) => (whole.get(str(r, xField))![f] as number) || Infinity : () => 1);   // no total for this x: no share, so no height
   });
+  // A dot `at` values is the dot of the rows that have them, so its scale holds those rows and none it does not draw.
+  layers.forEach((l, i) => { if (l.mark !== 'dot' || l.at == null) return; const at = atValues(l.at); for (const r of [...spans[i]!.keys()]) if (!at.includes(str(r, xField))) spans[i]!.delete(r); });
   // A scale for each unit. It holds zero and whatever is on either side of it, so a mark below zero hangs from the zero
   // line and not from the bottom of the plot. Always rounded to 4 ticks: a scene with no size cannot pick a tick count
   // by height. Shares run to the whole.

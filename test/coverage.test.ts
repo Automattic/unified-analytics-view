@@ -566,6 +566,11 @@ describe('a dot at a value of x', () => {
     expect(labels(gone)).toEqual([]);
     expect(ofUnbounded(gone).scene.parts).not.toContain('point-labels');
   });
+  it('its scale holds the rows it draws and no other: a dot alone at the least day is not set against the most', () => {
+    const rows = runQuery(noted.query).rows, all = rows.map((r) => r.visitors as number), least = rows.find((r) => r.visitors === Math.min(...all))!;
+    const [alone] = dots(of({ ...dot, at: least['date.day'] }, noted.query, []));
+    expect(alone!.y).toBeGreaterThan(Math.min(...all) / Math.max(...all));
+  });
   it('with no label it is the dot alone, and the view has no labels to give up', () => {
     const bare = of({ mark: 'dot', encode: dot!.encode, at: day });
     expect(dots(bare)).toHaveLength(1);

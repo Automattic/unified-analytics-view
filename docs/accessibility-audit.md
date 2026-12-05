@@ -32,11 +32,13 @@ axe reported one rule against the views as they stand that is no fault. It says 
 
 ## Fixed in this change
 
-Each has a test that failed first, in `test/dom-a11y.test.ts`.
+Each has a test that failed first, in `test/dom-a11y.test.ts`, and was then checked in a browser. The bench's capture did not move: 0 of 2,720 frames, and its check has 0 new and 0 gone against `master`.
 
 1. **A number in dots could not be read under forced colours** (1.4.3). The number's dots give way to its words there. Two things stood in the way. In the middle of a circle the rule that takes the dots away lost to the rule that sets them, so the dots stayed, every cell lit and unlit in one colour. And beside a plot the screen of unlit cells stayed behind the words, a tint drawn whole. Both go.
-2. **A series selected at a point was not said** (4.1.2, and the reference's "what is selected is said"). A point of several series is one option, and an option is selected only when all of it is. So a single bar of a stack, framed on the screen, was said to be not selected, and so was every point of a whole series. The point's name now ends with the series selected there: "Sep 8: Visitors 416 (…); selected: Desktop". The words are a new entry in `WORDS`, `selectedOf`. To be heard.
-3. **A table too wide for its box could not be scrolled by the keys** (2.1.1). The heatmap's table is one. The figure is now a tab stop for as long as its table scrolls, wears the focus outline then, and is no stop otherwise.
+2. **A series selected at a point was not said** (4.1.2, and the reference's "what is selected is said"). A point of several series is one option, and an option is selected only when all of it is. So a single bar of a stack, framed on the screen, was said to be not selected, and so was every point of a whole series. The point's name now ends with the series selected there: "Sep 8: Visitors 416 (…); selected: Desktop". While a series is chosen in the point its name is that series' own, and ends the same way where that series is selected. The words are a new entry in `WORDS`, `selectedOf`. To be heard.
+   - Two older faults in the same names went with it. A point kept the name of a series chosen in it after it was let go, and the measured pass took that name away while the series was still chosen.
+   - A point that is not on show is no option, and no longer carries a name that would bring it back to a screen reader.
+3. **A table too wide for its box could not be scrolled by the keys** (2.1.1). The heatmap's table is one. The figure is now a tab stop for as long as its table scrolls, wears the focus outline then, and is no stop otherwise. With it, axe finds nothing against the table.
 4. **A treemap's table had a heading with nothing in it** (1.3.1). The foot's blank cell under the second dimension was a row header. It is a plain cell, as it is in every other table.
 
 ## For David's eye

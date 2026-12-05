@@ -117,16 +117,17 @@ const weight = (colour: string, percent: number) => 'color-mix(in srgb, ' + colo
  * scheme. A sequential ramp is the first hue. A diverging one is the first two, about a middle of no hue. They are
  * weights over whatever is behind them, as the bands and the grid are, and not mixed with a ground the element would
  * have to guess: so a step drawn over another mark is not quite its swatch. The least step is a quarter of its hue,
- * twice the weight of a cell with no value, and is still faint: a ramp's low end is near the page. */
-const SEQ_LEAST = 25, DIV_WEIGHTS = [100, 75, 50, 30];
+ * over twice the weight of a cell with no value, and is still faint: a ramp's low end is near the page. A diverging
+ * ramp's middle is lighter than the least step of either arm, so a value at nothing is the quietest and not the loudest. */
+const SEQ_LEAST = 25, NONE = 10, DIV_WEIGHTS = [100, 78, 56, 36], DIV_MIDDLE = 20;
 /** What a colour a scene names falls back to with no token: `name` is the token's, `color-series-2`. A name with no
  * colour of its own here, a spec's own paint among them, is the text's. */
 export function named(name: string): string {
   const [, ramp, step] = /^color-(series|seq|div)-(\d+|none)$/.exec(name) ?? [], n = Number(step);
   if (ramp === 'series') return HUES[n - 2] ?? 'currentColor';
   // Nothing is not a little: a cell with no value is the text's colour, faint, and never a step of the hue.
-  if (ramp === 'seq') return step === 'none' ? weight('currentColor', 12) : n >= 1 && n <= 10 ? weight(HUES[0]!, Math.round(SEQ_LEAST + (n - 1) * (100 - SEQ_LEAST) / 9)) : 'currentColor';
-  if (ramp === 'div' && n >= 1 && n <= 9) return n === 5 ? weight('currentColor', 35) : n < 5 ? weight(HUES[0]!, DIV_WEIGHTS[n - 1]!) : weight(HUES[1]!, DIV_WEIGHTS[9 - n]!);
+  if (ramp === 'seq') return step === 'none' ? weight('currentColor', NONE) : n >= 1 && n <= 10 ? weight(HUES[0]!, Math.round(SEQ_LEAST + (n - 1) * (100 - SEQ_LEAST) / 9)) : 'currentColor';
+  if (ramp === 'div' && n >= 1 && n <= 9) return n === 5 ? weight('currentColor', DIV_MIDDLE) : n < 5 ? weight(HUES[0]!, DIV_WEIGHTS[n - 1]!) : weight(HUES[1]!, DIV_WEIGHTS[9 - n]!);
   return 'currentColor';
 }
 /** What text in a named colour falls back to: a hue set toward the text's own colour, which is toward black on a light

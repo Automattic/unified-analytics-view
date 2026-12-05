@@ -20,8 +20,10 @@ const nameOf = (paint: string) => 'color-' + String(paint).replace(/[^\w-]/g, '-
 export function paintVar(paint: string): string {
   if (Object.hasOwn(PAINT, paint)) return token('color-' + PAINT[paint]);
   // A paint named after a token of the table has that token's own fallback: a treemap's label is `background`.
+  // But not one that falls back to the paint itself (`label-axis`): a node's paint is set as `--uav-paint`, and a
+  // property that reads itself, in a fallback too, is no value at all.
   const name = nameOf(paint);
-  return Object.hasOwn(TOKENS, name) ? token(name) : token(name, named(name));
+  return Object.hasOwn(TOKENS, name) && !TOKENS[name]!.includes('--uav-paint') ? token(name) : token(name, named(name));
 }
 
 /** The child of `parent` with this class, made on first use. Children stay in the order they were first asked for. */

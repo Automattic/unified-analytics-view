@@ -60,6 +60,9 @@ describe('a view with no theme', () => {
     expect(below.map(weight)).toEqual([...below.map(weight)].sort((a, b) => b - a));
     expect(above.map(weight)).toEqual([...above.map(weight)].sort((a, b) => a - b));
     expect(weight(below[0]!)).toBe(100); expect(weight(above[3]!)).toBe(100);
+    // The middle is the quietest: lighter than the least step of either arm, and heavier than a cell with no value.
+    expect(weight(steps[4]!)).toBeLessThan(Math.min(weight(below[3]!), weight(above[0]!)));
+    expect(weight(steps[4]!)).toBeGreaterThan(weight(fallback('seq.none')));
   });
   it('still reads the token first, so a page that sets one has its own colour', () => {
     for (const paint of ['series.1', 'series.4', 'seq.3', 'seq.none', 'div.7']) {
@@ -75,5 +78,7 @@ describe('a view with no theme', () => {
   });
   it('gives a paint named after a token of the table that token\'s fallback: a treemap\'s label on its box', () => {
     expect(paintVar('background')).toBe('var(--ua-charts-color-background, Canvas)');
+    // One whose fallback is the paint itself would make `--uav-paint` read itself, which is no value: it is the text's.
+    expect(paintVar('label.axis')).toBe('var(--ua-charts-color-label-axis, currentColor)');
   });
 });

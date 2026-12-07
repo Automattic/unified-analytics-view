@@ -127,6 +127,8 @@ function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
   attr(el, 'data-pattern', patternOf(n));
   prop(el, '--uav-paint', nodePaint(n));
   prop(el, 'opacity', n.tone === 'soft' ? null : n.opacity);
+  // Said again as a number of its own, for Dimmed to take its share of (keys.ts): a rule that sets opacity cannot read the one it replaces.
+  prop(el, '--uav-o', n.tone === 'soft' ? null : n.opacity);
 }
 
 /** A text node's words. One with a shorter form holds both, and the stylesheet picks. The number's face is the dot

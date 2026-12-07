@@ -171,9 +171,11 @@ export const FOCUS = {
   stroke: `stroke: ${COLOR}; stroke-width: ${WIDTH}; vector-effect: non-scaling-stroke;`,
 };
 
-/* What the pointer is over, or a touch chose, is said more quietly, and never with the keyboard's outline: a reader
- * who tabs to a view must be able to tell where focus is from where the mouse was left. It is one treatment too: a
- * hairline in the label's colour about a mark, or as a shape's edge, and a tint behind a row, which is a line of text. */
+/* What the pointer is over, or a touch chose, is never said with the keyboard's outline: a reader who tabs to a view
+ * must be able to tell where focus is from where the mouse was left. A held mark is told by the rest standing back,
+ * Dimmed (keys.ts; reference, Decided 89), so nothing here is drawn round one. What is left is for what has no paint
+ * to bring out: a tint behind a row, which is a line of text, and a hairline in the label's colour about a place with
+ * no mark on it, or as its edge. The rule at a point of a line has the same width. */
 export const HOVER = {
   width: token('stroke-width-rule'), color: token('color-label'),
   row: `background: ${token('color-hover')}; border-radius: ${token('border-radius-bar')};`,

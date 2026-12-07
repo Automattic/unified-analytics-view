@@ -174,4 +174,9 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Disabled is still out.** Nothing is turned off by a legend yet (reference, Open 25).
 - **An entry for a metric takes no state from this,** and neither does the one line that stands in for a list's legend.
 
+**One look for what is held, December 7** (reference, Decided 89; David, on PR 54). Hover had two looks: a hairline round the mark where a row was held, and the rest Dimmed where a series was. So a donut's legend outlined its slice and a plot's legend dimmed the other lines. Now whatever holds a datum, the pointer or the keys, on a mark or on its key, relays Highlighted onto its marks and Dimmed onto every other mark, in every layout and custom mark, and the hairline is gone.
+- **Emphasis is still relayed, never inferred.** One function reads every mark against the held row and series (`#relay` in `keys.ts`), and a holder of its own things does the same among them (`chooseItem`). A custom mark's painter writes no look for Hover.
+- **For Figma:** Interaction = Hover on a mark now looks as Default, and its neighbours are Emphasis = Dimmed. The hairline variants are out of step until they are redrawn. This was not synced.
+- **Left as they were:** a row's tint, and the ring on a place with no paint.
+
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

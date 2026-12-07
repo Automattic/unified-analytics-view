@@ -60,6 +60,72 @@ describe('the element, in a document', () => {
     bad.remove(); waiting.remove();
   });
 
+  it('proposes the run a mouse is dragged along, on a plot whose x is a time or a number, and frames it while it is dragged', async () => {
+    const spec = samples.trend!.spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog });
+    const hits = Array.from(view.shadowRoot!.querySelectorAll<HTMLElement>('.uav-hits > [data-row]')), day = (i: number) => result.rows[i]!['date.day'];
+    const said: { key: unknown; where: unknown; how: unknown }[] = [];
+    view.addEventListener('ua-select', (e) => said.push((e as CustomEvent).detail));
+    const send = (i: number, type: string, init: object = {}) => hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: i * 20, ...init }));
+    const frame = () => view.shadowRoot!.querySelector<HTMLElement>('.uav-drag > i');
+    send(3, 'pointerdown');
+    expect(frame()).toBeNull();                                            // a press alone is no drag
+    send(6, 'pointermove');
+    // The frame runs from where the first day stands along x, the line its rule is at, to where the last one stands.
+    const at = (i: number) => Number(hits[i]!.style.getPropertyValue('--uav-x')) + Number(hits[i]!.style.getPropertyValue('--uav-c')) * Number(hits[i]!.style.getPropertyValue('--uav-w'));
+    expect(Number(frame()!.style.getPropertyValue('--uav-x'))).toBeCloseTo(at(3));
+    expect(Number(frame()!.style.getPropertyValue('--uav-w'))).toBeCloseTo(at(6) - at(3));
+    send(6, 'pointerup', { buttons: 0 });
+    expect(frame()).toBeNull();
+    expect(said).toEqual([{ key: null, where: { 'date.day': { from: day(3), to: day(6) } }, how: 'pick' }]);
+    // Dragged back the way, it is the same run, and with Shift it is one to reach to.
+    send(6, 'pointerdown'); send(4, 'pointermove'); send(2, 'pointermove'); send(2, 'pointerup', { buttons: 0, shiftKey: true });
+    expect(said[1]).toEqual({ key: null, where: { 'date.day': { from: day(2), to: day(6) } }, how: 'extend' });
+    // Back where it began it is no run, and neither is a touch, which is a scroll, or a button that is not the first.
+    send(5, 'pointerdown'); send(7, 'pointermove'); send(5, 'pointermove'); expect(frame()).toBeNull(); send(5, 'pointerup', { buttons: 0 });
+    send(1, 'pointerdown', { pointerType: 'touch' }); send(4, 'pointermove', { pointerType: 'touch' }); send(4, 'pointerup', { pointerType: 'touch', buttons: 0 });
+    send(1, 'pointerdown', { button: 2, buttons: 2 }); send(4, 'pointermove', { buttons: 2 }); send(4, 'pointerup', { button: 2, buttons: 0 });
+    // A button let go where the view could not see it ends the drag at the next move.
+    send(1, 'pointerdown'); send(4, 'pointermove'); send(5, 'pointermove', { buttons: 0 }); expect(frame()).toBeNull(); send(5, 'pointerup', { buttons: 0 });
+    // A hand that slips onto the next point has not dragged: under half an em it is still a press, and a click on the
+    // point it pressed, though the browser sends the click itself to neither point.
+    await new Promise((r) => setTimeout(r));                               // past the click the last drag would end in
+    send(3, 'pointerdown'); send(4, 'pointermove', { clientX: 62 }); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0, clientX: 62 });
+    expect(said.pop()).toEqual({ key: String(day(3)), where: { 'date.day': day(3) }, how: 'pick' });
+    // Escape gives a drag up, and so does letting go where the view does not hear it: the next drag over it is another's.
+    send(1, 'pointerdown'); send(4, 'pointermove'); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });
+    send(1, 'pointerdown'); window.dispatchEvent(new PointerEvent('pointerup')); send(4, 'pointermove'); expect(frame()).toBeNull(); send(4, 'pointerup', { buttons: 0 });
+    // And a second pointer's moves are not the drag's.
+    send(1, 'pointerdown'); send(4, 'pointermove', { pointerId: 7 }); expect(frame()).toBeNull(); send(1, 'pointerup', { buttons: 0 });
+    expect(said).toHaveLength(2);
+    view.remove();
+  });
+
+  it('frames a drag along bars from the first bar\'s own edge to the last one\'s, inside the shares they stand in', async () => {
+    const spec: Spec = { spec: 'view/0', title: 'Pageviews by day', layers: [{ mark: 'bar', encode: { x: 'date.day', y: 'pageviews' } }], query: { metrics: ['pageviews'], by: ['date.day'], range: '28d' } };
+    const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    const hits = Array.from(root.querySelectorAll<HTMLElement>('.uav-hits > [data-row]')), n = (el: HTMLElement, name: string) => Number(el.style.getPropertyValue(name));
+    const bar = (i: number) => root.querySelector<HTMLElement>(`.uav-bars > [data-row="${hits[i]!.getAttribute('data-row')}"]`)!;
+    for (const [i, type] of [[2, 'pointerdown'], [5, 'pointermove']] as const) hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: i * 20 }));
+    const frame = root.querySelector<HTMLElement>('.uav-drag > i')!;
+    expect(n(frame, '--uav-x')).toBeCloseTo(n(bar(2), '--uav-x'));
+    expect(n(frame, '--uav-x') + n(frame, '--uav-w')).toBeCloseTo(n(bar(5), '--uav-x') + n(bar(5), '--uav-w'));
+    expect(n(frame, '--uav-x')).toBeGreaterThan(n(hits[2]!, '--uav-x'));     // the share reaches past the bar, half way to the next
+    hits[5]!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 0, clientX: 100 }));
+    view.remove();
+  });
+
+  it('proposes no run along values that have no order of their own', async () => {
+    const spec: Spec = { spec: 'view/0', title: 'Visitors by channel', layers: [{ mark: 'bar', encode: { x: 'channel', y: 'visitors' } }], query: { metrics: ['visitors'], by: ['channel'], range: '28d' } };
+    const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), hits = Array.from(view.shadowRoot!.querySelectorAll<HTMLElement>('.uav-hits > [data-row]'));
+    let said = 0;
+    view.addEventListener('ua-select', () => said++);
+    expect(hits.length).toBeGreaterThan(2);
+    for (const [i, type] of [[0, 'pointerdown'], [2, 'pointermove'], [2, 'pointerup']] as const) hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: i * 20 }));
+    expect(view.shadowRoot!.querySelector('.uav-drag')).toBeNull();
+    expect(said).toBe(0);
+    view.remove();
+  });
+
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

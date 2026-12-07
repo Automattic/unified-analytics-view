@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildScene, resolve, rowKeys, type Catalog, type Spec } from '@unified-analytics/core';
 import { catalog, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
 import { TIP_CSS, centred } from '../packages/dom/src/chrome/tip.ts';
-import { Keys, crossMarks, hitNodes, readout, rowsAt, step, written } from '../packages/dom/src/keys.ts';
+import { Keys, crossMarks, hitNodes, readout, rowsAt, runOf, step, written } from '../packages/dom/src/keys.ts';
 import { ofUnbounded } from './helpers.ts';
 
 // Which point a key moves to, what the readout says and where a plot's hit targets lie are plain functions, held
@@ -25,6 +25,20 @@ describe('written', () => {
   it('is not one that leaves the period before unsaid', () => {
     expect(written('/a1,113', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(false);
     expect(written('/a1,113999', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(true);
+  });
+});
+
+describe('runOf', () => {
+  it('is the run between two rows of the dimension along x, both included, whichever the drag began at', () => {
+    const a = { 'date.day': '2026-09-21', visitors: 3 }, b = { 'date.day': '2026-09-27', visitors: 5 };
+    expect(runOf('date.day', a, b)).toEqual({ 'date.day': { from: '2026-09-21', to: '2026-09-27' } });
+    expect(runOf('date.day', b, a)).toEqual(runOf('date.day', a, b));
+    expect(runOf('load_time', { load_time: 7.5 }, { load_time: 1.5 })).toEqual({ load_time: { from: 1.5, to: 7.5 } });
+  });
+  it('is none where a row is missing, or has no value there', () => {
+    expect(runOf('date.day', { 'date.day': '2026-09-21' }, undefined)).toBeNull();
+    expect(runOf('date.day', { 'date.day': '2026-09-21' }, { 'date.day': null })).toBeNull();
+    expect(runOf(undefined, { a: 1 }, { a: 2 })).toBeNull();
   });
 });
 

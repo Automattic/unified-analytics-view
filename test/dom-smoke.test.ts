@@ -70,10 +70,10 @@ describe('the element, in a document', () => {
     send(3, 'pointerdown');
     expect(frame()).toBeNull();                                            // a press alone is no drag
     send(6, 'pointermove');
-    // The frame runs from the start of the first day's share of the plot to the end of the last's.
-    const x = (i: number) => Number(hits[i]!.style.getPropertyValue('--uav-x')), w = (i: number) => Number(hits[i]!.style.getPropertyValue('--uav-w'));
-    expect(Number(frame()!.style.getPropertyValue('--uav-x'))).toBeCloseTo(x(3));
-    expect(Number(frame()!.style.getPropertyValue('--uav-w'))).toBeCloseTo(x(6) + w(6) - x(3));
+    // The frame runs from where the first day stands along x, the line its rule is at, to where the last one stands.
+    const at = (i: number) => Number(hits[i]!.style.getPropertyValue('--uav-x')) + Number(hits[i]!.style.getPropertyValue('--uav-c')) * Number(hits[i]!.style.getPropertyValue('--uav-w'));
+    expect(Number(frame()!.style.getPropertyValue('--uav-x'))).toBeCloseTo(at(3));
+    expect(Number(frame()!.style.getPropertyValue('--uav-w'))).toBeCloseTo(at(6) - at(3));
     send(6, 'pointerup', { buttons: 0 });
     expect(frame()).toBeNull();
     expect(said).toEqual([{ key: null, where: { 'date.day': { from: day(3), to: day(6) } }, how: 'pick' }]);

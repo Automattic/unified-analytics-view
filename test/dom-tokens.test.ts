@@ -140,17 +140,18 @@ describe('the frame of what is selected', () => {
     for (const p of painters) expect(p.css).not.toContain('data-selected');
     // Round a mark that stands free, inside a box that lies against the next, over what a row or a box holds, and as a shape's edge.
     expect(KEYS_CSS).toContain(`:is(.uav-bars, .uav-dots, .uav-points) [data-selected] { ${SELECTED.around}`);
-    expect(KEYS_CSS).toContain(`:is(.uav-band, .uav-hits) > [data-selected], [role="gridcell"][data-selected], .uav-swatch[data-selected], .uav-swatch-before[data-selected]::before { ${SELECTED.inside} }`);
+    expect(KEYS_CSS).toContain(`.uav-band > [data-selected], [role="gridcell"][data-selected], .uav-swatch[data-selected], .uav-swatch-before[data-selected]::before { ${SELECTED.inside} }`);
+    // A point of a line is a line where its value stands, and a run of them a frame from the first line to the last.
+    expect(KEYS_CSS).toContain(`.uav-hits > [data-selected]::after { content: ""; position: absolute; inset-block: 0; box-sizing: border-box; pointer-events: none;\n  inset-inline-start: calc(var(--uav-c) * 100% - ${SELECTED.width} / 2); inline-size: 0; border-inline-start: ${SELECTED.edge}; }`);
     expect(KEYS_CSS).toContain(`:is(.uav-row, [role="treeitem"])[data-selected]:not([data-selected] *)::after { ${SELECTED.over} }`);
     expect(KEYS_CSS).toContain(`:is([data-hits], .uav-over) > path[data-selected] { ${SELECTED.stroke} }`);
   });
   // An atom may be selected and held at once, so the frame is drawn with nothing that focus or the pointer's hairline is drawn with.
   it('is no outline and no tint, in the label\'s colour at a width of its own, and is worn with focus or the pointer', () => {
-    for (const part of [SELECTED.around, SELECTED.inside, SELECTED.over, SELECTED.sides('top', 'left')]) {
+    for (const part of [SELECTED.around, SELECTED.inside, SELECTED.over, SELECTED.edge]) {
       expect(part).not.toMatch(/outline|background/);
       expect(part).toContain('var(--ua-charts-stroke-width-selected, 2px)'); expect(part).toContain('var(--ua-charts-color-label, CanvasText)');
     }
-    expect(SELECTED.sides('top', 'left').match(/inset/g)).toHaveLength(2);
     expect(SELECTED.stroke).toBe('stroke: var(--ua-charts-color-label, CanvasText); stroke-width: var(--ua-charts-stroke-width-selected, 2px); vector-effect: non-scaling-stroke;');
     // Focus and the hairline stand a pixel clear of the frame round a free mark, and a row's frame steps in to leave focus the edge.
     expect(KEYS_CSS).toContain(`:is(.uav-bars, .uav-dots, .uav-points) [data-selected]:is([data-interaction], [data-focus]) { outline-offset: calc(${SELECTED.width} + 1px); }`);

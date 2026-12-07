@@ -176,4 +176,10 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Active is still without a look.** The points a drag has crossed are not pressed, and are not marked so.
 - **Figma has none of it,** as it has none of Selected's look.
 
+**What David's look at it found, December 7.** The drag's box ran from the edge of one point's share of the plot to the edge of another's, half way to each neighbour, while the crosshair stood at the point itself: the two lined up with nothing, and the box seemed to start before the place that was pressed. A single selected day was a box about its share with the crosshair down its middle, which read as a bar. Both are now read off the one place a point has, where its value stands along x:
+- **A selected point of a line is a line there,** in the frame's width, and a selected run is one frame from the first point's line to the last one's.
+- **A drag runs from the rule at the point it began on to the rule at the point it has reached,** so the frame a host marks is where the drag's box was.
+- **Bars keep their own edges.** A bar has a width, so a drag along bars is from the first bar's edge to the last one's, and selected bars are each framed as they were.
+- **A selected point that is also pointed at shows one line,** since the pointer's hairline and the frame are both in the label's colour at the one place. Under the keys the line is focus's.
+
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

@@ -139,8 +139,6 @@ export const HOVER = {
  * layout it is in. It is drawn with nothing that focus or the pointer draws with, so an atom wears it with either
  * (keys.ts). Nothing else changes: what is not selected is not set back (docs/component-states-plan.md). */
 const FRAME = token('stroke-width-selected');
-/* Which way an inset shadow is moved to lie along one side of its box, across and down. */
-const SIDES = { top: [0, 1], bottom: [0, -1], left: [1, 0], right: [-1, 0] } as const;
 export const SELECTED = {
   width: FRAME, color: token('color-label'),
   /** Round a mark that stands free and may be small, a bar of a plot or a dot: outside its edge, so it keeps its paint. */
@@ -148,8 +146,9 @@ export const SELECTED = {
   /** Inside the edge of a box that lies against the next or against the view's own edge: a cell, a segment, a swatch,
    * and the share of a plot that a point of a line has. */
   inside: `box-shadow: inset 0 0 0 ${FRAME} ${token('color-label')};`,
-  /** The same on some sides only: a box in a run of selected ones gives up the side it has against the next. */
-  sides: (...which: (keyof typeof SIDES)[]): string => 'box-shadow: ' + which.map((s) => `inset calc(${SIDES[s][0]} * ${FRAME}) calc(${SIDES[s][1]} * ${FRAME}) 0 ${token('color-label')}`).join(', ') + ';',
+  /** The frame as a border's value, for a box that is drawn for the frame alone: the line that stands at a point of a
+   * line, and the sides of the box about a run of them (keys.ts). A border, which forced colours keep. */
+  edge: `${FRAME} solid ${token('color-label')}`,
   /** The same, as a box of its own over what the atom holds: a row's bar and text, the boxes inside a treemap's box.
    * For `::after` of an atom that is positioned: the last thing in it, so over the rest. A border, which forced colours
    * keep where they drop a shadow. */

@@ -281,8 +281,9 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav-body[data-scale="point"] :is(.uav-hits, .uav-drag) { inset-inline: ${POINT_INSET}em; }
 :is(.uav-hits, .uav-drag) i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-x) * 100%); inline-size: calc(var(--uav-w) * 100%); }
 /* The run a mouse is being dragged along (Keys.#drag) is the pointer's, and wears the pointer's look (HOVER in
- * tokens.ts): its hairline, about the run from the start of the first point's share of the plot to the end of the
- * last's. It is chrome and no atom, a box of its own over the plot that takes no pointer, and nothing is selected
+ * tokens.ts): its hairline, about the run from the rule that stood at the point it began on to the rule at the point
+ * it has reached, which is where the frame of the run will be if the host marks it. Along bars it is from the first
+ * bar's edge to the last one's. It is chrome and no atom, a box of its own over the plot that takes no pointer, and nothing is selected
  * until the host says so. The hairline is a border, which forced colours keep. It has no tint: the pointer's tint is
  * made to lie behind a row's words, and over marks a theme's may be opaque. */
 .uav-drag { pointer-events: none; }
@@ -309,16 +310,22 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 :is(.uav-bars, .uav-dots, .uav-points) ${IS.selected} { ${SELECTED.around} z-index: 1; }
 :is(.uav-bars, .uav-dots, .uav-points):has(> ${IS.selected}) { isolation: isolate; }
 :is(.uav-bars, .uav-dots, .uav-points):has(> ${IS.selected}) > ${IS.held} { z-index: 2; }
-/* What lies against the next of its kind wears it inside its own edge: a cell, a segment of a band, a swatch, and the
- * share of the plot that stands for a point of a line, which has no mark of its own there. Where a bar or a dot is
- * there to wear it, that share does not, as with the rule of a held point. */
-:is(.uav-band, .uav-hits) > ${IS.selected}, [role="gridcell"]${IS.selected}, .uav-swatch${IS.selected}, .uav-swatch-before${IS.selected}::before { ${SELECTED.inside} }
-/* A run of points, the days a reader reached across with Shift, is one frame: a share gives up the side it has
- * against a selected neighbour. The plot is set from the left whichever way the page reads, so the sides are left and right. */
-.uav-hits > ${IS.selected} + ${IS.selected} { ${SELECTED.sides('top', 'bottom', 'right')} }
-.uav-hits > ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom', 'left')} }
-.uav-hits > ${IS.selected} + ${IS.selected}:has(+ ${IS.selected}) { ${SELECTED.sides('top', 'bottom')} }
-.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.selected}) .uav-hits > ${IS.selected} { box-shadow: none; }
+/* What lies against the next of its kind wears it inside its own edge: a cell, a segment of a band, a swatch. */
+.uav-band > ${IS.selected}, [role="gridcell"]${IS.selected}, .uav-swatch${IS.selected}, .uav-swatch-before${IS.selected}::before { ${SELECTED.inside} }
+/* A point of a line has no mark of its own there. Its place is where its value stands along x, which is where the
+ * pointer's rule and the crosshair stand, so selected it is a line there, in the frame's width: one value is one line,
+ * and no box about the room it has to be pointed at. A run of points, the days a reader dragged along or reached
+ * across with Shift, is one frame from the first one's line to the last one's. The plot is set from the left
+ * whichever way the page reads, so its start is the left. Where a bar or a dot is there to wear the frame, none of
+ * this is drawn, as with the rule of a held point. */
+.uav-hits > ${IS.selected}::after { content: ""; position: absolute; inset-block: 0; box-sizing: border-box; pointer-events: none;
+  inset-inline-start: calc(var(--uav-c) * 100% - ${SELECTED.width} / 2); inline-size: 0; border-inline-start: ${SELECTED.edge}; }
+.uav-hits > ${IS.selected}:has(+ ${IS.selected})::after { inset-inline-end: 0; inline-size: auto; border-block: ${SELECTED.edge}; }
+.uav-hits > ${IS.selected} + ${IS.selected}::after { inset-inline-start: 0; inline-size: calc(var(--uav-c) * 100% + ${SELECTED.width} / 2); border-inline-start: 0; border-inline-end: ${SELECTED.edge}; border-block: ${SELECTED.edge}; }
+.uav-hits > ${IS.selected} + ${IS.selected}:has(+ ${IS.selected})::after { inline-size: auto; inset-inline: 0; border-inline: 0; border-block: ${SELECTED.edge}; }
+.uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.selected}) .uav-hits > ${IS.selected}::after { display: none; }
+/* Held as well, a point's rule is over its line: focus keeps its colour there. */
+.uav-hits > ${IS.selected}${IS.held}::before { z-index: 1; }
 /* A row, and a box that holds boxes, have their own content painted over their edge, so there the frame is a box of
  * its own, over it, with the corners a row's tint has. A selected thing inside a selected thing says nothing more: a
  * treemap's box is framed once. */
@@ -526,15 +533,21 @@ export class Keys {
     }
     return (at ?? first)?.getAttribute('data-row') ?? null;
   }
-  /** Frame the run a drag is along, from one point to another, or take the frame away. */
+  /** Frame the run a drag is along, from one point to another, or take the frame away. It runs from one point's place
+   * along x to the other's, the line its rule stands at (`--uav-c`), and where a point is bars, which have a width,
+   * from the near edge of the one's to the far edge of the other's. */
   #frame(from: string | null, to: string | null): void {
     const box = this.#box(), of = (k: string | null) => (k == null || !box ? undefined : (Array.from(box.children) as HTMLElement[]).find((el) => el.getAttribute('data-row') === k));
     const a = of(from), b = of(to), plot = box?.parentElement;
     if (!plot || !a || !b || a === b) { this.#body.querySelector('.uav-drag')?.remove(); return; }
     const frame = ensure(plot, 'div', 'uav-drag'), el = (frame.firstElementChild as HTMLElement | null) ?? frame.appendChild(document.createElement('i'));
     frame.setAttribute('aria-hidden', 'true');
-    const x = (p: HTMLElement) => Number(p.style.getPropertyValue('--uav-x')), w = (p: HTMLElement) => Number(p.style.getPropertyValue('--uav-w'));
-    const lo = Math.min(x(a), x(b)), hi = Math.max(x(a) + w(a), x(b) + w(b));
+    const n = (p: HTMLElement, name: string) => Number(p.style.getPropertyValue(name)), bars = Array.from(plot.querySelectorAll('.uav-bars > [data-row]'));
+    const ends = (p: HTMLElement): [number, number] => {
+      const x = n(p, '--uav-x'), w = n(p, '--uav-w'), c = p.style.getPropertyValue('--uav-c') === '' ? 0.5 : n(p, '--uav-c');
+      return bars.some((bar) => bar.getAttribute('data-row') === p.getAttribute('data-row')) ? [x, x + w] : [x + c * w, x + c * w];
+    };
+    const lo = Math.min(ends(a)[0], ends(b)[0]), hi = Math.max(ends(a)[1], ends(b)[1]);
     prop(el, '--uav-x', lo); prop(el, '--uav-w', hi - lo);
   }
 

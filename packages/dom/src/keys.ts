@@ -562,7 +562,7 @@ export class Keys {
       const on = { signal: (heard = new AbortController()).signal };
       const over = (p: PointerEvent) => { if (p.pointerId === id) end(); };                  // its own pointer's end, and no other's
       addEventListener('pointerup', over, on); addEventListener('pointercancel', over, on);
-      addEventListener('keydown', (k) => { if (k.key === 'Escape') end(); }, { ...on, capture: true });
+      addEventListener('keydown', (k: KeyboardEvent) => { if (k.key === 'Escape') end(); }, { ...on, capture: true });
       this.#box()?.addEventListener('lostpointercapture', end, on);
     });
     body.addEventListener('pointermove', (e) => {

@@ -169,4 +169,27 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Rule 6 holds for a box and not for a shape,** as it did in Figma for focus alone (below). Round a bar or a dot the focus outline stands clear of the frame, and in a row it keeps the edge while the frame steps in. An arc and a region have one edge, so a selected one under the keys wears focus's colour at the width of both, and its frame is not seen until the keys move on.
 - **A holder's own focus outline lies over the frames at its edge** while it has the keyboard: a band's segments at their top and foot, and a grid's outer cells.
 
+**A series' key is chosen, December 4** (reference, Decided 88). A legend's entry for a series, and the name at a line's end, had Selected and Highlighted relayed onto them and could not be held. They now take Interaction and Focus as a point does, from the pointer and from a tab stop of their own, and holding one relays Highlighted onto every atom of its series and Dimmed onto the rest of the plot.
+- **No look was added.** The pointer's entry is underlined, which is Highlighted's look, since its series is brought out with it. Focus is the shared outline, round the entry and inside its holder. Figma's _Legend name and Plot label have the states already, so there is nothing new to draw there; the underline is still owed by hand, as above.
+- **Disabled is still out.** Nothing is turned off by a legend yet (reference, Open 25).
+- **An entry for a metric takes no state from this,** and neither does the one line that stands in for a list's legend.
+
+**One look for what is held, December 7** (reference, Decided 89; David, on PR 54). Hover had two looks: a hairline round the mark where a row was held, and the rest Dimmed where a series was. So a donut's legend outlined its slice and a plot's legend dimmed the other lines. Now whatever holds a datum, the pointer or the keys, on a mark or on its key, relays Highlighted onto its marks and Dimmed onto every other mark, in every layout and custom mark, and the hairline is gone.
+- **Emphasis is still relayed, never inferred.** One function reads every mark against the held row and series (`#relay` in `keys.ts`), and a holder of its own things does the same among them (`chooseItem`). A custom mark's painter writes no look for Hover.
+- **For Figma:** Interaction = Hover on a mark now looks as Default, and its neighbours are Emphasis = Dimmed. The hairline variants are out of step until they are redrawn. This was not synced.
+- **Left as they were:** a row's tint, and the ring on a place with no paint.
+
+**A drag for a run, December 4.** Built in code alone, for David to judge (reference, section 13 and Open 9). It is version 4's drag to zoom, said as a selection: a mouse dragged along a plot whose x is a time or a number proposes the run it crossed on `ua-select`, and a host that zooms puts the run in its query. Against this plan:
+- **The band of a drag is chrome and no state.** It is one box over the plot, in the pointer's look (`HOVER` in `tokens.ts`): its hairline, about the run. No atom under it is written to: the gap review had already called version 4's zoom selection chrome. No token is new. Version 4 has two for it, a fill and a stroke.
+- **It has no fill.** The pointer's tint (`color-hover`) was tried over the run. It is made to lie behind a row's words, and the bench's theme has it nearly opaque, so over marks it washed the run out, which reads as set back. A fill for a dragged run would be a token of its own, as version 4 has, and that is David's to add.
+- **It was first drawn with Selected's frame, and a test turned that down.** A rule that reads the frame's width asks for the state (`test/dom-tokens.test.ts`), so that a view with nothing selected is as it was, and during a drag nothing is selected yet. The pointer's look is the true one: the frame comes when the host marks the run.
+- **Active is still without a look.** The points a drag has crossed are not pressed, and are not marked so.
+- **Figma has none of it,** as it has none of Selected's look.
+
+**What David's look at it found, December 7.** The drag's box ran from the edge of one point's share of the plot to the edge of another's, half way to each neighbour, while the crosshair stood at the point itself: the two lined up with nothing, and the box seemed to start before the place that was pressed. A single selected day was a box about its share with the crosshair down its middle, which read as a bar. Both are now read off the one place a point has, where its value stands along x:
+- **A selected point of a line is a line there,** in the frame's width, and a selected run is one frame from the first point's line to the last one's.
+- **A drag runs from the rule at the point it began on to the rule at the point it has reached,** so the frame a host marks is where the drag's box was.
+- **Bars keep their own edges.** A bar has a width, so a drag along bars is from the first bar's edge to the last one's, and selected bars are each framed as they were.
+- **A selected point that is also pointed at shows one line,** since the pointer's hairline and the frame are both in the label's colour at the one place. Under the keys the line is focus's.
+
 **Not yet done.** The snapshot in Figma that step 6 ends with waits for two things: the hand edits above and the earlier font items, and #31–#35 merging. Then it is taken named after the last PR, as the baseline for the next sync.

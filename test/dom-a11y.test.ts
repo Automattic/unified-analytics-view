@@ -28,7 +28,7 @@ const all = { ...samples, ...moreSamples };
 describe('what is selected, said', () => {
   it('says the series selected at a point in the point\'s name, where they are not all of them', async () => {
     const spec = all.stacked!.spec as Spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog });
-    const day = result.rows[0]!['date.day'] as string, options = () => [...view.shadowRoot!.querySelectorAll('[role="option"]')];
+    const day = result.rows[0]!['date.day'] as string, options = () => [...view.shadowRoot!.querySelectorAll('[data-hits] > [role="option"]')];   // the points, and not the legend's entries, which are options of their own (Decided 88)
     const said = (where: Where | null) => { view.selected = where; return options().map((o) => [o.getAttribute('aria-label')!, o.getAttribute('aria-selected')]); };
     expect(options().length).toBeGreaterThan(1);
     const plain = said(null);
@@ -40,7 +40,7 @@ describe('what is selected, said', () => {
     // A whole series: every point says it.
     for (const [name, on] of said({ device: ['Desktop', 'Tablet'] })) { expect(name).toMatch(/; selected: Desktop, Tablet$/); expect(on).toBe('false'); }
     // While a series is chosen in a point the name is that series' own, and says whether that one is selected.
-    const holder = view.shadowRoot!.querySelector<HTMLElement>('[role="listbox"]')!, press = (key: string) => holder.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const holder = view.shadowRoot!.querySelector<HTMLElement>('[data-hits]')!, press = (key: string) => holder.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     press('ArrowRight'); press('ArrowUp');
     expect(options()[0]!.getAttribute('aria-label')).toBe('Sep 8, Desktop: Visitors 217; selected: Desktop');
     press('ArrowUp');

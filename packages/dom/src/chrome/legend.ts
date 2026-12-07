@@ -17,7 +17,8 @@ import { SWATCH, swatch as asSwatch } from './swatch.ts';
  * its series' paint where the scene names one (a row split by colour), and else in the label's (a share's legend):
  * Figma's `Legend top`, Tone = Series | Label.
  * A line is 1.5 em where a label is 0.975 em, and follows the label's face from there (--uav-legend-line, view.ts).
- * A layout says where the two stand in its body, and what they do in a box. keys.ts marks the chosen entry. */
+ * A layout says where the two stand in its body, and what they do in a box. keys.ts marks the chosen entry, and makes
+ * an entry for a series a thing to choose (reference, Decided 88). */
 /** A line of the legend, in em of the view's type where a label is drawn at DRAWN.label: it follows the face from there. */
 export const LEGEND_LINE = 1.5;
 /** The full legend's space above it and between its lines, in em of the view's type. */

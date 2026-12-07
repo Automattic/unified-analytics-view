@@ -1,4 +1,4 @@
-import { expand, facets, resolve, select, type Proposal, type Spec } from '@unified-analytics/core';
+import { expand, facets, resolve, select, type Proposal, type Spec, type Where } from '@unified-analytics/core';
 import { UaView } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
 import { resizable } from './resizer.ts';
@@ -26,7 +26,37 @@ view.catalog = catalog;
 // The host keeps the selection: what the view proposes is folded into the filter kept (core's select), which is set
 // back on the view, which frames it, and said here as the filter it is.
 const selected = $('#selected');
-view.addEventListener('ua-select', (e) => { view.selected = select(view.selected, (e as CustomEvent<Proposal>).detail, catalog); selected.textContent = view.selected == null ? 'Nothing selected. Activate a point, with a click or Enter, to select it, and again to let it go. With Cmd or Ctrl it joins those selected; with Shift a run of days or bins reaches to it.' : 'Selected: ' + JSON.stringify(view.selected); later(); });
+// And a host that zooms: a view filters no row, so a run the selection comes to hold on a dimension the view is by, by
+// a drag or by Shift, is moved into the query's `where`, and the engine is asked again. The engine is asked first: where
+// it cannot answer the run, as the fixture cannot of a rate, the run stays marked and the status line says why.
+// Backing out puts back what the dimension was held to before the first zoom, which may be a run the spec's author wrote.
+const zooms = $<HTMLInputElement>('#zooms'), unzoom = $<HTMLButtonElement>('#unzoom');
+const isRun = (h: unknown) => !!h && typeof h === 'object' && !Array.isArray(h);
+let before: Where | null = null;
+const requery = (spec: Spec, where: Where) => {
+  const { where: _, ...query } = spec.query;
+  editor.value = pretty({ ...spec, query: Object.keys(where).length ? { ...query, where } : query }); picker.value = ''; apply();
+};
+view.addEventListener('ua-select', (e) => {
+  let next = select(view.selected, (e as CustomEvent<Proposal>).detail, catalog), refused = '';
+  // The spec the view is drawing. While the editor's is refused the two differ, and a zoom would write over the edit: the run is marked.
+  const spec = view.spec as Spec | undefined, d = zooms.checked && next && !editor.hasAttribute('aria-invalid') ? (spec?.query?.by ?? []).find((by) => isRun(next![by])) : undefined;
+  if (spec && d) {
+    const where = { ...spec.query.where, [d]: next![d]! };
+    try { runQuery({ ...spec.query, where }, new FormData(controls).get('scenario') as Scenario); } catch (err) { refused = (err as Error).message; }
+    if (!refused) {
+      const { [d]: _, ...rest } = next!;
+      next = Object.keys(rest).length ? rest : null;
+      before ??= spec.query.where ?? {};
+      requery(spec, where);
+    }
+  }
+  view.selected = next;
+  selected.textContent = view.selected == null ? 'Nothing selected. Activate a point, with a click or Enter, to select it, and again to let it go. With Cmd or Ctrl it joins those selected; with Shift a run of days or bins reaches to it, as a drag along the plot does.' : 'Selected: ' + JSON.stringify(view.selected) + (refused && '. Not zoomed: ' + refused);
+  unzoom.hidden = !before;
+  later();
+});
+unzoom.addEventListener('click', () => { const spec = view.spec as Spec | undefined, was = before; before = null; unzoom.hidden = true; if (spec && was) requery(spec, was); });
 view.dispatchEvent(new CustomEvent('ua-select', { detail: { key: null, where: {} } }));
 
 for (const [name, s] of Object.entries(samples)) picker.add(new Option(s.label, name));
@@ -71,8 +101,8 @@ function fail(message: string) {
 }
 
 let timer = 0;
-editor.addEventListener('input', () => { picker.value = ''; clearTimeout(timer); timer = window.setTimeout(apply, 250); });
-picker.addEventListener('change', () => { if (picker.value) editor.value = pretty(samples[picker.value]!.spec); });
+editor.addEventListener('input', () => { before = null; unzoom.hidden = true; picker.value = ''; clearTimeout(timer); timer = window.setTimeout(apply, 250); });
+picker.addEventListener('change', () => { before = null; unzoom.hidden = true; if (picker.value) editor.value = pretty(samples[picker.value]!.spec); });
 expanded.querySelector('button')!.addEventListener('click', () => { editor.value = pretty(written!); picker.value = ''; apply(); });
 controls.addEventListener('change', apply);
 apply();

@@ -63,6 +63,9 @@ export interface Roving<T> {
   under?(t: T, at: T): boolean;
   /** The element with the tab stop: a key pressed on anything else is not the holder's. By default, the one bound. */
   holder?(): Element | null;
+  /** Whether focus leaving `el` lets go of what is chosen. By default it does, whatever it leaves. Two holders bound to
+   * one element each say their own, or a click that moves focus from one to the other lets go of what it was for. */
+  blurs?(el: EventTarget | null): boolean;
 }
 
 /** What an activation is for, by the modifiers held with the click or the key: Shift extends a run from the last
@@ -100,7 +103,7 @@ export function rove<T>(on: HTMLElement, r: Roving<T>): void {
   on.addEventListener('pointerup', () => press('hover'));
   // A touch that turns into a scroll chose its thing on the way down. The browser cancels it, and it lets go.
   on.addEventListener('pointercancel', () => r.choose(null));
-  on.addEventListener('focusout', () => r.choose(null));
+  on.addEventListener('focusout', (e) => { if (!r.blurs || r.blurs(e.target)) r.choose(null); });
   on.addEventListener('click', (e) => {
     const t = r.hit(e), at = r.chosen();
     if (t == null || at == null || !under(t, at)) return;

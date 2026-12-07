@@ -609,7 +609,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **So is a pattern beside a series' colour** (Decided 76, section 14). A container says it with its rules: `rules.patterns`, true or false, and colour alone where it says nothing. A spec never says it. Whatever the rules say, a browser shows the patterns where the reader's own settings ask for them: forced colours, or more contrast.
 
-A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. Two things are English still: the letters of a unit ("ms", "kB", "2m 05s"), and the order of the sentence's clauses, each of which is its own template.
+A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. The letters of a unit are not in the table, since they are symbols: English has its own ("340ms", "2m 05s", "1.2 MB"), and any other language has the ones its locale writes ("2 Min. 05 Sek.", "1,2 Mo"). One thing is English still: the order of the sentence's clauses, each of which is its own template.
 
 **Intrinsic by default.** A container does not know or care where it is. It fills the room it is handed and renders itself for that room.
 

@@ -9,7 +9,7 @@
  *
  * ponytail: the clauses of the sentence come in English's order, each from its own template. A language that orders
  * them otherwise needs the sentence as one template, which this is not yet. And the letters of a unit ("ms", "kB",
- * "2m 05s") are not here: they are symbols, and Intl.DurationFormat says them in a locale where a host's browsers have it. */
+ * "2m 05s") are not here: they are symbols. English has its own and any other language has Intl's (`Formats.unit`). */
 
 /** A template, or one for each plural category of a count, with `other` for those not named. */
 export type Word = string | ({ other: string } & Partial<Record<Intl.LDMLPluralRule, string>>);

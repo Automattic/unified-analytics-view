@@ -36,10 +36,12 @@ export const TOKENS: Record<string, string> = {
   'color-focus': 'Highlight',
   'color-hover': 'color-mix(in srgb, currentColor 8%, transparent)',
 
-  'border-radius-bar': '2px',
-  'border-radius-cell': '1px',
-  'border-radius-swatch': '2px',
-  'border-radius-tooltip': '4px',
+  // Corners. Unthemed, so much of the view's own em (--uav-em, view.ts), as the theme's are of the page's rem: 2px, 1px
+  // and 4px where the type is 16px.
+  'border-radius-bar': 'calc(var(--uav-em) * 0.125)',
+  'border-radius-cell': 'calc(var(--uav-em) * 0.0625)',
+  'border-radius-swatch': 'calc(var(--uav-em) * 0.125)',
+  'border-radius-tooltip': 'calc(var(--uav-em) * 0.25)',
   // The readout stands above the view. Unthemed, a plain shadow straight down.
   'elevation-tooltip': '0 1px 3px color-mix(in srgb, CanvasText 25%, transparent)',
 
@@ -89,6 +91,7 @@ export const TOKENS: Record<string, string> = {
  * that loads no tokens still gets a legible view. */
 export const UNTHEMED: Record<string, string> = {
   'color-': 'a system colour or the text\'s own, so an unthemed view follows light and dark (the series are apart: HUES)',
+  'border-radius-': 'a share of the view\'s own em, where the theme\'s is of the page\'s rem: a container\'s type sizes a view, never the page\'s root',
   'elevation-tooltip': 'the theme\'s shadow is lit by --ua-light, which an unthemed page does not have',
   'font-family-tick': 'the page\'s own face, as Ans Mono is not loaded without the token package',
   'font-family-value': 'the page\'s own face, as Ans Mono is not loaded without the token package',

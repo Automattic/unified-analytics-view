@@ -147,13 +147,13 @@
   --ua-size-sm: clamp(1.75rem, 1.5909rem + 0.9091cqi, 2rem); /** 2× base font: 28.00px → 32.00px */
   --ua-size-md: clamp(2.1875rem, 1.9886rem + 1.1364cqi, 2.5rem); /** 2.5× base font: 35.00px → 40.00px */
   --ua-size-lg: clamp(2.625rem, 2.3864rem + 1.3636cqi, 3rem); /** 3× base font: 42.00px → 48.00px */
-  --ua-radius-xs: 2px;
-  --ua-radius-xs-sm: 4px;
-  --ua-radius-sm: 6px;
-  --ua-radius-md: 8px;
-  --ua-radius-lg: 10px;
-  --ua-radius-xl: 14px;
-  --ua-radius-2xl: 16px;
+  --ua-radius-xs: 0.125rem;
+  --ua-radius-xs-sm: 0.25rem;
+  --ua-radius-sm: 0.375rem;
+  --ua-radius-md: 0.5rem;
+  --ua-radius-lg: 0.625rem;
+  --ua-radius-xl: 0.875rem;
+  --ua-radius-2xl: 1rem;
   --ua-radius-full: 9999px;
   --ua-spacing-0: 0px;
   --ua-light: 322deg;
@@ -162,7 +162,7 @@
   --ua-elevation-0: none;
   --ua-opacity-muted: 50%; /** A mark or a wash standing back: a series not chosen, the hover behind a row, the scrim in light. */
   --ua-opacity-scrim: 90%; /** Covers what is under it and lets a little through: raised glass, the scrim in dark. */
-  --ua-charts-border-radius-cell: 1px;
+  --ua-charts-border-radius-cell: 0.0625rem;
   --ua-charts-stroke-width-line: 1px;
   --ua-charts-stroke-width-rule: 1px;
   --ua-charts-stroke-width-focus: 2px;
@@ -205,7 +205,7 @@
   --ua-color-destructive-text: var(--ua-color-red-700);
   --ua-color-destructive-soft: var(--ua-color-red-400);
   --ua-color-success: var(--ua-color-constant-green);
-  --ua-color-success-text: var(--ua-color-qual-chartreuse-300);
+  --ua-color-success-text: var(--ua-color-green-700);
   --ua-color-success-soft: var(--ua-color-green-200);
   --ua-color-warning: var(--ua-color-constant-amber);
   --ua-color-warning-text: var(--ua-color-amber-700);
@@ -257,6 +257,7 @@
   --ua-color-input-soft: var(--ua-color-neutral-500);
   --ua-color-marker-soft: var(--ua-color-lime-100);
   --ua-color-destructive-tint: var(--ua-color-red-400);
+  --ua-color-ring: var(--ua-color-neutral-700);
   --ua-color-overlay: color-mix(in srgb, var(--ua-color-neutral-1000) var(--ua-opacity-muted), transparent);
   --ua-color-kbd-on-inverse: var(--ua-color-neutral-900);
   --ua-surface-page: var(--ua-color-neutral-200);
@@ -296,6 +297,9 @@
   --ua-spacing-3-5: var(--ua-space-xs);
   --ua-light-x: sin(var(--ua-light));
   --ua-light-y: calc(-1 * cos(var(--ua-light)));
+  --ua-charts-color-label-inverse: var(--ua-color-neutral-200); /** Text on the tooltip surface: the neutral ramp's step for a page, which the surface's step is read against, so it turns with the theme. A step of the ramp and no surface's token: a text is not a background. */
+  --ua-charts-color-tooltip-surface: var(--ua-color-neutral-1000); /** The readout and the crosshair's words: the far end of the neutral ramp, the step text has, so the surface is the page turned over and turns with the theme, as an unthemed view's does. A step of the ramp and not the text's token: a surface is not a text. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-neutral-700); /** The crosshair's word for a comparison: quieter than the surface, at the step the quieter text has, 700 in light and 800 in dark (charts.dark.tokens.json). A step of the ramp and not that text's token. */
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-charts-border-radius-bar: var(--ua-radius-xs);
   --ua-charts-border-radius-swatch: var(--ua-radius-xs);
@@ -317,7 +321,6 @@
   --ua-color-sidebar-foreground-70: var(--ua-color-sidebar-foreground-muted);
   --ua-color-well: var(--ua-surface-screen);
   --ua-color-row-hover: color-mix(in srgb, var(--ua-color-muted) var(--ua-opacity-muted), transparent); /** Translucent on purpose: it lies behind a row of marks on whatever surface the view stands on, page, card or screen, so no one solid step is right. */
-  --ua-color-ring: var(--ua-color-muted-foreground);
   --ua-elevation-1: calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 2px color-mix(in srgb, var(--ua-color-black) 10%, transparent), calc(var(--ua-light-x) * -2px) calc(var(--ua-light-y) * -2px) 4px color-mix(in srgb, var(--ua-color-black) 6%, transparent), inset calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 0 color-mix(in srgb, var(--ua-color-white) calc(12% * var(--ua-light-hi)), transparent);
   --ua-elevation-2: calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 2px color-mix(in srgb, var(--ua-color-black) 8%, transparent), calc(var(--ua-light-x) * -4px) calc(var(--ua-light-y) * -4px) 10px color-mix(in srgb, var(--ua-color-black) 10%, transparent), inset calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 0 color-mix(in srgb, var(--ua-color-white) calc(14% * var(--ua-light-hi)), transparent);
   --ua-elevation-3: calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 1px color-mix(in srgb, var(--ua-color-black) 8%, transparent), calc(var(--ua-light-x) * -4px) calc(var(--ua-light-y) * -4px) 8px color-mix(in srgb, var(--ua-color-black) 8%, transparent), calc(var(--ua-light-x) * -18px) calc(var(--ua-light-y) * -18px) 36px color-mix(in srgb, var(--ua-color-black) 14%, transparent), inset calc(var(--ua-light-x) * -1px) calc(var(--ua-light-y) * -1px) 0 color-mix(in srgb, var(--ua-color-white) calc(16% * var(--ua-light-hi)), transparent);
@@ -374,14 +377,11 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
-  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
+  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
-  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
-  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
   --ua-charts-elevation-tooltip: var(--ua-elevation-2);
 }
@@ -571,6 +571,7 @@
   --ua-color-input-soft: var(--ua-color-neutral-500);
   --ua-color-marker-soft: var(--ua-color-lime-600);
   --ua-color-destructive-tint: var(--ua-color-red-400);
+  --ua-color-ring: var(--ua-color-neutral-800);
   --ua-color-overlay: color-mix(in srgb, var(--ua-color-black) var(--ua-opacity-scrim), transparent);
   --ua-color-kbd-on-inverse: var(--ua-color-neutral-1000);
   --ua-surface-page: var(--ua-color-neutral-200);
@@ -595,6 +596,9 @@
   --ua-mark-rose: var(--ua-color-constant-rose);
   --ua-mark-rose-text: var(--ua-color-qual-rose-300);
   --ua-mark-rose-soft: var(--ua-color-qual-rose-100);
+  --ua-charts-color-label-inverse: var(--ua-color-neutral-200); /** Text on the tooltip surface: the neutral ramp's step for a page, which the surface's step is read against, so it turns with the theme. A step of the ramp and no surface's token: a text is not a background. */
+  --ua-charts-color-tooltip-surface: var(--ua-color-neutral-1000); /** The readout and the crosshair's words: the far end of the neutral ramp, the step text has, so the surface is the page turned over and turns with the theme, as an unthemed view's does. A step of the ramp and not the text's token: a surface is not a text. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-neutral-800);
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
@@ -607,7 +611,6 @@
   --ua-color-sidebar-foreground-70: var(--ua-color-sidebar-foreground-muted);
   --ua-color-well: var(--ua-surface-screen);
   --ua-color-row-hover: color-mix(in srgb, var(--ua-color-muted) var(--ua-opacity-muted), transparent); /** Translucent on purpose: it lies behind a row of marks on whatever surface the view stands on, page, card or screen, so no one solid step is right. */
-  --ua-color-ring: var(--ua-color-muted-foreground);
   --ua-charts-color-label: var(--ua-color-foreground);
   --ua-charts-color-grid: var(--ua-color-border);
   --ua-charts-color-axis-x: var(--ua-color-foreground-50);
@@ -660,14 +663,11 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
-  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
+  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
-  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
-  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
 }
 }
@@ -856,6 +856,7 @@
   --ua-color-input-soft: var(--ua-color-neutral-500);
   --ua-color-marker-soft: var(--ua-color-lime-600);
   --ua-color-destructive-tint: var(--ua-color-red-400);
+  --ua-color-ring: var(--ua-color-neutral-800);
   --ua-color-overlay: color-mix(in srgb, var(--ua-color-black) var(--ua-opacity-scrim), transparent);
   --ua-color-kbd-on-inverse: var(--ua-color-neutral-1000);
   --ua-surface-page: var(--ua-color-neutral-200);
@@ -880,6 +881,9 @@
   --ua-mark-rose: var(--ua-color-constant-rose);
   --ua-mark-rose-text: var(--ua-color-qual-rose-300);
   --ua-mark-rose-soft: var(--ua-color-qual-rose-100);
+  --ua-charts-color-label-inverse: var(--ua-color-neutral-200); /** Text on the tooltip surface: the neutral ramp's step for a page, which the surface's step is read against, so it turns with the theme. A step of the ramp and no surface's token: a text is not a background. */
+  --ua-charts-color-tooltip-surface: var(--ua-color-neutral-1000); /** The readout and the crosshair's words: the far end of the neutral ramp, the step text has, so the surface is the page turned over and turns with the theme, as an unthemed view's does. A step of the ramp and not the text's token: a surface is not a text. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-neutral-800);
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
@@ -892,7 +896,6 @@
   --ua-color-sidebar-foreground-70: var(--ua-color-sidebar-foreground-muted);
   --ua-color-well: var(--ua-surface-screen);
   --ua-color-row-hover: color-mix(in srgb, var(--ua-color-muted) var(--ua-opacity-muted), transparent); /** Translucent on purpose: it lies behind a row of marks on whatever surface the view stands on, page, card or screen, so no one solid step is right. */
-  --ua-color-ring: var(--ua-color-muted-foreground);
   --ua-charts-color-label: var(--ua-color-foreground);
   --ua-charts-color-grid: var(--ua-color-border);
   --ua-charts-color-axis-x: var(--ua-color-foreground-50);
@@ -945,13 +948,10 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
-  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
+  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
-  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
-  --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
 }

@@ -170,12 +170,12 @@
         "$value": "{color.muted-foreground}"
       },
       "label-inverse": {
-        "$value": "{color.background}",
-        "$description": "Text on the tooltip surface: the page's colour, as the surface is the text's."
+        "$value": "{color.neutral.200}",
+        "$description": "Text on the tooltip surface: the neutral ramp's step for a page, which the surface's step is read against, so it turns with the theme. A step of the ramp and no surface's token: a text is not a background."
       },
       "tooltip-surface": {
-        "$value": "{color.foreground}",
-        "$description": "The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does."
+        "$value": "{color.neutral.1000}",
+        "$description": "The readout and the crosshair's words: the far end of the neutral ramp, the step text has, so the surface is the page turned over and turns with the theme, as an unthemed view's does. A step of the ramp and not the text's token: a surface is not a text."
       },
       "focus": {
         "$value": "{color.ring}"
@@ -184,8 +184,8 @@
         "$value": "{color.row-hover}"
       },
       "tooltip-surface-secondary": {
-        "$value": "{color.muted-foreground}",
-        "$description": "The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour."
+        "$value": "{color.neutral.700}",
+        "$description": "The crosshair's word for a comparison: quieter than the surface, at the step the quieter text has, 700 in light and 800 in dark (charts.dark.tokens.json). A step of the ramp and not that text's token."
       },
       "label-screen": {
         "$value": "{color.qual-chartreuse.400}",
@@ -200,8 +200,8 @@
       },
       "cell": {
         "$value": {
-          "value": 1,
-          "unit": "px"
+          "value": 0.0625,
+          "unit": "rem"
         }
       },
       "swatch": {

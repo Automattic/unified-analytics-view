@@ -56,7 +56,7 @@ describe('the public tokens', () => {
     expect(SURFACE_CSS).not.toMatch(/\drem\b/);
   });
   it('fall back to the value in the table, or to the one a part gives in its place', () => {
-    expect(token('border-radius-bar')).toBe('var(--ua-charts-border-radius-bar, 2px)');
+    expect(token('border-radius-bar')).toBe('var(--ua-charts-border-radius-bar, calc(var(--uav-em) * 0.125))');
     expect(token('border-radius-bar', '3px')).toBe('var(--ua-charts-border-radius-bar, 3px)');
     expect(() => token('border-radius-pill')).toThrow(/Add it to TOKENS/);
   });

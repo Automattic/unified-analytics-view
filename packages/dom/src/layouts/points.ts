@@ -28,7 +28,8 @@ import { ARROWS } from '../rove.ts';
 const CLEAR = 0.15;
 /** A note: the label of a dot `at` a value, an author's words, which the scene sets in the label face. A value on a
  * point is in the tick face and is short. A note may be a phrase, so it has more room before it is cut, and never more
- * than a share of the plot, so a narrow plot cuts it sooner. Cut, it is still said whole wherever its row is named. */
+ * than a share of the plot, so a narrow plot cuts it sooner. Cut, it is still said whole wherever its row is named.
+ * Figma: the `Point note` set, Place = Over | Under. */
 const NOTE = '.uav-point-labels span.uav-f-label', NOTE_CUT = 'min(24ch, 45%)';
 export const POINTS_CSS = `
 .uav-dots, .uav-points, .uav-point-labels { position: absolute; inset: 0; }

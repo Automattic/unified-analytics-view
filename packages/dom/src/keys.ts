@@ -320,7 +320,8 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
  * it has reached, which is where the frame of the run will be if the host marks it. Along bars it is from the first
  * bar's edge to the last one's. It is chrome and no atom, a box of its own over the plot that takes no pointer, and nothing is selected
  * until the host says so. The hairline is a border, which forced colours keep. It has no tint: the pointer's tint is
- * made to lie behind a row's words, and over marks a theme's may be opaque. */
+ * made to lie behind a row's words, and over marks a theme's may be opaque. Figma: the Plot selection set, Kind = Drag,
+ * and its Point and Run for the line and the frame of what is selected along a plot, below. */
 .uav-drag { pointer-events: none; }
 .uav-drag i { box-sizing: border-box; border: ${HOVER.width} solid ${HOVER.color}; }
 /* Between two rules, each side is on its rule and not beside it: a rule is centred on its point's place. */

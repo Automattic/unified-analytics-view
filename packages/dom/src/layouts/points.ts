@@ -29,7 +29,7 @@ const CLEAR = 0.15;
 /** A note: the label of a dot `at` a value, an author's words, which the scene sets in the label face. A value on a
  * point is in the tick face and is short. A note may be a phrase, so it has more room before it is cut, and never more
  * than a share of the plot, so a narrow plot cuts it sooner. Cut, it is still said whole wherever its row is named. */
-const NOTE = '.uav-point-labels span.uav-f-label', NOTE_CUT = 'min(24ch, 45cqi)';
+const NOTE = '.uav-point-labels span.uav-f-label', NOTE_CUT = 'min(24ch, 45%)';
 export const POINTS_CSS = `
 .uav-dots, .uav-points, .uav-point-labels { position: absolute; inset: 0; }
 .uav-body[data-scale="point"] :is(.uav-dots, .uav-point-labels) { inset-inline: ${POINT_INSET}em; }
@@ -105,8 +105,8 @@ export function measurePoints(body: HTMLElement): void {
     return declutter(labels.map((el) => {
       const r = el.getBoundingClientRect(), c = num(el, '--uav-x') * room.width, mid = c - r.width / 2, x = centred(c, r.width, 0, room.width);
       prop(el, '--uav-nudge', x - mid + 'px');
-      // Over its point, clear of the dot. A note that would stand out of the room over the plot there (PLOT_TOP) stands under its point.
-      const at = (1 - num(el, '--uav-t')) * room.height, clear = (CLEAR + dotRadius(num(el, '--uav-size') || undefined)) * unit, under = el.classList.contains('uav-f-label') && at - clear - r.height < -PLOT_TOP * unit;
+      // Over its point, clear of the dot. A note that would stand out of the room over the plot there (PLOT_TOP) stands under its point, where the plot has the room under it.
+      const at = (1 - num(el, '--uav-t')) * room.height, clear = (CLEAR + dotRadius(num(el, '--uav-size') || undefined)) * unit, under = el.classList.contains('uav-f-label') && at - clear - r.height < -PLOT_TOP * unit && at + clear + r.height <= room.height;
       el.toggleAttribute('data-under', under);
       return { x, y: under ? at + clear : at - clear - r.height, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
     }), CLEAR * unit);

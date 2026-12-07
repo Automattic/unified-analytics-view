@@ -122,11 +122,11 @@ describe('the element, in a document', () => {
 // held to what it writes for a stylesheet to read: how it looks is still the capture's.
 describe('a note with little room', () => {
   /** A plot's labels, 400 by 200 with an em of 10, each of these: where its point is, how wide its words are, and whether it is a note. */
-  function labels(of: { x: number; t: number; w: number; note?: boolean }[]): HTMLElement[] {
+  function labels(of: { x: number; t: number; w: number; note?: boolean }[], height = 200): HTMLElement[] {
     const body = document.body.appendChild(document.createElement('div')), holder = body.appendChild(document.createElement('div'));
     holder.className = 'uav-point-labels'; holder.style.fontSize = '10px';
     const box = (width: number, height: number) => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height, toJSON: () => ({}) }) as DOMRect;
-    holder.getBoundingClientRect = () => box(400, 200);
+    holder.getBoundingClientRect = () => box(400, height);
     const spans = of.map(({ x, t, w, note }) => {
       const el = holder.appendChild(document.createElement('span'));
       if (note) el.className = 'uav-f-label';
@@ -139,7 +139,7 @@ describe('a note with little room', () => {
   }
 
   it('is cut sooner in a narrow plot, and is kept inside the plot at either edge', () => {
-    expect(POINTS_CSS).toContain('.uav-point-labels span.uav-f-label { max-inline-size: min(24ch, 45cqi); }');
+    expect(POINTS_CSS).toContain('.uav-point-labels span.uav-f-label { max-inline-size: min(24ch, 45%); }');
     const [first, last] = labels([{ x: 0, t: 0.5, w: 100, note: true }, { x: 1, t: 0.5, w: 100, note: true }]);
     expect(first!.style.getPropertyValue('--uav-nudge')).toBe('50px');
     expect(last!.style.getPropertyValue('--uav-nudge')).toBe('-50px');
@@ -149,6 +149,9 @@ describe('a note with little room', () => {
     expect(POINTS_CSS).toContain('.uav-point-labels span[data-under] {');
     const [top, mid, value] = labels([{ x: 0.2, t: 1, w: 40, note: true }, { x: 0.5, t: 0.5, w: 40, note: true }, { x: 0.8, t: 1, w: 40 }]);
     expect([top, mid, value].map((el) => el!.hasAttribute('data-under'))).toEqual([true, false, false]);
+    // A plot too short to hold it under its point keeps it over.
+    const [low] = labels([{ x: 0.5, t: 0.99, w: 40, note: true }], 14);
+    expect(low!.hasAttribute('data-under')).toBe(false);
   });
 
   it('gives way to a note written before it where the two would collide, and neither to one clear of it', () => {

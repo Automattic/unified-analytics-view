@@ -36,7 +36,7 @@ A view is sized, themed and worded by where it lands. A host sets these on the e
 | The room | A `.ua-stack` round a view that takes its natural height, or a `.ua-row` with a height, in em, round one that is handed a box. Adopt `SURFACE_CSS` where the view stands |
 | The language of its numbers, dates and units | `rules.locale`. Left out, a view takes the page's `lang`, which is wrong for an overlay on someone else's page |
 | Its own words, translated | `rules.words`: a table from an entry's name to your template, such as `{ "noData": "Keine Daten" }`. The entries and their English are `WORDS` in `packages/core/src/words.ts`. Any you leave out is said in English, and a name a view does not say is refused. No translation ships: the table is yours to write, from whatever your app translates with |
-| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback |
+| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback, so a page that sets none still has a view whose series are told apart, in the six colours `@automattic/charts` has by default, light or dark by the page's `color-scheme`. Those colours are fixed: a page that sets a ground of its own (`color-background`, `color-label`) sets the series too |
 | One view's colour | Set the token on that view's own container. Spacefast's scroll histogram takes the tint with `--ua-charts-color-series-1: var(--ua-charts-color-series-1-soft)` on its card |
 | The mark on a column header that has a definition | `rules.definitions: false` takes the dotted underline off. The header still says its definition when pointed at |
 | What a reader sees when a view is refused | The view says what is wrong, in red. To say it your own way, hide `ua-view[state="refused"]` and read `detail.message` off `ua-refused` |
@@ -45,6 +45,32 @@ Two cautions:
 
 - **Do not give `--ua-charts-font-size-label` in em**, other than `1em`: it applies twice. Size a view by its container's `font-size`.
 - **A pixel face needs whole pixels.** Ans Mono is eight to the em, so Spacefast sets its two sizes in em on a whole step of its grid: `round(0.615em, 4px)`.
+
+## Selecting, and zooming
+
+A view keeps no selection and filters no row. It proposes, and the host decides.
+
+```js
+view.addEventListener('ua-select', (e) => {
+  let next = select(view.selected, e.detail, catalog);       // core's select: the proposal folded into what is kept
+  const run = next?.[x];                                     // x: the dimension the view is by, "date.day"
+  if (run && typeof run === 'object' && !Array.isArray(run)) {
+    const { [x]: _, ...rest } = next;                        // a host that zooms: the run goes into the query,
+    next = Object.keys(rest).length ? rest : null;
+    query = { ...query, where: { ...query.where, [x]: run } };
+    fetchAnswer(query).then((answer) => { view.inputs = { spec: { ...spec, query }, result: answer }; });
+  }
+  view.selected = next;                                      // and what is left is marked
+});
+```
+
+- **A click, or Enter, proposes a datum,** and `select` says what that does to the filter kept: picked alone, joined with Cmd or Ctrl, or a run reached to with Shift.
+- **A drag along a plot of days, hours or bins proposes a run:** `detail.where` is `{ "date.day": { "from", "to" } }`. Only a mouse drags, and only where x is a time or a number.
+- **To zoom, look at what the selection comes to hold, not at the gesture.** A run arrives whole from a drag and is reached with Shift from the keyboard. A host that moves any run on the view's dimension into its query's `where` zooms for both.
+- **The way back is the host's.** A zoomed view says its filter after its sentence ("Filtered to day from Sep 21 to Sep 27") and draws no reset button. Take the run out of `where` and ask again.
+- **A host that only marks** sets `view.selected = select(...)` and nothing else. The run is then framed, and the view is of every row it was.
+
+This is tried on the bench's playground alone, which does both with a box to choose between them (`apps/bench/src/playground.ts`). No host has zoomed yet.
 
 ## Waiting for a view
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildScene, expand, explain, facets, resolve, type Spec } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
-import { companions, crossMarks, readout, rowsAt, saidOf, written } from '../packages/dom/src/keys.ts';
+import { companions, crossMarks, readout, readoutAt, readoutLines, rowsAt, saidOf, written } from '../packages/dom/src/keys.ts';
 import { err, validView } from './helpers.ts';
 
 // A field that is read out and that no mark draws (reference, Decided 70). A metric is one by being in the query. A
@@ -85,5 +85,22 @@ describe('what a spec\'s readout cannot name is refused, with where it is said f
   it('and an empty result, which has no row to look in, refuses none', () => {
     const q = dumbbell.query;
     expect(err({ ...dumbbell, readout: ['pageviews@p99'] }, runQuery(q, 'empty'))).toBeUndefined();
+  });
+});
+
+// What a layer says of a value of x in its author's words, a rule's label or a dot's (reference, section 6, "A dot at a
+// value"), is drawn where there is room for it. It is said wherever the row is named, so it is never drawn only.
+describe('a label at a value of x', () => {
+  const name = (spec: Spec, day: string) => { const q = expand(spec).query, result = runQuery(q), plan = resolve(spec, result, catalog); return readout(result.rows.find((r) => r['date.day'] === day)!, q, catalog, plan.layers, undefined, plan.readout); };
+  it('is said after the row\'s name, in its readout, which is its point\'s name to assistive technology', () => {
+    expect(name(moreSamples.noted!.spec, '2026-09-16')).toMatch(/^Sep 16, Newsletter: Visitors [\d,]+$/);
+    expect(name(moreSamples.noted!.spec, '2026-09-17')).toMatch(/^Sep 17: Visitors [\d,]+$/);
+    expect(name(moreSamples.launch!.spec, '2026-09-21')).toMatch(/^Sep 21, Launch: Visitors /);
+  });
+  it('and at a point of several series, in the head of its readout', () => {
+    const enc = { x: 'date.day', y: 'visitors', color: 'channel' }, spec: Spec = { spec: 'view/0', query: { metrics: ['visitors'], by: ['date.day', 'channel'], range: '28d' }, layers: [{ mark: 'line', encode: enc }, { mark: 'dot', encode: enc, at: '2026-09-16', label: 'Newsletter' }] };
+    const q = spec.query, result = runQuery(q), plan = resolve(spec, result, catalog), rows = result.rows.filter((r) => r['date.day'] === '2026-09-16');
+    expect(readoutAt(rows, undefined, q, catalog, 'date.day', 'channel', false, undefined, plan.layers)).toMatch(/^Sep 16, Newsletter: Visitors \(/);
+    expect(readoutLines(rows, undefined, q, catalog, 'date.day', 'channel', undefined, plan.layers).head).toMatch(/^Sep 16, Newsletter: /);
   });
 });

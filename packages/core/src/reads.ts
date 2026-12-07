@@ -75,7 +75,7 @@ export type Field = 'label' | 'align' | 'sweep' | 'at' | 'paint' | 'series' | 's
  * says whether a mark has a use for a field at all. What it asks of one in a form (a stack with nothing to stack, a
  * paint beside a colour for each series, a period before of no metric) is refused where the form is known, in those words. */
 export const FIELDS: Record<string, Record<string, readonly Field[]>> = {
-  cartesian: { line: ['paint', 'series', 'stack'], area: ['paint', 'series', 'stack'], bar: ['paint', 'series', 'stack'], rule: ['label', 'at', 'paint', 'series'], dot: ['paint', 'series'], tick: ['align', 'paint'], unit: ['paint'] },
+  cartesian: { line: ['paint', 'series', 'stack'], area: ['paint', 'series', 'stack'], bar: ['paint', 'series', 'stack'], rule: ['label', 'at', 'paint', 'series'], dot: ['label', 'at', 'paint', 'series'], tick: ['align', 'paint'], unit: ['paint'] },
   rows:      { bar: ['paint', 'series', 'stack'], rule: ['paint', 'series'], text: ['align', 'series'], tick: ['align', 'paint'], dot: ['paint', 'series'], unit: ['paint'], line: ['paint', 'series'], area: ['paint', 'series'] },
   band:      { bar: ['stack'], unit: ['paint', 'stack'] },
   radial:    { arc: ['sweep', 'paint', 'series'], unit: ['sweep'], line: ['paint', 'series'], area: ['paint', 'series'], dot: ['paint', 'series'] },

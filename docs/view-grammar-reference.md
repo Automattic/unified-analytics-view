@@ -812,13 +812,15 @@ Not built: a drag along a plot for a run (Open 9).
 Written once against the scene and the plan, not for each preset.
 
 - Every view exposes its **tldr prose** as its accessible description, after its `description` where a spec has one, and says it again, politely, when new data changes it.
-- Every view offers the **same query as a table.** Chart and table read one result.
+- Every view offers the **same query as a table.** Chart and table read one result. A table wider or taller than the box its view has scrolls there, and is a tab stop for as long as it does, so the keys can scroll it: the element reads that off the page. A stop the keyboard is on stays until focus leaves it, though the table has come to fit.
 - **Keyboard navigation** over data marks, by their keys and the row each came from, in the keyboard model of `@automattic/charts`. A mark announces its dimension's value, each of the query's metrics in its catalog format, the comparison where there is one, and the companions its marks draw or its spec reads out (section 6).
-- **What is selected is said,** not only shown (section 13).
+- **What is selected is said,** not only shown (section 13). A point of several series is selected only when all of it is, so where some of its series are selected and not all, its name ends with theirs. While a series is chosen in the point, the name is that series' own, and ends with it where it is selected.
 - **Never colour alone** (Decided 76). A series is also told by a pattern that hangs on its paint: over a fill, lines or dots; along a line, a dash; and in the legend's swatch whichever its marks wear, a line for a series drawn by lines alone. The first series is plain. Patterns show under forced colours and where the reader asks for more contrast, and else where the container's rules say so (`rules.patterns`). A legend that gives way to a label at each line's end, and a slice named at its rim, are told by the label. Not built: a shape for a dot, which is too small to hold a pattern, so points and seats split by colour are still told by colour alone, and their key stays plain with them. A tint has none, and a treemap's box, which says its name on itself, takes none.
 - Visible focus, sufficient contrast in both themes, and `prefers-reduced-motion` respected.
 
 Owed: a pass with a screen reader. What to do and what should be heard is written out, for whoever listens: `docs/screen-reader-pass.md`.
+
+Audited against WCAG 2.1 at level AA on December 4, 2026, without a screen reader: what holds, what was fixed and what is left for a decision is in `docs/accessibility-audit.md`.
 
 ---
 

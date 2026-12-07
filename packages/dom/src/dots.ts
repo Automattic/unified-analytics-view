@@ -101,7 +101,8 @@ const FIELD = Array.from({ length: 4 }, () => '█'.repeat(80)).join('\\A ');
  * ponytail: and so it stands at the left of its screen on a page that reads from the right. Set it from the right
  * there when a surface needs it.
  * The words stay in the document for a screen reader and for a copy, and are what shows where a shadow is not
- * drawn: under forced colours. */
+ * drawn: under forced colours. There the screen goes wherever it stands, the middle of a circle among them, and the
+ * unlit cells with it: they are a tint of the text's colour, and forced colours draw a tint whole. */
 export const DOTS_CSS = `
 .uav-glyphs, .uav-number { --uav-u: ${Math.round(EM * CELL)}px; }
 @supports (inline-size: round(1px, 1px)) { .uav-glyphs, .uav-number { --uav-u: max(1px, round(${em(CELL)}, 1px)); } }
@@ -160,7 +161,8 @@ ${Object.entries(NARROW).map(([ch, [advance, back]]) => `.uav-glyph-run i[data-c
 @keyframes uav-roll-out-d { from { ${at(0)} } to { ${at(-8)} } }
 .uav-glyphs-text { ${VISUALLY_HIDDEN} }
 @media (forced-colors: active) {
-  .uav-glyphs { display: none; }
+  .uav-glyphs, .uav-hole .uav-glyphs { display: none; }
+  .uav-glyphs::before, .uav-number:has(> b .uav-glyphs)::before { content: none; }
   .uav-glyphs-text { ${SHOWN} }
 }`;
 

@@ -172,7 +172,8 @@ export const partitionPainter: LayoutPainter = {
       row(body, [say(a!, top), F.say('all')], top);
       for (const r of result.rows) if (r[a!] === top[a!]) row(body, [say(a!, r), say(b, r)], r);
     }
-    row(table.createTFoot(), [F.say('total'), ...by.slice(1).map(() => '')], result.totals);
+    // Under the second dimension the foot says nothing, and a cell with nothing in it is no heading.
+    tableRow(table.createTFoot(), [[F.say('total'), 'th'], ...by.slice(1).map((): Cell => ['', 'td']), ...fields.map((f): Cell => [valueText(result.totals[f], f, catalog, F), 'td', true])]);
   },
 
   /* A name is read against the box it stands in, and one that does not fit is hidden, keeping its box. A child's goes

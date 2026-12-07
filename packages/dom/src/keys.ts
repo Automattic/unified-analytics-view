@@ -312,6 +312,8 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
  * pointer's entry has no look but its series': Highlighted, with it. */
 ${SERIES_KEYS}:focus-visible { ${FOCUS.inside} }
 ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
+/* An entry that can be chosen says so to the pointer, as a row's entry of a whole does: it is no text to select. */
+:is(${SERIES_KEYS} > [role="option"], .uav-legend > [data-row]) { cursor: pointer; }
 /* Selected: what the host keeps picked is framed (SELECTED in tokens.ts), every atom of it that is a mark, a row or a
  * swatch, in any layout: these rules name what a thing is, and no layout. Every one asks for the state, so a view with
  * nothing selected is drawn by none of them. A mark that stands free wears the frame round it, and is lifted over its

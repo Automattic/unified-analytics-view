@@ -106,7 +106,7 @@ describe('the states every atom has', () => {
 
 describe('roveItems', () => {
   it('finds the chosen one by any selector of a list, and activates outside a shadow root as in one', () => {
-    const asked: string[] = [], on = { id: 'b', hasAttribute: () => false, getAttribute: () => 'box:b' }, holder = Object.assign(new EventTarget(), { querySelector: (sel: string) => (asked.push(sel), on), getRootNode: () => ({}) }) as unknown as HTMLElement;
+    const asked: string[] = [], on = { id: 'b', hasAttribute: () => false, getAttribute: () => 'box:b' }, holder = Object.assign(new EventTarget(), { querySelector: (sel: string) => (asked.push(sel), on), getRootNode: () => ({}), setAttribute: () => {} }) as unknown as HTMLElement;
     const heard: unknown[] = [];
     holder.addEventListener('ua-activate', (e) => heard.push((e as CustomEvent).detail));
     holder.addEventListener('ua-select', (e) => heard.push((e as CustomEvent).detail));

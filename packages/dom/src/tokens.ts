@@ -39,7 +39,7 @@ export const TOKENS: Record<string, string> = {
   'border-radius-bar': '2px',
   'border-radius-cell': '1px',
   'border-radius-swatch': '2px',
-  'border-radius-tooltip': '0px',
+  'border-radius-tooltip': '4px',
   // The readout stands above the view. Unthemed, a plain shadow straight down.
   'elevation-tooltip': '0 1px 3px color-mix(in srgb, CanvasText 25%, transparent)',
 

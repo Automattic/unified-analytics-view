@@ -148,6 +148,7 @@
   --ua-size-md: clamp(2.1875rem, 1.9886rem + 1.1364cqi, 2.5rem); /** 2.5× base font: 35.00px → 40.00px */
   --ua-size-lg: clamp(2.625rem, 2.3864rem + 1.3636cqi, 3rem); /** 3× base font: 42.00px → 48.00px */
   --ua-radius-xs: 2px;
+  --ua-radius-xs-sm: 4px;
   --ua-radius-sm: 6px;
   --ua-radius-md: 8px;
   --ua-radius-lg: 10px;
@@ -162,7 +163,6 @@
   --ua-opacity-muted: 50%; /** A mark or a wash standing back: a series not chosen, the hover behind a row, the scrim in light. */
   --ua-opacity-scrim: 90%; /** Covers what is under it and lets a little through: raised glass, the scrim in dark. */
   --ua-charts-border-radius-cell: 1px;
-  --ua-charts-border-radius-tooltip: 0px;
   --ua-charts-stroke-width-line: 1px;
   --ua-charts-stroke-width-rule: 1px;
   --ua-charts-stroke-width-focus: 2px;
@@ -296,12 +296,10 @@
   --ua-spacing-3-5: var(--ua-space-xs);
   --ua-light-x: sin(var(--ua-light));
   --ua-light-y: calc(-1 * cos(var(--ua-light)));
-  --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
-  --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-charts-border-radius-bar: var(--ua-radius-xs);
   --ua-charts-border-radius-swatch: var(--ua-radius-xs);
+  --ua-charts-border-radius-tooltip: var(--ua-radius-xs-sm);
   --ua-charts-font-family-tick: var(--ua-font-family-mono);
   --ua-charts-font-family-value: var(--ua-font-family-mono);
   --ua-charts-font-size-label: var(--ua-font-size-sm);
@@ -376,10 +374,13 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
+  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
+  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
   --ua-charts-elevation-tooltip: var(--ua-elevation-2);
@@ -594,9 +595,6 @@
   --ua-mark-rose: var(--ua-color-constant-rose);
   --ua-mark-rose-text: var(--ua-color-qual-rose-300);
   --ua-mark-rose-soft: var(--ua-color-qual-rose-100);
-  --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
-  --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
@@ -662,10 +660,13 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
+  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
+  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
 }
@@ -879,9 +880,6 @@
   --ua-mark-rose: var(--ua-color-constant-rose);
   --ua-mark-rose-text: var(--ua-color-qual-rose-300);
   --ua-mark-rose-soft: var(--ua-color-qual-rose-100);
-  --ua-charts-color-label-inverse: var(--ua-color-black); /** Text on the tooltip surface. Black in both themes, as the surface is one colour in both. */
-  --ua-charts-color-tooltip-surface: var(--ua-color-constant-lime); /** The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes. */
-  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-white); /** The crosshair's word for a comparison: quieter than the surface, and the same in both themes. */
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-color-background: var(--ua-surface-page);
   --ua-color-card: var(--ua-surface-card);
@@ -947,10 +945,13 @@
   --ua-charts-color-trend-up: var(--ua-color-success-text);
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
+  --ua-charts-color-tooltip-surface: var(--ua-color-foreground); /** The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does. */
+  --ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground); /** The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
+  --ua-charts-color-label-inverse: var(--ua-color-background); /** Text on the tooltip surface: the page's colour, as the surface is the text's. */
   --ua-charts-color-focus: var(--ua-color-ring);
   --ua-charts-color-hover: var(--ua-color-row-hover);
 }

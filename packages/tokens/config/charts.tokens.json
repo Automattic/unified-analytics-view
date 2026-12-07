@@ -194,7 +194,7 @@
     },
     "border-radius": {
       "$type": "dimension",
-      "$description": "Corners. `bar` and `cell` are @automattic/charts' names; a legend's swatch and the readout have their own.",
+      "$description": "Corners. `bar` and `cell` are @automattic/charts' names; a legend's swatch and the readout have their own. The readout's is what Spacefast's Stats gives its chips, measured there.",
       "bar": {
         "$value": "{radius.xs}"
       },
@@ -209,7 +209,7 @@
       },
       "tooltip": {
         "$value": {
-          "value": 0,
+          "value": 4,
           "unit": "px"
         }
       }

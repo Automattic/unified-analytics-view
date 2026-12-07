@@ -162,7 +162,7 @@
   --ua-opacity-muted: 50%; /** A mark or a wash standing back: a series not chosen, the hover behind a row, the scrim in light. */
   --ua-opacity-scrim: 90%; /** Covers what is under it and lets a little through: raised glass, the scrim in dark. */
   --ua-charts-border-radius-cell: 1px;
-  --ua-charts-border-radius-tooltip: 0px;
+  --ua-charts-border-radius-tooltip: 4px;
   --ua-charts-stroke-width-line: 1px;
   --ua-charts-stroke-width-rule: 1px;
   --ua-charts-stroke-width-focus: 2px;

@@ -1,10 +1,13 @@
 name: Bench on Pages
 
 # The bench of `master` at the site's root, and the bench of each open pull request beside it, at `pr/<number>/`,
-# with a list of them at `pr/`. A site is one artifact, so every run builds all of it again: a push to `master`, and
-# a pull request opened, pushed to or closed, each leave the site as the branches then stand.
+# with a list of them at `pr/`. A site is one artifact, so every run builds all of it again, as the branches then stand.
 #
-# A pull request's run is `pull_request_target`, which reads this file from `master` and may deploy as `master` may.
+# It runs after the tests have run, on a push to `master` or on a pull request, so a preview follows its branch: a
+# `workflow_run` reads this file from `master` and may deploy as `master` may. It is not `pull_request_target`, which
+# GitHub refuses in a public repository since December 2, 2026 unless a policy allows it. A pull request closed and not
+# merged keeps its bench until the next run.
+#
 # It builds code a pull request wrote, so only a branch of this repository is built, never a fork's. That code runs in
 # a job of its own, `previews`, with no token left in reach, no cache to write and no right to deploy: what it built is
 # handed on as files, to the job that builds `master` and then to the one that deploys.
@@ -12,9 +15,9 @@ name: Bench on Pages
 on:
   push:
     branches: [master]
-  pull_request_target:
-    branches: [master]
-    types: [opened, reopened, synchronize, closed]
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:

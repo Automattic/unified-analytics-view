@@ -55,8 +55,9 @@ const css = `
 .uav-radial svg path[data-bare] { fill: transparent; stroke: none; }
 /* An arc of a second ring that is chosen wears the outline, and its segment, chosen with it, gives its own up. */
 .uav-radial .uav-under path${IS.highlighted}${IS.focus} { ${FOCUS.stroke} }
-.uav-radial .uav-under path${IS.highlighted}${IS.hover} { ${HOVER.stroke} }
-.uav-radial:has(.uav-under ${IS.highlighted}) svg[data-hits] path:is(${IS.focus}, ${IS.hover}) { stroke: ${token('color-background')}; stroke-width: calc(${token('stroke-width-rule')} * 2); }
+/* A place with no slice has no paint to bring out, so the pointer's is edged. */
+.uav-radial svg path[data-bare]${IS.hover} { ${HOVER.stroke} }
+.uav-radial:has(.uav-under ${IS.highlighted}) svg[data-hits] path${IS.focus} { stroke: ${token('color-background')}; stroke-width: calc(${token('stroke-width-rule')} * 2); }
 /* Labels round the rim. Each is set from the point the scene gave it: to the right of one on the right, to the left of
  * one on the left, over one at the top and under one at the foot, and by degrees between. */
 .uav[data-layout="radial"][data-parts~="rim"] .uav-radial { --uav-rim: 1.05em; }

@@ -1,5 +1,5 @@
 import { whereOf, type MarkView, type RectNode, type Row, type TextNode, type Where } from '@unified-analytics/core';
-import { FOCUS, FROM_TOP, HOVER, IN_BOX, IS, attr, chooseItem, emptyTable, ensure, fieldLabel, heldBy, holdShape, keyed, LABEL, lineOf, nodePaint, paintRamp, prop, RAMP_STRIP, readout, registerPainter, roveItems, tableRow, text, token, valueText, type Cell, type LayoutPainter } from '@unified-analytics/dom';
+import { FOCUS, FROM_TOP, IN_BOX, IS, attr, chooseItem, emptyTable, ensure, fieldLabel, heldBy, holdShape, keyed, LABEL, lineOf, nodePaint, paintRamp, prop, RAMP_STRIP, readout, registerPainter, roveItems, tableRow, text, token, valueText, type Cell, type LayoutPainter } from '@unified-analytics/dom';
 import { ASPECT, GAP, HEAD, HEAD_MOST, KID_GAP, LINE, MAX, boxesOf } from './index.ts';
 
 /* The `partition` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -50,7 +50,6 @@ const css = `
 .uav[data-layout="partition"] .uav-plot { outline: none; }
 .uav[data-layout="partition"] .uav-plot:focus-visible::after { content: ""; position: absolute; inset: 0; pointer-events: none; ${FOCUS.around} }
 .uav[data-layout="partition"] .uav-plot ${IS.focus} { ${FOCUS.inside} }
-.uav[data-layout="partition"] .uav-plot ${IS.hover} { ${HOVER.around} outline-offset: -1px; }
 .uav[data-layout="partition"] .uav-ramp:empty { display: none; }
 /* In a box the part gives way to the height and its width follows, as a map does. */
 ${IN_BOX} {

@@ -227,15 +227,21 @@ export function hitNodes(scene: Scene): (RectNode & { c: number })[] {
  *
  * A chosen mark says how it was chosen, in the states every atom has (rove.ts): Focus where the keys chose it, and
  * Hover where the pointer did. The holder with focus and the mark an arrow key chose in it wear one outline (FOCUS in tokens.ts): inside a holder and a row, which are clipped at their
- * edge, about a mark that stands free, and as the edge of a shape in an SVG. What the pointer is over wears the
- * quieter one (HOVER): a hairline in those places, and a tint behind a row. A plot of lines has no mark at a point to
- * wear either, so a rule stands there, in the width and colour of whichever it is; where a bar or a dot is there to
- * wear it, the rule goes. */
+ * edge, about a mark that stands free, and as the edge of a shape in an SVG. What the pointer is over wears none:
+ * whatever holds a datum, its marks are Highlighted and every other mark stands back, Dimmed (#relay; reference,
+ * Decided 89), and a row has a tint behind it besides (HOVER). A plot of lines has no mark at a point to bring out,
+ * so a rule stands there, in the width and colour of whichever holds it; where a bar or a dot is there, the rule goes. */
 /* The holders of series' keys: the legend of names, and the names at the line ends that stand in for it. */
 const SERIES_KEYS = ':is(.uav-legend[data-names], .uav-labels)';
 /* Whether an element has the keyboard's focus, in the document or the shadow tree it is in. */
 const focused = (el: Element): boolean => (el.getRootNode() as Partial<DocumentOrShadowRoot>).activeElement === el;
 const isKeys = (el: Element): boolean => !!el.classList && (el.classList.contains('uav-labels') || (el.classList.contains('uav-legend') && el.hasAttribute('data-names')));
+
+/* The marks a held datum is read against (#relay): what is drawn from a row or a series. What only echoes one, or is
+ * there to be pointed at, is none: a hit target, a rug's tick, a legend's swatch, the copy of a region's edge. */
+const MARKS = 'i[data-row], i[data-series], path[data-row], path[data-series]', NO_MARK = '.uav-hits, .uav-ranges, .uav-legend, .uav-legend-top, .uav-over, .uav-cross';
+/* A holder of things that are its own elements keeps their emphasis itself (chooseItem). */
+const ITEMS = '[data-items]';
 
 export const KEYS_CSS = `
 :is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }
@@ -246,8 +252,8 @@ export const KEYS_CSS = `
 :is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) ${IS.focus} { ${FOCUS.around} }
 svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
-:is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) ${IS.hover} { ${HOVER.around} }
-svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
+/* A point of a line with no dot drawn on it has no paint to bring out, so the pointer's is ringed. */
+.uav-points i[data-bare]${IS.hover} { ${HOVER.around} }
 /* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. It stands
  * over a plot raised for its crosshair (below), which it may be shown with, where it is not in the top layer. */
 .uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); }
@@ -288,12 +294,17 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
 .uav[data-moving] .uav-plot .uav-hits [data-exit] { --uav-leaving: initial; transition: none; }
 .uav-hits ${IS.held}::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-c) * 100% - var(--uav-rule) / 2); inline-size: var(--uav-rule); background: var(--uav-rule-paint); }
 .uav-plot:has(:is(.uav-bars, .uav-dots) > ${IS.held}) .uav-hits ${IS.held}::before { display: none; }
-/* A series chosen at a point is Highlighted wherever it is drawn, and the rest of the plot is Dimmed, each set by #show. */
-.uav-plot :is(.uav-bars i, .uav-dots i, .uav-hatch i, path)${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+/* What is held is told by the rest standing back: every mark that is not of the held datum is Dimmed, in any layout,
+ * each set by the relay (#relay, chooseItem). It is one look for the pointer and for the keys, for a mark and for its
+ * key, and nothing is drawn round the pointer's mark. It comes and goes over a moment, but not while a change of data
+ * is moving the marks (motion.ts), and not for a reader who asks for less motion. */
+.uav-body ${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .uav:not([data-moving]) .uav-body :is(i, path, [role="gridcell"], [role="treeitem"]) { transition: opacity ${token('motion-duration-exit')} ${token('motion-easing-update')}; }
+}
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
 .uav-body[data-mass] .uav-plot path${IS.highlighted} { opacity: 1 !important; }
 /* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. */
-.uav-row > i[data-series]${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
 .uav-row > i${IS.highlighted} { opacity: 1 !important; }
 /* A legend's entry of the chosen row or series is Highlighted, and underlined. A line end's name is a plot label, which draws its own (chrome/label.ts). */
 :is(.uav-legend, .uav-legend-top) span${IS.highlighted} { text-decoration: underline; }
@@ -332,8 +343,6 @@ ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 :is(.uav-bars, .uav-dots, .uav-points) ${IS.selected}${IS.held} { outline-offset: calc(${SELECTED.width} + 1px); }
 :is(.uav-row, [role="treeitem"])${IS.selected}${IS.focus}::after { inset: calc(${FOCUS.width} + 1px); }
 .uav-row${IS.selected}${IS.focus}::after { ${FOCUS.around} }
-[role="treeitem"]${IS.selected}${IS.hover}::after { inset: calc(${HOVER.width} + 1px); }
-.uav .uav-body :is([data-hits], .uav-over) > path${IS.selected}${IS.hover} { stroke-width: calc(${SELECTED.width} + ${HOVER.width}); }
 .uav .uav-body :is([data-hits], .uav-over) > path${IS.selected}${IS.focus} { stroke: ${FOCUS.color}; stroke-width: calc(${SELECTED.width} + ${FOCUS.width}); }`;
 
 /** A view's readout: one element, the figure's own, which every layout that says what is under the pointer sets.
@@ -626,7 +635,7 @@ export class Keys {
       if ((on && echo) || (of != null && (entry ? of === entry.series : of === series && (row == null || on)))) lit.push(el);
       if (on && el.parentElement === box) point ??= el;                       // the first of a group of glyphs is its point
     });
-    this.#relay(lit, series != null || entry != null, box, entry != null);
+    this.#relay(lit, key, entry ? entry.series : series);
     if (box) attr(box, 'aria-activedescendant', (point as Element | null)?.id);
     for (const holder of this.#holders) attr(holder, 'aria-activedescendant', held.get(holder)?.id);
     const marks = point ? this.#crossAt(key!, series) : [], i = this.#keys.indexOf(key ?? ''), pair = this.#pair(i);
@@ -656,22 +665,19 @@ export class Keys {
     placeReadout(tip, this.#fig, (series != null && this.#body.querySelector<HTMLElement>('.uav-under ' + IS.highlighted)) || (point as HTMLElement));
   }
 
-  /** Relay emphasis: what is drawn from the chosen series, or echoes the chosen row, is Highlighted. A chosen series
-   * sets back the rest of a plot and the rest of its row in a list. A holder of points with `data-dims`, a Sankey's
-   * ribbons, sets back every point but the held one. Nothing is inferred from another atom by a stylesheet. */
-  #relay(lit: Element[], chosenSeries: boolean, box: HTMLElement | null, whole = false): void {
+  /** Relay emphasis. What echoes the held datum elsewhere, its entry in a legend, its name at a line's end, its rug
+   * tick, is Highlighted (`lit`). And every mark is read against the datum: the row held, the series held, or both.
+   * A mark that is of it is Highlighted, one of another row or another series is Dimmed, and one the datum says
+   * nothing of is left as it is: a line through every point, while a point is held. Nothing is inferred from another
+   * atom by a stylesheet. */
+  #relay(lit: Element[], key: string | null, series: string | null): void {
     const to = new Map<Element, Emphasis>(lit.map((el) => [el, 'highlighted']));
-    if (chosenSeries) {
-      // Each plot and each row once: a series chosen whole is lit at every row, and would have its plot read again for each.
-      const plots = new Set<Element>(), rows = new Set<Element>();
-      for (const el of lit) { const plot = el.closest?.('.uav-plot'), row = el.parentElement; if (plot) plots.add(plot); if (row?.matches?.('.uav-row')) rows.add(row); }
-      // A series chosen whole, by its key, sets back the other series' dots as well. One chosen at a point leaves the
-      // dots be, as it did: its own at the other points would stand back from its line. A fill's pattern stands back with its fill.
-      for (const plot of plots) plot.querySelectorAll(whole ? '.uav-bars i, .uav-dots i, .uav-hatch i, path' : '.uav-bars i, .uav-hatch i, path').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
-      for (const row of rows) row.querySelectorAll(':scope > i[data-series]').forEach((m) => { if (!to.has(m)) to.set(m, 'dimmed'); });
-    }
-    if (box?.hasAttribute('data-dims') && box.querySelector(IS.held)) for (const el of Array.from(box.children)) if (!to.has(el) && !el.matches(IS.held)) to.set(el, 'dimmed');
-    this.#body.querySelectorAll('[data-emphasis]').forEach((el) => { if (!to.has(el)) emphasise(el, null); });
+    if (key != null || series != null) this.#body.querySelectorAll(MARKS).forEach((el) => {
+      if (el.closest?.(NO_MARK)) return;
+      const row = el.getAttribute('data-row'), of = el.getAttribute('data-series'), byRow = row != null && key != null, bySeries = of != null && series != null;
+      if (byRow || bySeries) to.set(el, (!byRow || row === key) && (!bySeries || of === series) ? 'highlighted' : 'dimmed');
+    });
+    this.#body.querySelectorAll('[data-emphasis]').forEach((el) => { if (!to.has(el) && !el.closest?.(ITEMS)) emphasise(el, null); });
     to.forEach((e, el) => emphasise(el, e));
   }
 
@@ -739,6 +745,14 @@ export class Keys {
 export function chooseItem(holder: HTMLElement, el: HTMLElement | null, how: How = 'pointer'): void {
   holder.querySelectorAll(IS.held).forEach((on) => { if (on !== el) hold(on, null); });
   if (el) hold(el, how);
+  // The rest stand back, as the marks of a plot do round a held one (#relay). A thing that holds the chosen one, or is
+  // in it, is of it, and one inside a thing that stands back stands back with that and is not set back again.
+  const item = things.get(holder), back = new Set<Element>();
+  if (item) holder.querySelectorAll(item).forEach((it) => {
+    const dim = !!el && it !== el && !it.contains(el) && !el.contains(it) && !back.has(it.parentElement?.closest(item) as Element);
+    if (dim) back.add(it);
+    emphasise(it, dim ? 'dimmed' : it === el ? 'highlighted' : null);
+  });
   attr(holder, 'aria-activedescendant', el?.id);
   const fig = holder.closest<HTMLElement>('.uav')!, tip = readoutOf(fig);
   if (!el) { hideReadout(tip); return; }
@@ -759,6 +773,8 @@ const CHOSEN = '[role="option"], [role="gridcell"], [role="treeitem"]';
 
 /* What each thing of a holder bound by roveItems activates with, by the holder: read where a selection is marked, for the rows the thing stands for. */
 const stood = new WeakMap<Element, (el: HTMLElement) => object | undefined>();
+/* The selector of a holder's things, by the holder, for the emphasis chooseItem relays among them. */
+const things = new WeakMap<Element, string>();
 
 /** rove() for a holder whose things are its own elements, each named by its readout: a grid's cells, a treemap's
  * boxes, a custom mark's. `item` selects them, and `step` says where a key goes from the chosen one, or from none.
@@ -768,7 +784,7 @@ const stood = new WeakMap<Element, (el: HTMLElement) => object | undefined>();
 export function roveItems(holder: HTMLElement, item: string, step: (e: KeyboardEvent, on: HTMLElement | null) => HTMLElement | null, detail: (el: HTMLElement) => object | undefined): void {
   // `item` may be a list of selectors, each of which the chosen one may match.
   const chosen = () => holder.querySelector<HTMLElement>(':is(' + item + ')' + IS.held);
-  stood.set(holder, detail);
+  stood.set(holder, detail); things.set(holder, item); holder.setAttribute('data-items', '');
   rove<HTMLElement>(holder, {
     hit: (e) => (e.target as Element).closest?.<HTMLElement>(item) ?? null,
     chosen,

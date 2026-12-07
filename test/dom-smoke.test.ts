@@ -146,6 +146,38 @@ describe('the element, in a document', () => {
     expect(said()).toEqual(dots.map((d) => (d.getAttribute('data-series') === entry.getAttribute('data-series') ? 'highlighted' : 'dimmed')));
     view.remove();
   });
+  it('tells what is held one way in every view: its marks Highlighted and every other mark Dimmed, from a mark or from its key', async () => {
+    const over = (el: Element) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    const view = async (name: string) => { const spec = { ...samples, ...moreSamples }[name]!.spec as Spec, v = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }); return { v, root: v.shadowRoot! }; };
+    const said = (els: Element[]) => els.map((el) => el.getAttribute('data-emphasis'));
+    // A point of a plot of bars: the bars at it, of every series, and no others.
+    const bars = await view('stacked'), point = bars.root.querySelectorAll('.uav-hits [data-row]')[3]!, marks = [...bars.root.querySelectorAll('.uav-bars i')];
+    over(point);
+    expect(marks.length).toBeGreaterThan(6);
+    expect(said(marks)).toEqual(marks.map((m) => (m.getAttribute('data-row') === point.getAttribute('data-row') ? 'highlighted' : 'dimmed')));
+    // A point of a plot of lines has no mark of its own, and a line runs through every point: nothing stands back.
+    const lines = await view('series');
+    over(lines.root.querySelectorAll('.uav-hits [data-row]')[3]!);
+    expect(lines.root.querySelectorAll('.uav-body [data-emphasis]').length).toBe(0);
+    // A whole divided by colour, from its segment and from its legend's entry: the same.
+    const band = await view('mix'), segments = [...band.root.querySelectorAll('.uav-band > i')], entry = band.root.querySelector('.uav-legend > span[data-row="' + segments[1]!.getAttribute('data-row') + '"]')!;
+    over(segments[1]!); const fromMark = said(segments);
+    band.root.querySelector('.uav-body')!.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    expect(said(segments).every((e) => e == null)).toBe(true);
+    over(entry);
+    expect(said(segments)).toEqual(fromMark);
+    expect(fromMark).toEqual(segments.map((_, i) => (i === 1 ? 'highlighted' : 'dimmed')));
+    // A grid's cells keep their own, by the same rule.
+    const grid = await view('heatmap'), cells = [...grid.root.querySelectorAll('[role="gridcell"]')];
+    over(cells[5]!);
+    expect(said(cells)).toEqual(cells.map((_, i) => (i === 5 ? 'highlighted' : 'dimmed')));
+    // A treemap's box stands back with everything in it, set back once: a box in the held one, or round it, is of it.
+    const tree = await view('treemap'), boxes = [...tree.root.querySelectorAll('[role="treeitem"]')], kid = boxes.find((b) => b.parentElement!.closest('[role="treeitem"]'))!, parent = kid.parentElement!.closest('[role="treeitem"]')!;
+    over(kid);
+    for (const b of boxes) expect(b.getAttribute('data-emphasis')).toBe(b === kid ? 'highlighted' : b === parent || b.parentElement!.closest('[data-emphasis="dimmed"]') ? null : 'dimmed');
+    expect(boxes.filter((b) => b.getAttribute('data-emphasis') === 'dimmed').length).toBeGreaterThan(1);
+    for (const { v } of [bars, lines, band, grid, tree]) v.remove();
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

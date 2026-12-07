@@ -1,5 +1,5 @@
 import type { CircleNode, PathNode, TextNode } from '@unified-analytics/core';
-import { DRAWN, FOCUS, HOVER, IN_BOX, IS, STATE, attr, ensure, heldBy, hits, hold, holdShape, keyed, lineOf, measurePoints, paintLabels, paintRamp, paintSize, prop, RAMP_STRIP, SIZE_MOST, registerPainter, svg as svgOf, text, token, type LayoutPainter } from '@unified-analytics/dom';
+import { DRAWN, FOCUS, IN_BOX, IS, STATE, attr, ensure, heldBy, hits, hold, holdShape, keyed, lineOf, measurePoints, paintLabels, paintRamp, paintSize, prop, RAMP_STRIP, SIZE_MOST, registerPainter, svg as svgOf, text, token, type LayoutPainter } from '@unified-analytics/dom';
 import { MAP, NOTE, eachGeoName } from './index.ts';
 
 /* The `geo` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -38,7 +38,6 @@ const css = `
 /* A region is a shape, so the outline of the chosen one is its edge, the keyboard's or the pointer's. The list of regions is a group of the SVG, which
  * has no box of its own to outline, so the part wears the holder's for it. */
 .uav[data-layout="geo"] .uav-plot path${IS.focus} { ${FOCUS.stroke} }
-.uav[data-layout="geo"] .uav-plot path${IS.hover} { ${HOVER.stroke} }
 /* Nothing inside the SVG wears an outline of its own, the browser's ring among them: an outline there is drawn in
  * the SVG's units, which the map's box stretches, and comes out many times its width. */
 .uav[data-layout="geo"] .uav-plot svg, .uav[data-layout="geo"] .uav-plot svg * { outline: none; }

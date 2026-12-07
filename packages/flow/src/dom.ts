@@ -26,8 +26,7 @@ const css = `
 .uav[data-layout="link"] .uav-body { display: grid; grid-template: "plot" minmax(0, 1fr) / minmax(0, 1fr); }
 .uav[data-layout="link"] .uav-plot svg { inset-inline: ${NODE}em; inline-size: calc(100% - ${2 * NODE}em); }
 /* Ribbons lie over one another, and an SVG has no order but its children's, which is the list's. So the chosen one is
- * told by the rest standing back, Dimmed (data-dims, which keys.ts reads), as a chosen series is in a plot, as well as by its edge. */
-.uav[data-layout="link"] svg path${IS.dimmed} { opacity: ${token('opacity-dim')}; }
+ * told by the rest standing back, Dimmed, as every held mark is (keys.ts), as well as by its edge. */
 .uav-nodes i { position: absolute; inset-block-start: calc(var(--uav-y) * 100%); block-size: calc(var(--uav-h) * 100%); inset-inline-start: calc(var(--uav-x) * (100% - ${NODE}em)); inline-size: ${NODE}em; ${FILL} }
 /* The labels are set from the left whichever way the page reads, as the plot they lie over is. One near the top or the
  * foot stays inside the part, and one the measured pass found no room for keeps its box and is not seen.
@@ -53,7 +52,7 @@ export const linkPainter: LayoutPainter = {
   paint(body, scene) {
     const plot = ensure(body, 'div', 'uav-plot');
     const svg = ensureSvg(plot);
-    hits(svg, 'y'); attr(svg, 'data-dims', '');
+    hits(svg, 'y');
     keyed(svg, scene.nodes.filter((n): n is PathNode => n.part === 'plot' && n.kind === 'path'), () => 'path', (el, n) => { el.setAttribute('d', n.d ?? ''); el.setAttribute('data-fill', ''); });
     // The nodes and their names say again what each ribbon's name says whole.
     const nodes = ensure(plot, 'div', 'uav-nodes'), labels = ensure(body, 'div', 'uav-labels');

@@ -40,7 +40,7 @@ describe('a list whose rows are divided into series', () => {
   });
   it('draws the chosen series whole and stands the rest of its row back', () => {
     // Dimmed is one rule for every mark, in any layout: the relay writes it on the rest of the list's marks.
-    expect(KEYS_CSS).toContain('.uav-body [data-emphasis="dimmed"] { opacity: var(--ua-charts-opacity-dim, 50%) !important; }');
+    expect(KEYS_CSS).toContain('.uav-body [data-emphasis="dimmed"] { opacity: calc(var(--uav-o, 1) * var(--ua-charts-opacity-dim, 50%)) !important; }');
     expect(KEYS_CSS).toContain('.uav-row > i[data-emphasis="highlighted"] { opacity: 1 !important; }');
   });
   it('sets a stack\'s parts end to end with no least length, the range behind the marks as tall as the row, and half a tick in its half', () => {

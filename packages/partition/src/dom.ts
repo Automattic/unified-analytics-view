@@ -153,6 +153,8 @@ export const partitionPainter: LayoutPainter = {
     const on = plot.querySelector<HTMLElement>(IS.held);
     if (on && (on.hasAttribute('data-exit') || !(plot.matches(':focus') || plot.matches(':hover')))) chooseItem(plot, null);
     else if (on) chooseItem(plot, on, heldBy(on)!);
+    // One that went with no fade to wait for (motion.ts) is not here to ask, and the rest still stand back from it.
+    else if (plot.querySelector(IS.dimmed)) chooseItem(plot, null);
 
     paintRamp(body, scene);
   },

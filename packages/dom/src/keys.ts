@@ -238,8 +238,10 @@ const focused = (el: Element): boolean => (el.getRootNode() as Partial<DocumentO
 const isKeys = (el: Element): boolean => !!el.classList && (el.classList.contains('uav-labels') || (el.classList.contains('uav-legend') && el.hasAttribute('data-names')));
 
 /* The marks a held datum is read against (#relay): what is drawn from a row or a series. What only echoes one, or is
- * there to be pointed at, is none: a hit target, a rug's tick, a legend's swatch, the copy of a region's edge. */
-const MARKS = 'i[data-row], i[data-series], path[data-row], path[data-series]', NO_MARK = '.uav-hits, .uav-ranges, .uav-legend, .uav-legend-top, .uav-over, .uav-cross';
+ * there to be pointed at, is none: a hit target, a legend's swatch, the copy of a region's edge, and the ground a map's
+ * symbols stand on, which carries its row and draws nothing of it. A segment of a row is one (ranges.ts): a whisker
+ * stands back with its box, an error bar with its dot, and a rug's stroke with its point. */
+const MARKS = 'i[data-row], i[data-series], path[data-row], path[data-series]', NO_MARK = '.uav-hits, .uav-legend, .uav-legend-top, .uav-over, .uav-cross, .uav-land > [data-role="context"]';
 /* A holder of things that are its own elements keeps their emphasis itself (chooseItem). */
 const ITEMS = '[data-items]';
 
@@ -297,15 +299,17 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 /* What is held is told by the rest standing back: every mark that is not of the held datum is Dimmed, in any layout,
  * each set by the relay (#relay, chooseItem). It is one look for the pointer and for the keys, for a mark and for its
  * key, and nothing is drawn round the pointer's mark. It comes and goes over a moment, but not while a change of data
- * is moving the marks (motion.ts), and not for a reader who asks for less motion. */
-.uav-body ${IS.dimmed} { opacity: ${token('opacity-dim')} !important; }
+ * is moving the marks (motion.ts), and not for a reader who asks for less motion. It is that share of what the mark
+ * had (--uav-o, dom.ts): one the scene draws light, an incomplete bucket's bar, would else come forward by standing back. */
+.uav-body ${IS.dimmed} { opacity: calc(var(--uav-o, 1) * ${token('opacity-dim')}) !important; }
 @media (prefers-reduced-motion: no-preference) {
   .uav:not([data-moving]) .uav-body :is(i, path, [role="gridcell"], [role="treeitem"]) { transition: opacity ${token('motion-duration-exit')} ${token('motion-easing-update')}; }
 }
 /* In a plot split by detail every line is drawn light, so that many together read darker. The one chosen is drawn whole. */
 .uav-body[data-mass] .uav-plot path${IS.highlighted} { opacity: 1 !important; }
-/* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. */
-.uav-row > i${IS.highlighted} { opacity: 1 !important; }
+/* A series chosen in a row of a list: the rest of that row's stand back, and a dot of many is drawn whole. Only where
+ * a series is held (data-held-series, #relay): a row held whole keeps its dots light, so that many together still read darker. */
+.uav-body[data-held-series] .uav-row > i${IS.highlighted} { opacity: 1 !important; }
 /* A legend's entry of the chosen row or series is Highlighted, and underlined. A line end's name is a plot label, which draws its own (chrome/label.ts). */
 :is(.uav-legend, .uav-legend-top) span${IS.highlighted} { text-decoration: underline; }
 /* A holder of series' keys with the keyboard's focus, and the entry an arrow chose in it, wear the one outline. The
@@ -338,7 +342,7 @@ ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 :is(.uav-row, [role="treeitem"])${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
 /* A shape is framed by its own edge, said over whatever its layout says of that edge. */
 .uav .uav-body :is([data-hits], .uav-over) > path${IS.selected} { ${SELECTED.stroke} }
-/* A selected atom that is also held wears both. Focus and the pointer's hairline keep their looks and stand a pixel
+/* A selected atom that is also held wears both. Focus, and the ring of a place with no paint, keep their looks and stand a pixel
  * clear of the frame: outside it round a free mark, and inside it where the frame is a box of its own, which steps in
  * to leave them the edge. A shape has one edge to draw both on, so there the edge is as wide as the two, and focus has
  * its colour. */
@@ -671,7 +675,7 @@ export class Keys {
    * tick, is Highlighted (`lit`). And every mark is read against the datum: the row held, the series held, or both.
    * A mark that is of it is Highlighted, one of another row or another series is Dimmed, and one the datum says
    * nothing of is left as it is: a line through every point, while a point is held. Nothing is inferred from another
-   * atom by a stylesheet. */
+   * atom by a stylesheet: the body says only whether a series is held (`data-held-series`). */
   #relay(lit: Element[], key: string | null, series: string | null): void {
     const to = new Map<Element, Emphasis>(lit.map((el) => [el, 'highlighted']));
     if (key != null || series != null) this.#body.querySelectorAll(MARKS).forEach((el) => {
@@ -681,6 +685,9 @@ export class Keys {
     });
     this.#body.querySelectorAll('[data-emphasis]').forEach((el) => { if (!to.has(el) && !el.closest?.(ITEMS)) emphasise(el, null); });
     to.forEach((e, el) => emphasise(el, e));
+    // Whether a series is held, at a point or whole: a row held whole brings out every mark of it, and a stylesheet
+    // that has a look for the one series brought out cannot tell the two apart by the marks.
+    attr(this.#body, 'data-held-series', series != null ? '' : null);
   }
 
   /** What the crosshair says at a row, or nothing where the readout says it instead: where an axis is not on show

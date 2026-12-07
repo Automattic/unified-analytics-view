@@ -35,7 +35,7 @@ const css = `
 .uav[data-layout="geo"] .uav-plot .uav-over path { fill: none; pointer-events: none; }
 .uav[data-layout="geo"] .uav-regions[data-hits] path { cursor: zoom-in; }
 .uav[data-layout="geo"] svg[data-zoom] path { cursor: zoom-out; }
-/* A region is a shape, so the outline of the chosen one is its edge, the keyboard's or the pointer's. The list of regions is a group of the SVG, which
+/* A region is a shape, so the outline of the one the keys chose is its edge. The pointer's wears none: the rest stand back (keys.ts). The list of regions is a group of the SVG, which
  * has no box of its own to outline, so the part wears the holder's for it. */
 .uav[data-layout="geo"] .uav-plot path${IS.focus} { ${FOCUS.stroke} }
 /* Nothing inside the SVG wears an outline of its own, the browser's ring among them: an outline there is drawn in

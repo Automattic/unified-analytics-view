@@ -116,7 +116,7 @@ describe('the focus outline', () => {
     const drawn = [...css.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.includes('[data-interaction]') && !m[1]!.includes('[data-focus]') && /outline:|stroke:/.test(m[2]!)).map((m) => m[1]!.trim());
     expect([...new Set(drawn)].sort()).toEqual(['.uav-points i[data-bare][data-interaction]', '.uav-radial svg path[data-bare][data-interaction]']);
     // The rest stand back by one rule, and the change takes a moment unless the reader asks for less motion.
-    expect(css).toContain('.uav-body [data-emphasis="dimmed"] { opacity: var(--ua-charts-opacity-dim, 50%) !important; }');
+    expect(css).toContain('.uav-body [data-emphasis="dimmed"] { opacity: calc(var(--uav-o, 1) * var(--ua-charts-opacity-dim, 50%)) !important; }');
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.uav:not\(\[data-moving\]\) \.uav-body :is\(i, path, \[role="gridcell"\], \[role="treeitem"\]\) \{ transition: opacity /);
     for (const part of Object.values(HOVER)) expect(part).not.toContain('focus');
     // Every rule that draws either names how the mark was chosen: Focus or Hover. One that named both would draw for both.

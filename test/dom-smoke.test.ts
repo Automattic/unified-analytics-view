@@ -176,7 +176,26 @@ describe('the element, in a document', () => {
     over(kid);
     for (const b of boxes) expect(b.getAttribute('data-emphasis')).toBe(b === kid ? 'highlighted' : b === parent || b.parentElement!.closest('[data-emphasis="dimmed"]') ? null : 'dimmed');
     expect(boxes.filter((b) => b.getAttribute('data-emphasis') === 'dimmed').length).toBeGreaterThan(1);
-    for (const { v } of [bars, lines, band, grid, tree]) v.remove();
+    // A segment of a row is a mark: a whisker stands back with its box.
+    const box = await view('box'), at = box.root.querySelectorAll('.uav-hits [data-row]')[1]!, whiskers = [...box.root.querySelectorAll('.uav-ranges i')];
+    over(at);
+    expect(whiskers.length).toBeGreaterThan(2);
+    expect(said(whiskers)).toEqual(whiskers.map((w) => (w.getAttribute('data-row') === at.getAttribute('data-row') ? 'highlighted' : 'dimmed')));
+    // A row held whole brings out every arc under it, and the body does not say a series is held: the looks of one
+    // series brought out, the outline on its arc and a light dot drawn whole, are not for a row.
+    const rings = await view('sunburst'), body = rings.root.querySelector('.uav-body')!, slice = rings.root.querySelector('svg[data-hits] > path')!;
+    over(slice);
+    expect(rings.root.querySelectorAll('.uav-under [data-emphasis="highlighted"]').length).toBeGreaterThan(1);
+    expect(body.hasAttribute('data-held-series')).toBe(false);
+    over(rings.root.querySelector('.uav-under [data-series]')!);
+    expect(body.hasAttribute('data-held-series')).toBe(true);
+    expect(rings.root.querySelectorAll('.uav-under [data-emphasis="highlighted"]').length).toBe(1);
+    // Under a map's symbols the regions are the ground, and no mark: none stands back.
+    const symbols = await view('symbols'), symbol = symbols.root.querySelectorAll('.uav-points > i')[1]!;
+    over(symbol);
+    expect(symbols.root.querySelectorAll('.uav-points > [data-emphasis="dimmed"]').length).toBeGreaterThan(1);
+    expect(symbols.root.querySelectorAll('.uav-land [data-emphasis]').length).toBe(0);
+    for (const { v } of [bars, lines, band, grid, tree, box, rings, symbols]) v.remove();
   });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;

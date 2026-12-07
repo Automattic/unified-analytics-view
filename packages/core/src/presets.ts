@@ -3,7 +3,7 @@ import type { Channel, Layer, PresetLibrary, Query, Spec } from './types.ts';
 /* A preset is a saved fragment of a spec, with slots filled from the query: `$metric`, `$by`, for a second
  * dimension `$split`, and for a second metric `$metric2`. A slot may be followed by a suffix, `$metric@p50`, for a
  * companion the engine returns with the field. It expands into ordinary layers before the grammar runs, and nothing downstream knows its name.
- * Names follow the @automattic/charts component they replace, where one exists. */
+ * Names follow the @automattic/charts component that draws the same chart, where one exists. */
 export const PRESETS: PresetLibrary = {
   'line': { layers: [
     { mark: 'area', encode: { x: '$by', y: '$metric' }, role: 'context' },

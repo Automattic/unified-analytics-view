@@ -14,7 +14,7 @@ import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
 import { fitNumber, readNumber } from './measure.ts';
 import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
-import { FACES, token } from './tokens.ts';
+import { FACES, FOCUS, token } from './tokens.ts';
 import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, lineOf, shortForm, type LayoutPainter } from './layout.ts';
 
 /* <ua-view>: one view, in whatever room it is handed. It plans once per data change, for a container with no
@@ -140,6 +140,8 @@ ${IN_BOX} { .uav-body { block-size: auto; } }
 .uav-table [data-num] { text-align: end; padding-inline: 1em 0; }
 :host([table]) .uav > :not(.uav-table, .uav-prose, .uav-room) { display: none !important; }
 :host([table]) .uav { display: block; overflow: auto; }
+/* It is a tab stop while it scrolls (#scrolls), and wears the one outline then. */
+.uav:focus-visible { ${FOCUS.inside} }
 :host([table]) .uav-table { display: table; }
 }`;
 /** The element's stylesheet with the built-in painters, which is what a view loading or refused adopts. */
@@ -315,6 +317,8 @@ export class UaView extends Base {
     this.#body = ensure(this.#fig, 'div', 'uav-body');
     this.#table = ensure(this.#fig, 'table', 'uav-table');
     this.#keys = new Keys(this, this.#fig, this.#body);
+    // A figure kept as a tab stop only because the keyboard was on it (#scrolls) gives the stop up as focus leaves it.
+    this.#fig.addEventListener('focusout', (e) => { if (e.target === this.#fig) queueMicrotask(() => this.#scrolls()); });
     this.#error = ensure(this.#root as unknown as Element, 'p', 'uav-error');
     this.#error.setAttribute('role', 'alert'); this.#error.hidden = true;
     // Loading until the first paint: the base sheet is adopted now so the placeholder is drawn before the view is.
@@ -400,7 +404,8 @@ export class UaView extends Base {
     if (Object.hasOwn(this, 'inputs')) { const v = this.inputs; delete (this as Partial<UaView>).inputs; this.inputs = v; }
     if (Object.hasOwn(this, 'selected')) { const v = this.selected; delete (this as Partial<UaView>).selected; this.selected = v; }
     this.#children.observe(this, { childList: true, characterData: true, subtree: true });
-    for (const el of [this.#room, ...this.#ruler]) this.#sizes?.observe(el);
+    // The table too: it can outgrow its box with nothing else changing size, and then it scrolls (#scrolls).
+    for (const el of [this.#room, ...this.#ruler, this.#table]) this.#sizes?.observe(el);
     // And what it stands in, out through any shadow root, to the document's root: when one of those changes size the
     // view may have moved, and its plot is set on whole px again where it now is (pixels.ts). The pass reads the
     // room too and stops there where that is as it was.
@@ -584,7 +589,7 @@ export class UaView extends Base {
       // At once, not a frame later: new data is never shown unfitted. This is not an observer's callback, so nothing
       // it writes is reported as a loop. A frame already asked for reads the same sizes after it and writes nothing.
       // The measured pass sets the plot on whole pixels and names the options; with no observer that is done here.
-      if (this.#sizes) this.#measure(true); else { pixels(this.#fig); this.#keys.name(); }
+      if (this.#sizes) this.#measure(true); else { pixels(this.#fig); this.#keys.name(); this.#scrolls(); }
       // What would play as it loads is ended before a frame starts it where no one sees it: always in the ruler, whose
       // copies of the number are never shown, and everywhere in a view painted out of sight, which comes in drawn.
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
@@ -627,7 +632,8 @@ export class UaView extends Base {
     pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
     const seen = JSON.stringify([room, sizes]);
-    if (!painted && seen === this.#seen) return;
+    // Whether the table scrolls is its own size against the room's, and its type can grow while the room stands.
+    if (!painted && seen === this.#seen) { this.#scrolls(); return; }
     this.#seen = seen;
     const fig = this.#fig, number = this.#number, body = this.#body;
     // Whether the number shows, and where, is the stylesheet's to say, and under the prose it has no box to read.
@@ -655,6 +661,16 @@ export class UaView extends Base {
     if (prose) fig.setAttribute('data-fit', 'prose'); else if (this.#layout) LAYOUTS[this.#layout]?.measure?.(body, room);
     // What the pass took away is no longer an option.
     this.#keys.name();
+    // After what the pass wrote, and not before: a view that was its prose alone has its table only once that is taken off.
+    this.#scrolls();
+  }
+  /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
+   * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. But a stop
+   * the keyboard is on is not taken from under it, when new data fits or the box grows: a reader would be put back at
+   * the top of the page. It goes when focus leaves (the constructor listens). */
+  #scrolls(): void {
+    const fig = this.#fig, scrolls = this.hasAttribute('table') && (fig.scrollWidth > fig.clientWidth || fig.scrollHeight > fig.clientHeight);
+    if (scrolls || this.#root.activeElement !== fig) attr(fig, 'tabindex', scrolls ? 0 : null);
   }
 }
 

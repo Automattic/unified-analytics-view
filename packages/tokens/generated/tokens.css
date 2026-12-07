@@ -148,6 +148,7 @@
   --ua-size-md: clamp(2.1875rem, 1.9886rem + 1.1364cqi, 2.5rem); /** 2.5× base font: 35.00px → 40.00px */
   --ua-size-lg: clamp(2.625rem, 2.3864rem + 1.3636cqi, 3rem); /** 3× base font: 42.00px → 48.00px */
   --ua-radius-xs: 2px;
+  --ua-radius-xs-sm: 4px;
   --ua-radius-sm: 6px;
   --ua-radius-md: 8px;
   --ua-radius-lg: 10px;
@@ -162,7 +163,6 @@
   --ua-opacity-muted: 50%; /** A mark or a wash standing back: a series not chosen, the hover behind a row, the scrim in light. */
   --ua-opacity-scrim: 90%; /** Covers what is under it and lets a little through: raised glass, the scrim in dark. */
   --ua-charts-border-radius-cell: 1px;
-  --ua-charts-border-radius-tooltip: 4px;
   --ua-charts-stroke-width-line: 1px;
   --ua-charts-stroke-width-rule: 1px;
   --ua-charts-stroke-width-focus: 2px;
@@ -299,6 +299,7 @@
   --ua-charts-color-label-screen: var(--ua-color-qual-chartreuse-400); /** The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark. */
   --ua-charts-border-radius-bar: var(--ua-radius-xs);
   --ua-charts-border-radius-swatch: var(--ua-radius-xs);
+  --ua-charts-border-radius-tooltip: var(--ua-radius-xs-sm);
   --ua-charts-font-family-tick: var(--ua-font-family-mono);
   --ua-charts-font-family-value: var(--ua-font-family-mono);
   --ua-charts-font-size-label: var(--ua-font-size-sm);

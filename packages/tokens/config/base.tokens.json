@@ -139,10 +139,16 @@
   },
   "radius": {
     "$type": "dimension",
-    "$description": "Corner radii. Spacefast's radius variables, taken as they are: a t-shirt scale of fixed values is already a primitive.",
+    "$description": "Corner radii. Spacefast's radius variables, taken as they are: a t-shirt scale of fixed values is already a primitive. xs-sm is ours and not Spacefast's: the step between xs and sm, for the readout's corners, which its Stats draws at 4px.",
     "xs": {
       "$value": {
         "value": 2,
+        "unit": "px"
+      }
+    },
+    "xs-sm": {
+      "$value": {
+        "value": 4,
         "unit": "px"
       }
     },

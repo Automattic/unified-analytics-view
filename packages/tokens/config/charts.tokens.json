@@ -194,7 +194,7 @@
     },
     "border-radius": {
       "$type": "dimension",
-      "$description": "Corners. `bar` and `cell` are @automattic/charts' names; a legend's swatch and the readout have their own. The readout's is what Spacefast's Stats gives its chips, measured there.",
+      "$description": "Corners. `bar` and `cell` are @automattic/charts' names; a legend's swatch and the readout have their own. The readout's is the step Spacefast's Stats gives its chips, measured there.",
       "bar": {
         "$value": "{radius.xs}"
       },
@@ -208,10 +208,7 @@
         "$value": "{radius.xs}"
       },
       "tooltip": {
-        "$value": {
-          "value": 4,
-          "unit": "px"
-        }
+        "$value": "{radius.xs-sm}"
       }
     },
     "stroke-width": {

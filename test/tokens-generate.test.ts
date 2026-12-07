@@ -46,8 +46,9 @@ describe('token output', () => {
       expect(theme).toContain('--ua-charts-color-label-inverse: var(--ua-color-background);');
       expect(theme).toContain('--ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground);');
     }
-    // Its corners are rounded as Spacefast's Stats rounds them, and are the same with no theme.
-    expect(light).toContain('--ua-charts-border-radius-tooltip: 4px;');
+    // Its corners are rounded as Spacefast's Stats rounds them: a step of the radius scale, between xs and sm, which is ours.
+    expect(light).toContain('--ua-radius-xs-sm: 4px;');
+    expect(light).toContain('--ua-charts-border-radius-tooltip: var(--ua-radius-xs-sm);');
     for (const line of generated('tokens.css').split('\n').filter((l) => /--ua-charts-color-(tooltip|label-inverse)/.test(l))) expect(line).not.toMatch(/--ua-color-(constant|white|black)/);
   });
 

@@ -1,13 +1,13 @@
 # The vision
 
-`<ua-view>` is one component for showing data wherever data needs showing.
+`<ua-view>` is one component for showing any data wherever data needs showing.
 
-An author, human or agent, says what the data is and how it maps to marks. That is all a view is told. It is built from primitive shapes that combine harmoniously, not picked from a list of chart types, so a diagram nobody planned for is as easy to write as a bar chart.
+An author, human or agent, tells the view what the data is and how it maps to visual marks. The resulting chart is built from those primitive marks that are designed to combine harmoniously. A custom chart is as easy to write as a common one because both are expressed with the same primitive marks, not picked from a fixed list of chart types. This makes the system extremely flexible and lets it scale and evolve into the future.
 
-Everything else belongs to where the view lands. Its size, theme and visual design come from the container, so the same view is right in a dashboard, a sentence, a widget or an overlay without being told which it is in.
+The view component is strictly intrinsically designed; the rendered chart's size, theme and visual design come from the context it's rendered in. This means the same view is rendered responsively in a dashboard, a sentence, a widget or an overlay without the need for variants or breakpoints.
 
-The browser is its first home, not its only one. What a view is, and how it gives way when room is short, are described as data that any surface can read. Nothing in its core knows what a browser is.
+The browser is its first home but not its only one. What a view is, and its responsive behaviour, are described as data that any surface can read. This makes it possible for the same component to visualise data across any surface or runtime a user might be interacting with.
 
-It is light: no framework, and few dependencies.
+It is light and self-sufficient: no framework, and as few dependencies as possible.
 
-It aims to do most things exceptionally well, but not everything. A valid view always draws something meaningful, and can say why it looks the way it does. What it cannot say comfortably is a reason to extend it with a custom mark or to use another tool, not a reason to bend the grammar.
+It aims to do most things exceptionally well, but not necessarily everything. Hitting the edge of its capability is a reason to consider extending it with a custom mark or to consider another tool, not a reason to bend the grammar.

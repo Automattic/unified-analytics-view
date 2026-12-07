@@ -9,7 +9,7 @@
  *
  * ponytail: the clauses of the sentence come in English's order, each from its own template. A language that orders
  * them otherwise needs the sentence as one template, which this is not yet. And the letters of a unit ("ms", "kB",
- * "2m 05s") are not here: they are symbols, and Intl.DurationFormat says them in a locale where a host's browsers have it. */
+ * "2m 05s") are not here: they are symbols. English has its own and any other language has Intl's (`Formats.unit`). */
 
 /** A template, or one for each plural category of a count, with `other` for those not named. */
 export type Word = string | ({ other: string } & Partial<Record<Intl.LDMLPluralRule, string>>);
@@ -43,6 +43,9 @@ export const WORDS = {
   or: ' or ', comma: ', ', and: ', and ',
   // The readout, the table and the notes.
   soFar: 'so far', notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',
+  // After a point's name, the series selected there where they are not all of them: a point is selected, to a screen
+  // reader, only when all of it is.
+  selectedOf: '{said}; selected: {names}',
   previous: 'previous period', theMost: 'the most {said}', counted: '{count} {dimension:plural}', by: '{a} by {b}', loading: 'Loading', total: 'Total',
   // A column of a row's change, over its values; and a treemap's table, a parent's row over its children's.
   change: 'Change', all: 'All',

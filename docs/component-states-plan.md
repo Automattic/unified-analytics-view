@@ -201,5 +201,6 @@ Steps 1–5 were built on October 15: #32 (Plot label and its parents), #33 (the
 - **Legend entry gained a Focus switch,** since an entry is a tab stop (Decided 88). Its other states are on the atoms it holds, as they were.
 - **Left for a hand:** the example cards captioned Hover on the Marks page show a mark that now looks as Default, and want drawing as a held mark among dimmed ones, as the unit's group example now is. Cell still has 40 of its 108 variants. `charts/stroke-width/reference` is a variable in Figma that no token in code matches.
 - **Not in Figma:** the colours of a view with no theme (#55) are fallbacks in the element and no token, and Figma draws the themed view. The 150 ms ease of Dimmed is not drawn.
+- **David's review of the variables found three faults in the tokens themselves,** and they are mended in code and in Figma alike (reference, Decided 90): a success text that changed ramp between light and dark, a readout whose words and surfaces borrowed the page's background and ink, and radii in px. In Figma a radius stays in px, on a rem of 16px.
 
 **Not yet done.** The snapshot in Figma that step 6 ends with. A remote agent cannot save a named version, so it is David's to take, once the Figma branch is merged, named after #62: the baseline for the next sync.

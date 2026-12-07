@@ -14,7 +14,7 @@ import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
 import { fitNumber, readNumber } from './measure.ts';
 import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
-import { FACES, FOCUS, token } from './tokens.ts';
+import { FACES, FOCUS, HUES_CSS, token } from './tokens.ts';
 import { DISPLAY_LINE, DRAWN, IN_BOX, NUMBER_SMALL, SHOWN, VISUALLY_HIDDEN, em, lineOf, shortForm, type LayoutPainter } from './layout.ts';
 
 /* <ua-view>: one view, in whatever room it is handed. It plans once per data change, for a container with no
@@ -37,6 +37,7 @@ const stylesOf = (painters: LayoutPainter[]) => `@layer uav {
  * ponytail: a block that holds a line of text in a smaller face is as tall as the view's own line unless it is set
  * in that face too, as a map's note is (packages/geo). Look for that first where a line of small text sits low. */
 :host { display: block; container: uav-view / inline-size; font-size: ${token('font-size-label')}; line-height: 1.3; text-align: start; text-indent: 0; color: ${paintVar('ink')}; }
+${HUES_CSS}
 :host([hidden]), [hidden] { display: none !important; }
 /* The faces, worked out here and nowhere else. A page's type tokens may be fluid, in cqi, and these are the view's
  * children: the view is their container, so a face is one size across the whole of it. Read inside the plot, which

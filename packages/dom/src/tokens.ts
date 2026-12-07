@@ -88,7 +88,7 @@ export const TOKENS: Record<string, string> = {
 /** The fallbacks that differ from the token package on purpose, by the start of their names, each with why. A page
  * that loads no tokens still gets a legible view. */
 export const UNTHEMED: Record<string, string> = {
-  'color-': 'a system colour or the text\'s own, so an unthemed view follows light and dark',
+  'color-': 'a system colour or the text\'s own, so an unthemed view follows light and dark (the series are apart: HUES)',
   'elevation-tooltip': 'the theme\'s shadow is lit by --ua-light, which an unthemed page does not have',
   'font-family-tick': 'the page\'s own face, as Ans Mono is not loaded without the token package',
   'font-family-value': 'the page\'s own face, as Ans Mono is not loaded without the token package',
@@ -100,8 +100,56 @@ export const UNTHEMED: Record<string, string> = {
 
 /** A colour a scene names that the table does not: `series.2` is `color-series-2`, a sequential step `color-seq-4`
  * and a diverging one `color-div-5`. A series and a sequential step have a tint (`-soft`) and a series a step for
- * text (`-text`). They fall back to `currentColor`. */
+ * text (`-text`). What each falls back to is `named`. */
 export const NAMED = /^color-(series-\d+(-text|-soft)?|seq-(\d+|none)(-soft)?|div-\d+)$/;
+
+/* What a view is told apart by on a page that sets no token: the colours `@automattic/charts` paints with where a
+ * page sets it none (version 4.19.0, read December 7, 2026). It has one colour of its own, the blue the WordPress
+ * admin falls back to, and makes each one after from it, to stand apart from every earlier one with full colour vision
+ * and under deuteranopia and protanopia, and to hold 3 to 1 against the ground. So the colours after the first are a
+ * set for each ground, and these are its first six on white and on a dark page (`#1e1e1e`), copied as values: nothing
+ * here depends on that package. The first is its own on both. Colour is still never the only cue (chrome/pattern.ts),
+ * and a theme sets every one of them. test/dom-unthemed.test.ts holds the contrast, and that a token set is the one
+ * read. */
+export const HUES = {
+  light: ['#3858e9', '#5aa61b', '#7d8df2', '#9e0148', '#83218a', '#f64e91'],
+  dark: ['#3858e9', '#6ec91e', '#7a97fb', '#cd1755', '#be258d', '#ff6e97'],
+};
+/* Which set it is follows the page's `color-scheme`, as the system colours of the other fallbacks do. `light-dark()`
+ * says that, and is newer than the rest of what the element asks of a browser: so the colours are properties of the
+ * element's own, said once on the host, the light set first and both where the browser can choose. A paint falls back
+ * to the property, and past it to the light value, for a node that is painted outside a view. */
+const own = (n: number) => '--uav-series-' + n;
+export const HUES_CSS = `:host { ${HUES.light.map((hue, i) => own(i + 1) + ': ' + hue + ';').join(' ')} }
+@supports (color: light-dark(#000, #fff)) { :host { ${HUES.light.map((hue, i) => own(i + 1) + ': light-dark(' + hue + ', ' + HUES.dark[i] + ');').join(' ')} } }`;
+const hue = (n: number) => 'var(' + own(n) + ', ' + HUES.light[n - 1] + ')';
+/** How much of text in a series' hue is the text's own colour, in percent: what takes it from a mark's 3 to 1 to text's 4.5. */
+export const INK_IN_TEXT = 40;
+const weight = (colour: string, percent: number) => 'color-mix(in srgb, ' + colour + ' ' + percent + '%, transparent)';
+/* A ramp's steps, unthemed, are weights of a hue over the page, so the heaviest is the furthest from it in either
+ * scheme. A sequential ramp is the first hue. A diverging one is the first and the fourth, a blue and a red, about a
+ * middle of no hue. They are weights over whatever is behind them, as the bands and the grid are, and not mixed with a
+ * ground the element would have to guess: so a step drawn over another mark is not quite its swatch. The least step is
+ * a quarter of its hue, over twice the weight of a cell with no value, and is still faint: a ramp's low end is near
+ * the page. A diverging ramp's middle is lighter than the least step of either arm, so a value at nothing is the
+ * quietest and not the loudest. */
+const SEQ_LEAST = 25, NONE = 10, DIV_WEIGHTS = [100, 78, 56, 36], DIV_MIDDLE = 20, BELOW = 1, ABOVE = 4;
+/** What a colour a scene names falls back to with no token: `name` is the token's, `color-series-2`. A name with no
+ * colour of its own here, a seventh series and a spec's own paint among them, is the text's. */
+export function named(name: string): string {
+  const [, ramp, step] = /^color-(series|seq|div)-(\d+|none)$/.exec(name) ?? [], n = Number(step);
+  if (ramp === 'series') return n >= 1 && n <= HUES.light.length ? hue(n) : 'currentColor';
+  // Nothing is not a little: a cell with no value is the text's colour, faint, and never a step of the hue.
+  if (ramp === 'seq') return step === 'none' ? weight('currentColor', NONE) : n >= 1 && n <= 10 ? weight(hue(BELOW), Math.round(SEQ_LEAST + (n - 1) * (100 - SEQ_LEAST) / 9)) : 'currentColor';
+  if (ramp === 'div' && n >= 1 && n <= 9) return n === 5 ? weight('currentColor', DIV_MIDDLE) : n < 5 ? weight(hue(BELOW), DIV_WEIGHTS[n - 1]!) : weight(hue(ABOVE), DIV_WEIGHTS[9 - n]!);
+  return 'currentColor';
+}
+/** What text in a named colour falls back to: a hue set toward the text's own colour, which is toward black on a light
+ * page and toward white on a dark one, and so further from the page on either. */
+export function namedText(name: string): string {
+  const fallback = named(name);
+  return fallback.startsWith('var(--uav-series-') ? 'color-mix(in srgb, ' + fallback + ' ' + (100 - INK_IN_TEXT) + '%, currentColor)' : fallback;
+}
 
 /** `var()` for a public token, with its fallback. One part of a view may fall back to another value: a row's bar is rounder. */
 export function token(name: string, fallback: string | undefined = TOKENS[name]): string {

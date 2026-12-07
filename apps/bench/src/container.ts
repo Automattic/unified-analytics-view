@@ -6,7 +6,9 @@ import { register, samples } from './setup.ts';
  * containers that say their own font-size, and one that says none and so follows the page: moving the root moves
  * the last alone. Everything in a section is in em, so a section is the same picture at each size. */
 const SIZES = ['11px', '13px', '20px', ''];
-const SHOWN = ['total', 'trend', 'pages'];
+// The first three are of one series, and so in the text's own colour. The rest are what an unthemed view tells apart by
+// the hues of the element's own: series, shares, a sequential ramp and a diverging one (tokens.ts, `named`).
+const SHOWN = ['total', 'trend', 'pages', 'series', 'mix', 'heatmap', 'correlogram'];
 
 register();
 const views = document.querySelector('#views')!;

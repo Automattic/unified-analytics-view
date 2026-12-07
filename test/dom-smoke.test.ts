@@ -6,6 +6,7 @@ import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
 import type { Spec } from '@unified-analytics/core';
+import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
 
 // The one suite with a DOM: the element itself, painting every sample into a document that lays nothing out. It holds
 // that a view paints, says so, and puts each thing in the structure a stylesheet reads; where a thing lands in px is
@@ -135,6 +136,34 @@ describe('the element, in a document', () => {
     const rows = [...view.shadowRoot!.querySelectorAll('.uav-table tbody tr')];
     expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
     view.remove();
+  });
+  it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
+    const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.
+    expect([...root.querySelectorAll('.uav-dots > i')].map((el) => el.getAttribute('data-row'))).toEqual(['2026-09-16']);
+    expect([...root.querySelectorAll('.uav-point-labels > span')].map((el) => el.textContent)).toEqual(['Newsletter']);
+    // Its type is the label face's, which the label token sizes, and no size of its own.
+    expect(root.querySelector('.uav-point-labels > span')!.classList.contains('uav-f-label')).toBe(true);
+    // The labels are a picture, hidden from assistive technology: the row's own name says the note (test/readout.test.ts), and so does the table.
+    expect(root.querySelector('.uav-point-labels')!.getAttribute('aria-hidden')).toBe('true');
+    // One row of many has a dot, so the holder does not say its dots are of every row: a selected point keeps its share of the frame.
+    expect(root.querySelector('.uav-dots')!.hasAttribute('data-every')).toBe(false);
+    const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    view.toggleAttribute('table', true); await again;
+    expect([...root.querySelectorAll('.uav-table tbody th')].map((el) => el.textContent).filter((t) => t!.includes('Newsletter'))).toEqual(['Sep 16, Newsletter']);
+    view.remove();
+  });
+  it('says a label at a value in a table of two dimensions, on the header of the dimension along x, down the side or across', async () => {
+    const enc = { x: 'date.day', y: 'visitors', color: 'channel' }, layers = [{ mark: 'line', encode: enc }, { mark: 'dot', encode: enc, at: '2026-09-16', label: 'Newsletter' }];
+    for (const [by, cell] of [[['date.day', 'channel'], 'tbody th'], [['channel', 'date.day'], 'thead th']] as const) {
+      const spec = { spec: 'view/0', title: 'By channel', query: { metrics: ['visitors'], by: [...by], range: '28d' }, layers } as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });
+      const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+      view.toggleAttribute('table', true); await again;
+      const said = [...view.shadowRoot!.querySelectorAll('.uav-table th')].filter((el) => el.textContent!.includes('Newsletter'));
+      expect(said.map((el) => el.textContent), by.join()).toEqual(['Sep 16, Newsletter']);
+      expect(said[0]!.matches('.uav-table ' + cell), by.join()).toBe(true);
+      view.remove();
+    }
   });
   it('makes a series\' legend entry a thing to choose: it brings its series out, and proposes the filter the series is', async () => {
     const spec = moreSamples.series!.spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog }), root = view.shadowRoot!;
@@ -288,5 +317,47 @@ describe('the element, in a document', () => {
     // The two headers of values stand over the row's two values.
     expect(heads.slice(1).sort()).toEqual(cells.filter((c, i) => i > 0).sort());
     view.remove();
+  });
+});
+
+// A note with little room. happy-dom lays nothing out, so each label here is handed its box, and the measured pass is
+// held to what it writes for a stylesheet to read: how it looks is still the capture's.
+describe('a note with little room', () => {
+  /** A plot's labels, 400 by 200 with an em of 10, each of these: where its point is, how wide its words are, and whether it is a note. */
+  function labels(of: { x: number; t: number; w: number; note?: boolean }[], height = 200): HTMLElement[] {
+    const body = document.body.appendChild(document.createElement('div')), holder = body.appendChild(document.createElement('div'));
+    holder.className = 'uav-point-labels'; holder.style.fontSize = '10px';
+    const box = (width: number, height: number) => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height, toJSON: () => ({}) }) as DOMRect;
+    holder.getBoundingClientRect = () => box(400, height);
+    const spans = of.map(({ x, t, w, note }) => {
+      const el = holder.appendChild(document.createElement('span'));
+      if (note) el.className = 'uav-f-label';
+      el.style.setProperty('--uav-x', String(x)); el.style.setProperty('--uav-t', String(t));
+      el.getBoundingClientRect = () => box(w, 12); el.getClientRects = () => [box(w, 12)] as unknown as DOMRectList;
+      return el;
+    });
+    measurePoints(body); body.remove();
+    return spans;
+  }
+
+  it('is cut sooner in a narrow plot, and is kept inside the plot at either edge', () => {
+    expect(POINTS_CSS).toContain('.uav-point-labels span.uav-f-label { max-inline-size: min(24ch, 45%); }');
+    const [first, last] = labels([{ x: 0, t: 0.5, w: 100, note: true }, { x: 1, t: 0.5, w: 100, note: true }]);
+    expect(first!.style.getPropertyValue('--uav-nudge')).toBe('50px');
+    expect(last!.style.getPropertyValue('--uav-nudge')).toBe('-50px');
+  });
+
+  it('stands under its point where it has no room over it, and a value on a point does not', () => {
+    expect(POINTS_CSS).toContain('.uav-point-labels span[data-under] {');
+    const [top, mid, value] = labels([{ x: 0.2, t: 1, w: 40, note: true }, { x: 0.5, t: 0.5, w: 40, note: true }, { x: 0.8, t: 1, w: 40 }]);
+    expect([top, mid, value].map((el) => el!.hasAttribute('data-under'))).toEqual([true, false, false]);
+    // A plot too short to hold it under its point keeps it over.
+    const [low] = labels([{ x: 0.5, t: 0.99, w: 40, note: true }], 14);
+    expect(low!.hasAttribute('data-under')).toBe(false);
+  });
+
+  it('gives way to a note written before it where the two would collide, and neither to one clear of it', () => {
+    const [a, b, c] = labels([{ x: 0.5, t: 0.5, w: 80, note: true }, { x: 0.55, t: 0.5, w: 80, note: true }, { x: 0.9, t: 0.5, w: 40, note: true }]);
+    expect([a, b, c].map((el) => el!.hasAttribute('data-thin'))).toEqual([false, true, false]);
   });
 });

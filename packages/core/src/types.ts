@@ -136,10 +136,12 @@ export interface Layer {
    * `unit` about a centre: its seats sit round that half, which is the one way they are drawn.
    * The one layer field that is neither data nor role. */
   sweep?: 'half';
+  /** The words of a rule, or of a dot that is `at` a value of x: what its author says of that line or that point. */
   label?: string;
   /** On a `rule` in a plot whose x is a list of values (a time, a category, a number in bins): the value, or the values,
    * of that list it stands at, the height of the plot, as one at a number stands on a scale. It is a value, where what
-   * is on a channel is a field. One the axis does not have is not drawn: a date outside the range is no error. */
+   * is on a channel is a field. One the axis does not have is not drawn: a date outside the range is no error.
+   * On a `dot` in such a plot it is the value whose rows the dot is of, each at its own y: a point annotation. */
   at?: string | number | (string | number)[];
   /** On a `text` layer in rows, `end` sets it as a column of values. On a `tick`, the half of it to that side of its band's middle. */
   align?: (typeof ALIGNS)[number];
@@ -339,6 +341,7 @@ export interface CircleNode extends NodeBase { kind: 'circle'; pulse: boolean; x
 export interface RowNode extends NodeBase { kind: 'row'; row: string }
 /** Text in the number, rows, legend and notice parts is set in order and carries no position. In `labels` it sits beside the plot at height `y`.
  * In `point-labels` it sits on the point at `x` and `y`, and its `rank` is its place among them, the largest point first.
+ * The label of a dot `at` a value has no `rank` there: it is kept before the ranked ones, in the order of the scene.
  * In `rows`, text in the `value` face is a column: the first has no `rank`, and each one after it has its place among them as its rank,
  * so the last is given up first. A header in `columns` has the rank of the column it is over.
  * In `rim` it names a slice of a circle: `x` and `y` are where the middle of the slice meets the rim, as ratios of the

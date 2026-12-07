@@ -214,8 +214,8 @@ A spec says what to show and nothing of how. It has no lever over what a contain
 | `role` | `primary`, `comparison`, `reference` or `context`. By default a `previous` series is `comparison`, a `rule` is `reference`, and anything else is `primary` |
 | `stack` | `"zero"`, `"normalize"` for share of the whole, `"center"`, or `"diverge"`, on a layer split by `color`. A `bar` split with no `stack` sits beside its neighbours |
 | `sweep` | `"half"`, for an `arc` divided by `color` or read against a range, and for a `unit`'s seats |
-| `label` | The text of a rule |
-| `at` | On a `rule`: the value of x it stands at, or a list of them |
+| `label` | The text of a rule, or of a dot that is `at` a value |
+| `at` | On a `rule` or a `dot`: the value of x it stands at, or a list of them |
 | `align` | `"end"` for a column of values. On a `tick`, `"start"` or `"end"` is the half of it to that side |
 | `paint` | A paint token in place of the layer's own. `"delta"` is good or bad by the metric's change. `"direction"`, on a `bar` or an `area` with two ends, paints each by which way it runs |
 
@@ -244,6 +244,25 @@ The list holds companions of the query's metrics and nothing else. A metric ther
 ```
 
 A value is matched as the engine writes it. One the axis does not have is not drawn and is no error, so a view does not break when its range moves past a date.
+
+**A dot at a value** (Proposed; Open 27). A point annotation is a `dot` that says which value of x it is at, as a rule does. It is the plot's own dot, of the rows that have the value and of no other, so it stands on its line at the row's own y. Its `label` is what the author says of that point:
+
+```json
+{ "query": { "metrics": ["visitors"], "by": ["date.day"], "range": "28d" },
+  "layers": [
+    { "mark": "line", "encode": { "x": "date.day", "y": "visitors" } },
+    { "mark": "dot", "encode": { "x": "date.day", "y": "visitors" }, "at": "2026-09-16", "label": "Newsletter" }
+  ] }
+```
+
+- **The label is a label on a point,** set in the view's own type: the label face, which `--ua-charts-font-size-label` sizes, where a `text` layer's values are in the tick face. It is in the part a `text` layer's labels are in, so the same fit rule gives it up before the marks, and the measured pass hides one that would collide with another. The dot stays as long as the plot does, bare beside the number too.
+- **A label with little room gives way in a set order.** It is one line. A long one is cut with an ellipsis at 24 characters, or at 45% of the plot's width where that is less, so a narrow plot cuts it sooner. One at the first or last value is moved along until it is inside the plot. One with no room over its point, at the top of the plot, stands under it. Where two would still collide, the one written first is kept and the other is hidden, with its dot left standing. Below the room the point labels' fit rule asks for, every label goes and the dots stay. A label that is cut or hidden is still said whole wherever its row is named. The sample `notes` shows each.
+- **A list of values is a dot at each.** What an author said of one point is kept before the labels a `text` layer gives every point, and the first value's before the next. A value the axis does not have is not drawn, and is no error.
+- **On a layer split into series** there is a dot on each series at the value, and one label, on the highest.
+- **A label without `at` is refused:** a dot for each row has no one place for one label, and each row's own words are a `text` layer's.
+- **What is said of a value is never drawn only.** The label of a rule or a dot at a value of x is said after the row's name wherever a surface names the row, whether or not that row has a mark to draw it on: in its readout, in the name its point has for assistive technology, under a rule's crosshair and in the table ("Sep 16, Newsletter: Visitors 437"). Core gives it as `notesOf(layers, catalog, row)`.
+
+Not built: a second line of words, a label that is moved clear of the line it stands on or of another label (Open 5), and a note that comes with the data, which would be a companion of the dimension on a `text` layer.
 
 **Colour by a metric in a plot** (Decided 47). A `bar` or a `dot` takes a metric on `color`, as a `cell` does. Each mark is a step of the ramp, and the ramp stands under the plot as its key. One metric paints a plot, and not beside colours that tell series or metrics apart. A `line` and an `area` take none: one path has one paint.
 
@@ -308,7 +327,7 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | `bar` | Has a baseline, so its scale holds zero. With two ends it floats. In rows, stacked, it is divided by the query's second dimension, and with nothing on `x` it is the metric's `domain` behind the row's marks. With a metric on `size`, in a plot of shares, its column is as wide as its share |
 | `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points |
 | `text` | A row's label, a column of values, or a label on a point, on a grid's pair or on a map's region |
-| `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid |
+| `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
 | `tick` | A short stroke across its band at a value. In a plot of points, with a metric on x and nothing on y, a stroke at the foot for each row: a rug |
 | `cell` | Both positions are lists, and its colour is a step of a ramp. With one axis it is a strip |
 | `arc` | A shape about a centre. `angle` and `radius` take a metric and a dimension between them, and which holds what is the form |
@@ -356,7 +375,7 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 | `cartesian` | `area` | `x` dimension; **`y`** metric; `y2` metric, number; `color` dimension; `detail` dimension | `paint`, `series`, `stack` |
 | `cartesian` | `bar` | `x` dimension; **`y`** metric, number; `y2` metric, number; `color` dimension, metric; `detail` dimension; `size` metric | `paint`, `series`, `stack` |
 | `cartesian` | `rule` | `x` dimension, metric, number; `y` metric, number; `x2` metric, number; `y2` metric, number; `detail` dimension | `label`, `at`, `paint`, `series` |
-| `cartesian` | `dot` | `x` dimension, metric; **`y`** metric; `color` dimension, metric; `detail` dimension; `size` metric | `paint`, `series` |
+| `cartesian` | `dot` | `x` dimension, metric; **`y`** metric; `color` dimension, metric; `detail` dimension; `size` metric | `label`, `at`, `paint`, `series` |
 | `cartesian` | `tick` | `x` dimension, metric; `y` metric; `detail` dimension | `align`, `paint` |
 | `cartesian` | `text` | `x` dimension, metric; **`y`** metric; **`text`** dimension, metric, companion; `detail` dimension |  |
 | `cartesian` | `unit` | `x` dimension; **`y`** metric | `paint` |
@@ -1005,6 +1024,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 24. Settled: Decided 87.
 25. Hiding a series from its legend, which is what version 4's interactive legend does. A view cannot do it alone: its number, its sentence, a stack's tops and a point's total are the engine's figures for every series, so marks dropped by the view would stand under figures that still count them, and what is hidden would be state the view keeps, against Decided 50. And an entry that is turned off needs the Disabled state, which the states plan left out until something could be turned off. Recommendation: hiding is the host's filter, as every filter is. The legend's proposal is there already (Decided 88), and a host that folds it into its query's `where` asks the engine for the series that are left, so every figure stays the engine's. What is missing is small: the answer has to say which values of the split's dimension the filter left out, beside `meta.where`, so that the legend can still name them, drawn Disabled, and offer them back. That is a field on a result and one state, and nothing on a spec. The other way, a list of hidden values handed to the view, is simpler for a host with no engine to ask again, and leaves the figures wrong.
 26. What an unthemed view's series are painted with. Built for a look (2026-12-04), and the colours taken from `@automattic/charts` at David's word (2026-12-07): its default blue and the five its generator makes from it, on white and on a dark ground (`HUES` in `packages/dom/src/tokens.ts`), with the ramps as weights of them. Still his to say: the first and the third are both blues, told apart by lightness, as version 4 has them; on Safari's dark canvas the first is at 2.97 to 1, a hair under 3; version 4 reads the WordPress admin's colour before its blue, and a view does not; and a host with a ground between white and black gets no promise of contrast. The other course was no hue at all: every series a weight of the text's colour.
+27. A point annotation: whether a `dot` reads `at` and `label`, as a `rule` does (section 6, "A dot at a value"). It is built so, as a first form to judge, and adds no field: Decided 46 already says a mark's place may be said as a value. Recommendation: keep it. The alternative is a mark or a spec field of its own for annotations, which would say again what `dot`, `at` and `label` say, and would be one more thing no other mark composes with. Also his: where a long label is cut (24 characters, or 45% of the plot), and which of two labels that collide is kept (the one written first, as built); whether the words stand in the point labels' face and place, as built, or as a rule's label does; and what a point wears where only some rows have a dot. As built, a held point with a dot has the outline and the readout, as any dot has, and a selected one has the outline and keeps its share of a run's frame, where a plot with a dot on every row has the outline alone.
 
 ---
 

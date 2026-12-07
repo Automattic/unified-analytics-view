@@ -1,5 +1,5 @@
 import { AXES_HEIGHT, FROM_TOP, em } from '../layout.ts';
-import { POINT_INSET, RAMP_BLOCK, SIZE_KEY_BLOCK, declutter, dotRadius, type CircleNode, type PathNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { PLOT_TOP, POINT_INSET, RAMP_BLOCK, SIZE_KEY_BLOCK, declutter, dotRadius, type CircleNode, type PathNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { attr, ensure, keyed, prop, text } from '../dom.ts';
 import { token } from '../tokens.ts';
 import { RULE } from '../chrome/rule.ts';
@@ -26,6 +26,10 @@ import { ARROWS } from '../rove.ts';
  *   .uav-size                the key to sizes, under the plot (chrome/size.ts) */
 /** How far a point's label stands clear of its dot, in em of the view's type. */
 const CLEAR = 0.15;
+/** A note: the label of a dot `at` a value, an author's words, which the scene sets in the label face. A value on a
+ * point is in the tick face and is short. A note may be a phrase, so it has more room before it is cut, and never more
+ * than a share of the plot, so a narrow plot cuts it sooner. Cut, it is still said whole wherever its row is named. */
+const NOTE = '.uav-point-labels span.uav-f-label', NOTE_CUT = 'min(24ch, 45cqi)';
 export const POINTS_CSS = `
 .uav-dots, .uav-points, .uav-point-labels { position: absolute; inset: 0; }
 .uav-body[data-scale="point"] :is(.uav-dots, .uav-point-labels) { inset-inline: ${POINT_INSET}em; }
@@ -43,6 +47,9 @@ export const POINTS_CSS = `
 /* A label sits above its point, clear of the dot. --uav-nudge is the measured pass's: what keeps it inside the plot. */
 .uav-point-labels span { position: absolute; inset-inline-start: calc(var(--uav-x) * 100%); inset-block-start: ${FROM_TOP};
   translate: calc(${ANCHOR.middle} + var(--uav-nudge, 0px)) calc(-100% - ${em(CLEAR)} - ${DOT} / 2); ${LABEL} ${cut('14ch')} }
+${NOTE} { max-inline-size: ${NOTE_CUT}; }
+/* A note with no room over its point, at the top of the plot, stands under it: the measured pass says which (data-under). */
+.uav-point-labels span[data-under] { translate: calc(${ANCHOR.middle} + var(--uav-nudge, 0px)) calc(${em(CLEAR)} + ${DOT} / 2); }
 /* A rule at a value on x stands the height of the plot, and its label sits beside it at the top. */
 .uav-line[data-upright] { inset-block: 0; inset-inline: calc(var(--uav-x) * 100%) auto; inline-size: ${RULE}; block-size: auto; translate: -50%; --uav-rule-way: 0deg; }
 .uav-refs span[data-upright] { inset-inline: calc(var(--uav-x) * 100%) auto; translate: 0.5em 0; padding: 0; }
@@ -85,8 +92,8 @@ export function nearest(key: string, at: number, points: { x: number; y: number 
 
 const num = (el: HTMLElement, name: string) => Number(el.style.getPropertyValue(name));
 
-/** Its share of the measured pass: each label is kept inside the plot, and where two would collide the one of lower
- * rank is hidden. Each is placed from its ratios, not read where it stands: a label may be on its way.
+/** Its share of the measured pass: each label is kept inside the plot, a note under its point where it has no room
+ * over it, and where two would collide the one of lower rank is hidden. Each is placed from its ratios, not read where it stands: a label may be on its way.
  * ponytail: a label avoids other labels only, and never moves up or down to make room. A first cut, and not the
  * answer to label collision (reference, Open 5). */
 export function measurePoints(body: HTMLElement): void {
@@ -98,7 +105,10 @@ export function measurePoints(body: HTMLElement): void {
     return declutter(labels.map((el) => {
       const r = el.getBoundingClientRect(), c = num(el, '--uav-x') * room.width, mid = c - r.width / 2, x = centred(c, r.width, 0, room.width);
       prop(el, '--uav-nudge', x - mid + 'px');
-      return { x, y: (1 - num(el, '--uav-t')) * room.height - (CLEAR + dotRadius(num(el, '--uav-size') || undefined)) * unit - r.height, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
+      // Over its point, clear of the dot. A note that would stand out of the room over the plot there (PLOT_TOP) stands under its point.
+      const at = (1 - num(el, '--uav-t')) * room.height, clear = (CLEAR + dotRadius(num(el, '--uav-size') || undefined)) * unit, under = el.classList.contains('uav-f-label') && at - clear - r.height < -PLOT_TOP * unit;
+      el.toggleAttribute('data-under', under);
+      return { x, y: under ? at + clear : at - clear - r.height, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
     }), CLEAR * unit);
   });
 }

@@ -23,7 +23,7 @@ scripts/copy-to-host.sh <host>/packages   # copy core, dom, geo and spacefast in
 pnpm agent        # the agent surface as an MCP server over stdio: describe, check_view, draw_view
 ```
 
-Packages export their TypeScript source and nothing is built for release yet. Vite serves the bench. CI runs `pnpm typecheck` and `pnpm test` on every pull request and on `master` (`.github/workflows/test.yml`); `bench.yml` builds and deploys the bench from `master` and runs neither.
+Packages export their TypeScript source and nothing is built for release yet. Vite serves the bench. CI runs `pnpm typecheck` and `pnpm test` on every pull request and on `master` (`.github/workflows/test.yml`); `bench.yml` builds and deploys the bench from `master`, with the bench of each open pull request of this repository's own branches beside it at `pr/<number>/`, and runs neither.
 
 ## Layout
 

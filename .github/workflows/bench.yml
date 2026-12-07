@@ -1,27 +1,84 @@
 name: Bench on Pages
 
+# The bench of `master` at the site's root, and the bench of each open pull request beside it, at `pr/<number>/`,
+# with a list of them at `pr/`. A site is one artifact, so every run builds all of it again: a push to `master`, and
+# a pull request opened, pushed to or closed, each leave the site as the branches then stand.
+#
+# A pull request's run is `pull_request_target`, which reads this file from `master` and may deploy as `master` may.
+# It builds code a pull request wrote, so only a branch of this repository is built, never a fork's. That code runs in
+# a job of its own, `previews`, with no token left in reach, no cache to write and no right to deploy: what it built is
+# handed on as files, to the job that builds `master` and then to the one that deploys.
+
 on:
   push:
     branches: [master]
+  pull_request_target:
+    branches: [master]
+    types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  previews:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: List the open pull requests from this repository's own branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=master&per_page=100" \
+            --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\") | {number, title, sha: .head.sha}]" > "$RUNNER_TEMP/pulls.json"
+          cat "$RUNNER_TEMP/pulls.json"
+      - name: Build each one's bench
+        # One that does not build is left out and named in the list, and takes nothing else down with it.
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site"
+          list=""
+          for row in $(jq -r '.[] | "\(.number):\(.sha)"' "$RUNNER_TEMP/pulls.json"); do
+            n=${row%%:*}; sha=${row##*:}
+            title=$(jq -r ".[] | select(.number == $n) | .title | @html" "$RUNNER_TEMP/pulls.json")
+            tree="$RUNNER_TEMP/pr-$n"
+            if git fetch --quiet origin "$sha" && git worktree add --quiet --detach "$tree" "$sha" \
+              && (cd "$tree" && pnpm install --frozen-lockfile && pnpm --filter @unified-analytics/bench build); then
+              cp -r "$tree/apps/bench/dist" "$site/$n"
+              list="$list<li><a href=\"$n/playground.html\">#$n</a> $title <small>at ${sha:0:7}</small></li>"
+            else
+              list="$list<li>#$n $title <small>did not build at ${sha:0:7}</small></li>"
+            fi
+          done
+          printf '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Benches of open pull requests</title><body style="font: 1rem/1.5 system-ui; margin: 2rem"><h1>Benches of open pull requests</h1><ul>%s</ul><p><a href="../">The bench of master</a></p>' "${list:-<li>None is open.</li>}" > "$site/index.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: previews
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+
+  build:
+    needs: previews
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
       - uses: pnpm/action-setup@v6
         with:
           version: 11
@@ -31,8 +88,23 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @unified-analytics/bench build
+      - uses: actions/download-artifact@v8
+        with:
+          name: previews
+          path: apps/bench/dist/pr
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/bench/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

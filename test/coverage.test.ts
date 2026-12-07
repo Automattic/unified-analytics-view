@@ -549,6 +549,8 @@ describe('a dot at a value of x', () => {
     const on = path.points.find((p) => p.row === day)!;
     expect(dots(noted)).toMatchObject([{ key: 'primary:dot:' + day, row: day, part: 'plot', paint: 'series.1', x: on.x, y: on.y }]);
     expect(labels(noted)).toMatchObject([{ key: 'primary:dot:label:' + day, row: day, text: 'Newsletter', x: on.x, y: on.y, anchor: 'middle', halo: true, layer: 'guide' }]);
+    // An author's words are in the view's own type, the label face, which a token sets: a tick's face is smaller.
+    expect((labels(noted)[0] as unknown as { font: string }).font).toBe('label');
     // What an author said of one point has no rank, so it is kept before the ranked labels a text layer gives every point.
     expect(labels(noted)[0]!.rank).toBeUndefined();
     expect(scene.parts).toContain('point-labels');

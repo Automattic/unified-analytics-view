@@ -221,13 +221,14 @@ export function notesOf(layers: Layer[], catalog: Catalog, row: Row): string[] {
   return layers.filter((l) => l.label && l.at != null && atValues(l.at).includes(String(row[x]))).map((l) => l.label!);
 }
 /** The label of a dot `at` values of x: once at each value, on the highest dot there, where the layer is split into
- * series. It is a label on a point, in their part, and is given up as they are. It has no rank: what an author said of
+ * series. It is a label on a point, in their part, and is given up as they are. It is an author's words and not a
+ * value read off the data, so it is set in the view's own type, the label face (`font-size-label`), where a tick is smaller. It has no rank: what an author said of
  * one point is kept before the labels a `text` layer gives every point, and the first value's before the next. */
 function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[] {
   if (l.mark !== 'dot' || !l.label || !at) return [];
   return at.flatMap(({ value, key }): SceneNode[] => {
     const top = drawn.filter((n): n is CircleNode => n.kind === 'circle' && n.row === key).sort((a, b) => (b.y ?? 0) - (a.y ?? 0))[0];
-    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'tick', paint: 'ink', halo: true, layer: 'guide', role }] : [];
+    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'label', paint: 'ink', halo: true, layer: 'guide', role }] : [];
   });
 }
 /** Whether a rule runs across the plot from one place to another: it has both ends on both axes. */

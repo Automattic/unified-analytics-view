@@ -255,7 +255,7 @@ A value is matched as the engine writes it. One the axis does not have is not dr
   ] }
 ```
 
-- **The label is a label on a point.** It is in the part a `text` layer's labels are in, so the same fit rule gives it up before the marks, and the measured pass hides one that would collide with another. The dot stays as long as the plot does, bare beside the number too.
+- **The label is a label on a point,** set in the view's own type: the label face, which `--ua-charts-font-size-label` sizes, where a `text` layer's values are in the tick face. It is in the part a `text` layer's labels are in, so the same fit rule gives it up before the marks, and the measured pass hides one that would collide with another. The dot stays as long as the plot does, bare beside the number too.
 - **A list of values is a dot at each.** What an author said of one point is kept before the labels a `text` layer gives every point, and the first value's before the next. A value the axis does not have is not drawn, and is no error.
 - **On a layer split into series** there is a dot on each series at the value, and one label, on the highest.
 - **A label without `at` is refused:** a dot for each row has no one place for one label, and each row's own words are a `text` layer's.

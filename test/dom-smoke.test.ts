@@ -75,6 +75,8 @@ describe('the element, in a document', () => {
     // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.
     expect([...root.querySelectorAll('.uav-dots > i')].map((el) => el.getAttribute('data-row'))).toEqual(['2026-09-16']);
     expect([...root.querySelectorAll('.uav-point-labels > span')].map((el) => el.textContent)).toEqual(['Newsletter']);
+    // Its type is the label face's, which the label token sizes, and no size of its own.
+    expect(root.querySelector('.uav-point-labels > span')!.classList.contains('uav-f-label')).toBe(true);
     // The labels are a picture, hidden from assistive technology: the row's own name says the note (test/readout.test.ts), and so does the table.
     expect(root.querySelector('.uav-point-labels')!.getAttribute('aria-hidden')).toBe('true');
     // One row of many has a dot, so the holder does not say its dots are of every row: a selected point keeps its share of the frame.

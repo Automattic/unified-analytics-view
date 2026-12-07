@@ -170,12 +170,12 @@
         "$value": "{color.muted-foreground}"
       },
       "label-inverse": {
-        "$value": "{color.black}",
-        "$description": "Text on the tooltip surface. Black in both themes, as the surface is one colour in both."
+        "$value": "{color.background}",
+        "$description": "Text on the tooltip surface: the page's colour, as the surface is the text's."
       },
       "tooltip-surface": {
-        "$value": "{color.constant.lime}",
-        "$description": "The readout and the crosshair's words: the marker colour, from the constants, so it is the same in both themes."
+        "$value": "{color.foreground}",
+        "$description": "The readout and the crosshair's words: the text's colour, so the surface is the page turned over and turns with the theme, as an unthemed view's does."
       },
       "focus": {
         "$value": "{color.ring}"
@@ -184,8 +184,8 @@
         "$value": "{color.row-hover}"
       },
       "tooltip-surface-secondary": {
-        "$value": "{color.white}",
-        "$description": "The crosshair's word for a comparison: quieter than the surface, and the same in both themes."
+        "$value": "{color.muted-foreground}",
+        "$description": "The crosshair's word for a comparison: quieter than the surface, in the quieter text's colour."
       },
       "label-screen": {
         "$value": "{color.qual-chartreuse.400}",

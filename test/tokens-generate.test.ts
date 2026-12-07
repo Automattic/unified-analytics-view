@@ -37,6 +37,18 @@ describe('token output', () => {
     expect(dark).not.toContain('--ua-spacing-4');
   });
 
+  // The readout is the theme's own: its surface is the text's colour and its words the page's, as an unthemed view's
+  // are CanvasText and Canvas, so it turns with light and dark. No constant paints it, the marker's lime least of all.
+  it('paints the readout in the theme\'s roles, the text\'s colour under the page\'s, and in no constant', () => {
+    const [light, dark] = generated('tokens.css').split('@media');
+    for (const theme of [light, dark]) {
+      expect(theme).toContain('--ua-charts-color-tooltip-surface: var(--ua-color-foreground);');
+      expect(theme).toContain('--ua-charts-color-label-inverse: var(--ua-color-background);');
+      expect(theme).toContain('--ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground);');
+    }
+    for (const line of generated('tokens.css').split('\n').filter((l) => /--ua-charts-color-(tooltip|label-inverse)/.test(l))) expect(line).not.toMatch(/--ua-color-(constant|white|black)/);
+  });
+
   // The sequential ramp is chosen by hand, so what is held here is its order: a cell is read as more or less by how light it is.
   // A qualitative ramp has the three steps a chart needs and no more, each at its contrast against the theme's page.
   // A step chosen by hand (config/qualitative.json) is the value given, and is held to the same contrast, but for the

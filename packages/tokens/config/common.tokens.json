@@ -78,7 +78,7 @@
       "$value": "{color.constant.green}"
     },
     "success-text": {
-      "$value": "{color.qual-chartreuse.300}"
+      "$value": "{color.green.700}"
     },
     "success-soft": {
       "$value": "{color.green.200}"
@@ -259,7 +259,7 @@
       "$value": "{color.red.400}"
     },
     "ring": {
-      "$value": "{color.muted-foreground}"
+      "$value": "{color.neutral.700}"
     },
     "overlay": {
       "$value": "color-mix(in srgb, {color.neutral.1000} {opacity.muted}, transparent)"

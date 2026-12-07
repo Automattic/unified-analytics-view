@@ -1,0 +1,11 @@
+{
+  "$description": "The charts tier's tokens that sit on a different step of the same ramp in dark. As common.dark.tokens.json is for the common tier.",
+  "charts": {
+    "color": {
+      "$type": "color",
+      "tooltip-surface-secondary": {
+        "$value": "{color.neutral.800}"
+      }
+    }
+  }
+}

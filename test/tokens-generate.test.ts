@@ -37,17 +37,23 @@ describe('token output', () => {
     expect(dark).not.toContain('--ua-spacing-4');
   });
 
-  // The readout is the theme's own: its surface is the text's colour and its words the page's, as an unthemed view's
-  // are CanvasText and Canvas, so it turns with light and dark. No constant paints it, the marker's lime least of all.
-  it('paints the readout in the theme\'s roles, the text\'s colour under the page\'s, and in no constant', () => {
+  // The readout is the page turned over: its surface is the step of the neutral ramp that text has and its words the
+  // step a page has, as an unthemed view's are CanvasText and Canvas, so it turns with light and dark. Each is a step of
+  // the ramp, and none is the token of another role: a surface is no text's token and a text no background's (David,
+  // December 7, 2026). No constant paints it, the marker's lime least of all.
+  it('paints the readout in steps of the neutral ramp, the text\'s step under the page\'s, and in no token of another role', () => {
     const [light, dark] = generated('tokens.css').split('@media');
     for (const theme of [light, dark]) {
-      expect(theme).toContain('--ua-charts-color-tooltip-surface: var(--ua-color-foreground);');
-      expect(theme).toContain('--ua-charts-color-label-inverse: var(--ua-color-background);');
-      expect(theme).toContain('--ua-charts-color-tooltip-surface-secondary: var(--ua-color-muted-foreground);');
+      expect(theme).toContain('--ua-charts-color-tooltip-surface: var(--ua-color-neutral-1000);');
+      expect(theme).toContain('--ua-charts-color-label-inverse: var(--ua-color-neutral-200);');
     }
+    expect(light).toContain('--ua-charts-color-tooltip-surface-secondary: var(--ua-color-neutral-700);');
+    expect(dark).toContain('--ua-charts-color-tooltip-surface-secondary: var(--ua-color-neutral-800);');
+    // The steps are the ones the roles they are read against have, so the look is the one David chose.
+    for (const theme of [light, dark]) expect(theme).toContain('--ua-color-foreground: var(--ua-color-neutral-1000);');
+    expect(light).toContain('--ua-surface-page: var(--ua-color-neutral-200);');
     // Its corners are rounded as Spacefast's Stats rounds them: a step of the radius scale, between xs and sm, which is ours.
-    expect(light).toContain('--ua-radius-xs-sm: 4px;');
+    expect(light).toContain('--ua-radius-xs-sm: 0.25rem;');
     expect(light).toContain('--ua-charts-border-radius-tooltip: var(--ua-radius-xs-sm);');
     for (const line of generated('tokens.css').split('\n').filter((l) => /--ua-charts-color-(tooltip|label-inverse)/.test(l))) expect(line).not.toMatch(/--ua-color-(constant|white|black)/);
   });
@@ -112,5 +118,38 @@ describe('token output', () => {
     const css = generated('tokens.css');
     for (const [n, to] of [[1, 'div-below-400'], [4, 'div-below-100'], [5, 'neutral-600'], [6, 'div-above-100'], [9, 'div-above-400']] as const) expect(css).toContain(`--ua-color-div-${n}: var(--ua-color-${to});`);
     expect(css).toContain('--ua-charts-color-div-5: var(--ua-color-div-5);');
+  });
+});
+
+describe('an alias keeps its meaning', () => {
+  // Two rules of David's (December 7, 2026), held over the two hand-written tiers.
+  const config = (name: string) => JSON.parse(readFileSync(join(ROOT, 'config', name + '.tokens.json'), 'utf-8')) as Record<string, unknown>;
+  const aliases = (tree: unknown, path: string[] = [], out: Record<string, string> = {}): Record<string, string> => {
+    for (const [key, value] of Object.entries((tree ?? {}) as Record<string, unknown>)) {
+      if (key.startsWith('$') || typeof value !== 'object' || value === null) continue;
+      const v = (value as { $value?: unknown }).$value;
+      if (typeof v === 'string' && /^\{[^{}]+\}$/.test(v)) out[[...path, key].join('.')] = v.slice(1, -1);
+      else if (v === undefined) aliases(value, [...path, key], out);
+    }
+    return out;
+  };
+  const light = { ...aliases(config('common')), ...aliases(config('charts')) }, dark = { ...aliases(config('common.dark')), ...aliases(config('charts.dark')) };
+
+  it('light and dark may sit on different steps, and never on different ramps', () => {
+    // A ramp is what an alias names but for its step: color.neutral of color.neutral.700.
+    const ramp = (alias: string) => alias.replace(/\.[^.]+$/, '');
+    // Spacefast's own, taken as they are: its white, which is no step of a ramp, where light has the neutral ramp's end.
+    const SPACEFASTS = ['color.primary', 'color.primary-text', 'color.btn-primary-from', 'color.on-ink'];
+    const crossed = Object.keys(dark).filter((name) => light[name] !== undefined && ramp(light[name]!) !== ramp(dark[name]!) && !SPACEFASTS.includes(name));
+    expect(crossed.map((name) => `${name}: ${light[name]} in light, ${dark[name]} in dark`)).toEqual([]);
+  });
+  it('a surface is no text\'s token, a text no surface\'s, and a ring neither', () => {
+    // What a token is for, by its name: the words on something, or the something. One may alias a step of a ramp, or a
+    // token of its own kind, and never one of the other kind.
+    const text = (name: string) => /(^|\.)(foreground|label)(-|$)|-foreground(-|$)|-text$/.test(name.replace(/^(charts\.)?color\./, ''));
+    const surface = (name: string) => /(^|\.)(background|card|popover|muted|accent|secondary|primary|raised|sidebar|well|surface)$|tooltip-surface|^surface\./.test(name.replace(/^(charts\.)?color\./, '').replace(/^(?=page|card|raised|screen)/, ''));
+    const wrong = Object.entries({ ...light, ...Object.fromEntries(Object.entries(dark).map(([name, alias]) => [name + ' (dark)', alias])) })
+      .filter(([name, alias]) => { const n = name.replace(' (dark)', ''); return (surface(n) && text(alias)) || (text(n) && surface(alias)) || (n === 'color.ring' && (text(alias) || surface(alias))); });
+    expect(wrong.map(([name, alias]) => `${name} is ${alias}`)).toEqual([]);
   });
 });

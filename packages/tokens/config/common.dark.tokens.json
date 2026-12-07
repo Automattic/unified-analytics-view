@@ -88,6 +88,9 @@
     },
     "kbd-on-inverse": {
       "$value": "{color.neutral.1000}"
+    },
+    "ring": {
+      "$value": "{color.neutral.800}"
     }
   },
   "light": {

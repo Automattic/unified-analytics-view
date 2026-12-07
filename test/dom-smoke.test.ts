@@ -100,6 +100,20 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('frames a drag along bars from the first bar\'s own edge to the last one\'s, inside the shares they stand in', async () => {
+    const spec: Spec = { spec: 'view/0', title: 'Pageviews by day', layers: [{ mark: 'bar', encode: { x: 'date.day', y: 'pageviews' } }], query: { metrics: ['pageviews'], by: ['date.day'], range: '28d' } };
+    const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    const hits = Array.from(root.querySelectorAll<HTMLElement>('.uav-hits > [data-row]')), n = (el: HTMLElement, name: string) => Number(el.style.getPropertyValue(name));
+    const bar = (i: number) => root.querySelector<HTMLElement>(`.uav-bars > [data-row="${hits[i]!.getAttribute('data-row')}"]`)!;
+    for (const [i, type] of [[2, 'pointerdown'], [5, 'pointermove']] as const) hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: i * 20 }));
+    const frame = root.querySelector<HTMLElement>('.uav-drag > i')!;
+    expect(n(frame, '--uav-x')).toBeCloseTo(n(bar(2), '--uav-x'));
+    expect(n(frame, '--uav-x') + n(frame, '--uav-w')).toBeCloseTo(n(bar(5), '--uav-x') + n(bar(5), '--uav-w'));
+    expect(n(frame, '--uav-x')).toBeGreaterThan(n(hits[2]!, '--uav-x'));     // the share reaches past the bar, half way to the next
+    hits[5]!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 0, clientX: 100 }));
+    view.remove();
+  });
+
   it('proposes no run along values that have no order of their own', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Visitors by channel', layers: [{ mark: 'bar', encode: { x: 'channel', y: 'visitors' } }], query: { metrics: ['visitors'], by: ['channel'], range: '28d' } };
     const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), hits = Array.from(view.shadowRoot!.querySelectorAll<HTMLElement>('.uav-hits > [data-row]'));

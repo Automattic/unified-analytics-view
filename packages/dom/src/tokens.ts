@@ -143,8 +143,7 @@ export const SELECTED = {
   width: FRAME, color: token('color-label'),
   /** Round a mark that stands free and may be small, a bar of a plot or a dot: outside its edge, so it keeps its paint. */
   around: `box-shadow: 0 0 0 ${FRAME} ${token('color-label')};`,
-  /** Inside the edge of a box that lies against the next or against the view's own edge: a cell, a segment, a swatch,
-   * and the share of a plot that a point of a line has. */
+  /** Inside the edge of a box that lies against the next or against the view's own edge: a cell, a segment, a swatch. */
   inside: `box-shadow: inset 0 0 0 ${FRAME} ${token('color-label')};`,
   /** The frame as a border's value, for a box that is drawn for the frame alone: the line that stands at a point of a
    * line, and the sides of the box about a run of them (keys.ts). A border, which forced colours keep. */

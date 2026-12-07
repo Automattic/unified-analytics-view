@@ -288,6 +288,8 @@ svg[data-hits] path${IS.hover} { ${HOVER.stroke} }
  * made to lie behind a row's words, and over marks a theme's may be opaque. */
 .uav-drag { pointer-events: none; }
 .uav-drag i { box-sizing: border-box; border: ${HOVER.width} solid ${HOVER.color}; }
+/* Between two rules, each side is on its rule and not beside it: a rule is centred on its point's place. */
+.uav-drag i[data-rules] { translate: calc(${HOVER.width} / -2); inline-size: calc(var(--uav-w) * 100% + ${HOVER.width}); }
 /* Hit targets are not marks. On a data change they take their new places at once, and one whose row has gone
  * goes at once: motion.ts keeps a leaving node only while --uav-leaving is set. */
 .uav[data-moving] .uav-hits [data-key] { transition: none; }
@@ -542,13 +544,18 @@ export class Keys {
     if (!plot || !a || !b || a === b) { this.#body.querySelector('.uav-drag')?.remove(); return; }
     const frame = ensure(plot, 'div', 'uav-drag'), el = (frame.firstElementChild as HTMLElement | null) ?? frame.appendChild(document.createElement('i'));
     frame.setAttribute('aria-hidden', 'true');
-    const n = (p: HTMLElement, name: string) => Number(p.style.getPropertyValue(name)), bars = Array.from(plot.querySelectorAll('.uav-bars > [data-row]'));
+    const n = (p: HTMLElement, name: string) => Number(p.style.getPropertyValue(name)), bars = Array.from(plot.querySelectorAll<HTMLElement>('.uav-bars > [data-row]'));
+    // A point's bars are in the plot's own ratios, as its share is, so their edges are read off them: the share
+    // reaches half way to each neighbour, past the bars it holds.
     const ends = (p: HTMLElement): [number, number] => {
+      const own = bars.filter((bar) => bar.getAttribute('data-row') === p.getAttribute('data-row'));
+      if (own.length) return [Math.min(...own.map((bar) => n(bar, '--uav-x'))), Math.max(...own.map((bar) => n(bar, '--uav-x') + n(bar, '--uav-w')))];
       const x = n(p, '--uav-x'), w = n(p, '--uav-w'), c = p.style.getPropertyValue('--uav-c') === '' ? 0.5 : n(p, '--uav-c');
-      return bars.some((bar) => bar.getAttribute('data-row') === p.getAttribute('data-row')) ? [x, x + w] : [x + c * w, x + c * w];
+      return [x + c * w, x + c * w];
     };
     const lo = Math.min(ends(a)[0], ends(b)[0]), hi = Math.max(ends(a)[1], ends(b)[1]);
     prop(el, '--uav-x', lo); prop(el, '--uav-w', hi - lo);
+    el.toggleAttribute('data-rules', !bars.some((bar) => [a, b].some((p) => p.getAttribute('data-row') === bar.getAttribute('data-row'))));
   }
 
   /** After each paint: name the points the layout made, and keep the chosen one if it is still there. */

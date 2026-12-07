@@ -560,7 +560,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 }
 ```
 
-**The library ships the common charts and no more** (Decided 54), each named after the `@automattic/charts` component it replaces where one exists. A form that is less common is written as its layers: the bench has a sample of each, a box plot and a waterfall, a bump chart and a waffle.
+**The library ships the common charts and no more** (Decided 54), each named after the `@automattic/charts` component that draws the same chart, where one exists. A form that is less common is written as its layers: the bench has a sample of each, a box plot and a waterfall, a bump chart and a waffle.
 
 | Preset | The query needs | Draws |
 |---|---|---|
@@ -609,7 +609,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **So is a pattern beside a series' colour** (Decided 76, section 14). A container says it with its rules: `rules.patterns`, true or false, and colour alone where it says nothing. A spec never says it. Whatever the rules say, a browser shows the patterns where the reader's own settings ask for them: forced colours, or more contrast.
 
-A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. Two things are English still: the letters of a unit ("ms", "kB", "2m 05s"), and the order of the sentence's clauses, each of which is its own template.
+A `{name}` is filled with what the view has for it, already in the locale. An entry that depends on a count gives a form for each plural category the language has, with `other` for the rest. A word that is not in the table is refused by name, and so is a form that is named for no plural category (`One` for `one`), which would never be said. The letters of a unit are not in the table, since they are symbols: English has its own ("340ms", "2m 05s", "1.2 MB"), and any other language has the ones its locale writes ("2 Min. 05 Sek.", "1,2 Mo"). One thing is English still: the order of the sentence's clauses, each of which is its own template.
 
 **Intrinsic by default.** A container does not know or care where it is. It fills the room it is handed and renders itself for that room.
 
@@ -820,13 +820,15 @@ Not built: a way back from a zoom in the view itself, which version 4 has as a r
 Written once against the scene and the plan, not for each preset.
 
 - Every view exposes its **tldr prose** as its accessible description, after its `description` where a spec has one, and says it again, politely, when new data changes it.
-- Every view offers the **same query as a table.** Chart and table read one result.
+- Every view offers the **same query as a table.** Chart and table read one result. A table wider or taller than the box its view has scrolls there, and is a tab stop for as long as it does, so the keys can scroll it: the element reads that off the page. A stop the keyboard is on stays until focus leaves it, though the table has come to fit.
 - **Keyboard navigation** over data marks, by their keys and the row each came from, in the keyboard model of `@automattic/charts`. A mark announces its dimension's value, each of the query's metrics in its catalog format, the comparison where there is one, and the companions its marks draw or its spec reads out (section 6).
-- **What is selected is said,** not only shown (section 13).
+- **What is selected is said,** not only shown (section 13). A point of several series is selected only when all of it is, so where some of its series are selected and not all, its name ends with theirs. While a series is chosen in the point, the name is that series' own, and ends with it where it is selected.
 - **Never colour alone** (Decided 76). A series is also told by a pattern that hangs on its paint: over a fill, lines or dots; along a line, a dash; and in the legend's swatch whichever its marks wear, a line for a series drawn by lines alone. The first series is plain. Patterns show under forced colours and where the reader asks for more contrast, and else where the container's rules say so (`rules.patterns`). A legend that gives way to a label at each line's end, and a slice named at its rim, are told by the label. Not built: a shape for a dot, which is too small to hold a pattern, so points and seats split by colour are still told by colour alone, and their key stays plain with them. A tint has none, and a treemap's box, which says its name on itself, takes none.
 - Visible focus, sufficient contrast in both themes, and `prefers-reduced-motion` respected.
 
 Owed: a pass with a screen reader. What to do and what should be heard is written out, for whoever listens: `docs/screen-reader-pass.md`.
+
+Audited against WCAG 2.1 at level AA on December 4, 2026, without a screen reader: what holds, what was fixed and what is left for a decision is in `docs/accessibility-audit.md`.
 
 ---
 

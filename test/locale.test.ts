@@ -24,10 +24,30 @@ describe('formatters are made for a locale', () => {
     expect(de.pct(0.074)).toBe(n({ style: 'percent', maximumFractionDigits: 1 }).format(0.074));
     expect(de.pct(0.074)).not.toBe(en.pct(0.074));
     expect(de.unit(49.5, 'eur')).toBe(n({ style: 'currency', currency: 'EUR' }).format(49.5));
-    expect(de.unit(1.5, 'bytes', 'exact')).toBe(n().format(1.5) + ' B');
     expect(de.time('2026-09-08')).toBe(new Intl.DateTimeFormat('de', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2026, 8, 8)));
     expect(de.time('2026-09-08')).not.toBe(en.time('2026-09-08'));
     expect([en.dimension('DE', catalog.dimensions.country!), de.dimension('DE', catalog.dimensions.country!)]).toEqual(['Germany', 'Deutschland']);
+  });
+  it('the letters of a unit are the locale\'s, and English keeps its own to the letter', () => {
+    const en = formats(), de = formats('de'), u = (unit: string, o?: Intl.NumberFormatOptions) => new Intl.NumberFormat('de', { style: 'unit', unit, ...o });
+    const narrow = { unitDisplay: 'narrow', maximumFractionDigits: 1, useGrouping: false } as const, short = { ...narrow, unitDisplay: 'short' } as const;
+    expect([340, 1234, 125000, 3900000, -125000].map((v) => en.unit(v, 'ms'))).toEqual(['340ms', '1.2s', '2m 05s', '1h 05m', '-2m 05s']);
+    expect([en.unit(1234, 'ms', 'exact'), en.unit(125, 's', 'exact'), en.unit(512, 'bytes'), en.unit(1234567, 'bytes'), en.unit(1.5, 'bytes', 'exact')]).toEqual(['1,234 ms', '125 s', '512 B', '1.2 MB', '1.5 B']);
+    // English in other digits is English still: its letters, and the digits it was asked for.
+    expect(formats('en-u-nu-arab').unit(340, 'ms')).toMatch(/^[^0-9a-z]+ms$/);
+    // Held to what Intl says on this machine, and not to a string.
+    expect([340, 1234].map((v) => de.unit(v, 'ms'))).toEqual([u('millisecond', narrow).format(340), u('second', narrow).format(1.2)]);
+    expect(de.unit(125000, 'ms')).toBe(u('minute', narrow).format(2) + ' ' + u('second', { ...narrow, minimumIntegerDigits: 2 }).format(5));
+    expect(de.unit(-3900, 's')).toBe(u('hour', narrow).format(-1) + ' ' + u('minute', { ...narrow, minimumIntegerDigits: 2 }).format(5));
+    expect([de.unit(512, 'bytes'), de.unit(-1234567, 'bytes')]).toEqual([u('byte', short).format(512), u('megabyte', short).format(-1.2)]);
+    expect([de.unit(1234, 'ms', 'exact'), de.unit(125, 's', 'exact'), de.unit(1234567, 'bytes', 'exact')]).toEqual([u('millisecond').format(1234), u('second').format(125), u('byte').format(1234567)]);
+    // Another language in other digits takes them too, in every term: the sweep below is in English, which never comes this way.
+    for (const said of [[340, 'ms'], [125000, 'ms'], [-3900, 's'], [1234567, 'bytes']] as const) for (const form of [undefined, 'exact'] as const) expect(formats('de-u-nu-arab').unit(said[0], said[1], form)).not.toMatch(/[0-9]/);
+    // What rounds to nothing has no sign, in either.
+    expect([en.unit(-0.04, 'ms'), en.unit(-0.3, 'bytes'), de.unit(-0.04, 'ms'), de.unit(-0.3, 'bytes')]).toEqual(['0ms', '0 B', u('millisecond', narrow).format(0), u('byte', short).format(0)]);
+    // And they are not English's: a minute is no "m" in German, nor a megabyte "MB" in French.
+    expect(de.unit(125000, 'ms')).not.toBe(en.unit(125000, 'ms'));
+    expect(formats('fr').unit(1234567, 'bytes')).not.toMatch(/MB/);
   });
   it('a time is said as it was written, in any locale: no zone is asked', () => {
     for (const locale of ['en-US', 'de', 'ja']) expect(formats(locale).time('2026-09-08T00:00:00+02:00')).toBe(formats(locale).time('2026-09-08'));

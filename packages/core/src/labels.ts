@@ -19,8 +19,10 @@
  * Pure: a surface measures its labels, in px, and hands them here with the room. The DOM's measured pass does, and
  * writes what this says. */
 
-/** What a label says, which is how far it may give way. */
-export type Says = 'tick' | 'name' | 'value';
+/** What a label may say, which is how far it may give way: the one source of `Says` and of the scene schema's enum
+ * for it (test/scene-schema.test.ts compares them). */
+export const SAYS = ['tick', 'name', 'value'] as const;
+export type Says = (typeof SAYS)[number];
 /** The steps a label gives way by, in order. */
 export type LabelStep = 'whole' | 'moved' | 'cut' | 'marked' | 'gone';
 /** The steps each kind of label may take, in order: it goes no further down than its room makes it. */
@@ -143,7 +145,8 @@ export function settle(labels: Along[], room: [number, number], gap = 0, sampled
       // would say nothing of the names between, the sample stands, and each name kept is settled again with its new
       // neighbours. Otherwise every name is read or marked where it is.
       const spans = names.map((i) => { const s = place(i, labels[i]!.size, lo, hi); return { lo: s.lo, hi: s.lo + s.size, rank: labels[i]!.rank }; });
-      const keep = names.some((i) => labels[i]!.rank) ? names.filter((_, j) => !thin(spans, gap)[j]) : every(spans, gap).map((j) => names[j]!);
+      const dropped = names.some((i) => labels[i]!.rank) ? thin(spans, gap) : null;
+      const keep = dropped ? names.filter((_, j) => !dropped[j]) : every(spans, gap).map((j) => names[j]!);
       const again = settle(keep.map((i) => labels[i]!), room, gap, true), read = (all: Settled[]) => all.filter((x) => x.step !== 'marked' && x.step !== 'gone').length;
       if (!lost.size && read(again) <= read(names.map((i) => out[i]!))) return out;
       names.forEach((i) => { out[i] = { step: 'gone', lo: labels[i]!.at, size: 0 }; });

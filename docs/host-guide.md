@@ -71,6 +71,33 @@ A view is sized, themed and worded by where it lands. A host sets these once: th
 | The mark on a column header that has a definition | `rules.definitions: false` takes the dotted underline off. The header still says its definition when pointed at |
 | What a reader sees when a view is refused | The view says what is wrong, in red. To say it your own way, hide `ua-view[state="refused"]` and read `detail.message` off `ua-refused` |
 
+### Paints, tints and a key of your own
+
+A scene names paints, and the element reads each as a token. To draw a key of its own that matches the view, a host reads the same tokens.
+
+| A scene's paint | The token it reads |
+|---|---|
+| `series.1` to `series.6` | `--ua-charts-color-series-1` and on. Text in a series' paint reads `-text` after it where the theme has one |
+| `compare`, the period before | `--ua-charts-color-comparison` |
+| `ink`, `ink.muted` | `--ua-charts-color-label`, `--ua-charts-color-label-secondary` |
+| `rule`, a reference line | `--ua-charts-color-annotation` |
+| `grid`, `axis` | `--ua-charts-color-grid`, `--ua-charts-color-axis-x` |
+| `delta.good`, `delta.bad`, `delta` | `--ua-charts-color-delta-good`, `--ua-charts-color-delta-bad`, `--ua-charts-color-trend-neutral` |
+| `seq.1` to `seq.10`, `seq.none`, `div.1` to `div.9` | `--ua-charts-color-seq-1` and on, `--ua-charts-color-seq-none`, `--ua-charts-color-div-1` and on |
+| `band.1` to `band.3` | `--ua-charts-color-band-1` and on |
+
+Some marks are drawn in a tint of their paint, and not in the paint itself:
+
+- an area that is not stacked, whether to zero or between two ends: 14%;
+- the cells of a grid of a hundred that a value has not reached, and the ring or the sweep behind a value about a centre: 14%;
+- a list's bar from zero, behind the row's name: 20%;
+- a Sankey's links: 35%;
+- the box of a treemap's parent, where it has two levels: 14%.
+
+A series and a sequential step have a tint token, `-soft` after the name (`--ua-charts-color-series-1-soft`). Where the theme sets it, the tint is that colour, whole, at any of those shares. Where it does not, the tint is the paint at that share over what is behind it. So a key that matches an area is `var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1) 14%, transparent))`.
+
+**A `-soft` colour stays a tint.** A list's names stand on it, so it keeps text contrast with `--ua-charts-color-label`, 4.5 to 1. Set to the full colour, it puts the names on saturated bars: one recreation's host did, and its names fell under that contrast in light and in dark.
+
 Two cautions:
 
 - **Do not give `--ua-charts-font-size-label` in em**, other than `1em`: it applies twice. Size a view by its container's `font-size`.

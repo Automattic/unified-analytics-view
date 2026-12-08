@@ -52,6 +52,7 @@ export function checkRules(rules: ContainerRules): void {
   if (!Array.isArray(rules.fit)) throw new Error('The rules need "fit", an array of fit rules. Leave it out to use the defaults.');
   if (rules.patterns != null && typeof rules.patterns !== 'boolean') throw new Error('The rules give "patterns" as ' + JSON.stringify(rules.patterns) + '. It is true or false: write true to show a pattern beside each series\' colour, or leave it out.');
   if (rules.definitions != null && typeof rules.definitions !== 'boolean') throw new Error('The rules give "definitions" as ' + JSON.stringify(rules.definitions) + '. It is true or false: write false for column headers that wear no mark of their definitions, or leave it out.');
+  if (rules.select != null && typeof rules.select !== 'boolean') throw new Error('The rules give "select" as ' + JSON.stringify(rules.select) + '. It is true or false: write false where the host keeps no selection, or leave it out.');
   const above = ['instant', 'trend', 'always'];
   if (!above.includes(rules.tldrValue.above)) throw new Error('The rules give "tldrValue.above" as ' + JSON.stringify(rules.tldrValue.above) + '. It is one of: ' + above.join(', ') + '. Write "instant" to keep the number off a plot along time, or leave it out.');
 }

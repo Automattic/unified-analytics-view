@@ -9,7 +9,7 @@ import { attr, ensure, keyed, paintVar, text } from './dom.ts';
 import { DOTS_CSS } from './dots.ts';
 import { PIXELS_CSS, pixels } from './pixels.ts';
 import { paintTable } from './table.ts';
-import { KEYS_CSS, Keys, hideReadout, readoutOf } from './keys.ts';
+import { KEYS_CSS, Keys, hideReadout, keepsSelection, readoutOf } from './keys.ts';
 import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
 import { fitNumber, readNumber } from './measure.ts';
 import { rowsRoom } from './layouts/rows.ts';
@@ -489,6 +489,8 @@ export class UaView extends Base {
       // Patterns beside colour are the container's to ask for. The stylesheet shows them unasked where the reader's settings do (chrome/pattern.ts).
       fig.toggleAttribute('data-patterns', rules.patterns === true);
       fig.toggleAttribute('data-definitions', rules.definitions !== false);
+      // Whether the host keeps a selection is the container's: where it keeps none, the view offers none (keys.ts).
+      fig.toggleAttribute('data-select', rules.select !== false); keepsSelection(this, rules.select !== false);
       if (spec.title) fig.setAttribute('aria-label', spec.title); else fig.removeAttribute('aria-label');
       // The plot's natural heights are the context's, read by the stylesheet. The painter hard-codes neither.
       fig.style.setProperty('--uav-axes-height', rules.axes.height + 'em'); fig.style.setProperty('--uav-bare-height', rules.bare.height + 'em');

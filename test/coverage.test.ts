@@ -32,7 +32,7 @@ describe('the sweep, for the samples beyond the first six', () => {
     it(name + ': resolves in every data state, and steps down to the number', () => {
       expect(view(spec), JSON.stringify(view.errors)).toBe(true);
       // A plot of points has no bare form: under the room its axes need it is the number alone (test/points.test.ts).
-      const points = ['scatter', 'bubble', 'quadrant', 'embedding', 'connected'].includes(name);
+      const points = ['scatter', 'bubble', 'quadrant', 'embedding', 'connected', 'fitted'].includes(name);
       const marks = run(spec, 700).plan.layout;
       for (const sc of scenarios) {
         expect(run(spec, 346, null, sc).plan.layout, sc).toBe(sc === 'empty' ? 'notice' : marks);

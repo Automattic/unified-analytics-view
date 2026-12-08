@@ -19,6 +19,10 @@ describe('the fixture engine', () => {
     expect(rows.length).toBe(8);
     expect(rows[0]).toEqual({ page: '/', visitors: 2610, page_conversion: 2.1 });
     expect(totals).toEqual({ visitors: 10531, page_conversion: 2.6 });
+    // A trend is the engine's: it comes with page views and conversion rate, asked in either order.
+    const fit = (metrics: string[]) => Object.fromEntries(runQuery({ metrics, by: ['page'] }).rows.map((r) => [r.page, r['page_conversion@fit']]));
+    expect(Object.values(fit(['pageviews', 'page_conversion'])).every((v) => typeof v === 'number')).toBe(true);
+    expect(fit(['page_conversion', 'pageviews'])).toEqual(fit(['pageviews', 'page_conversion']));
     expect(() => runQuery({ metrics: ['page_conversion'], by: ['date.day'] })).toThrow('The fixture has "page_conversion" page by page, and not by anything else. Query it by page alone.');
   });
   it('bins a numeric dimension itself: each row has its bin\'s two ends, in order, and the bins divide the total', () => {
@@ -28,7 +32,7 @@ describe('the fixture engine', () => {
     expect(rows.reduce((s, r) => s + (r.pageviews as number), 0)).toBe(totals.pageviews);
     // A density is a share of the whole per second, so over the bins it comes to one.
     expect(rows.reduce((s, r) => s + (r['pageviews@density'] as number) * 0.5, 0)).toBeCloseTo(1, 3);
-    expect(() => runQuery({ metrics: ['pageviews'], by: ['load_time', 'device'] })).toThrow('The fixture bins a count by "load_time", alone or with "page_weight", and nothing more. Query a count by one of those.');
+    expect(() => runQuery({ metrics: ['pageviews'], by: ['load_time', 'channel'] })).toThrow('The fixture bins a count by "load_time", alone, with "page_weight" or with "device", and nothing more. Query a count by one of those.');
     expect(runQuery(histogram!.query, 'empty')).toMatchObject({ rows: [], meta: { empty: true } });
   });
   it('the catalog and the samples are valid', () => {

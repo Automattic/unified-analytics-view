@@ -1,6 +1,6 @@
 # Putting `<ua-view>` in a host
 
-For someone drawing charts in an app that is not this repository. It says only what a host has been seen to need: Spacefast's Stats drawer is the one host so far, and what follows was proved there on December 3, 2026.
+For someone drawing charts in an app that is not this repository. It says only what a host has been seen to need: Spacefast's Stats drawer is the one host so far, and what follows was proved there on December 3, 2026. What hosts round ten recreated FiveThirtyEight charts needed, on December 7, 2026, is here too.
 
 ## What a host hands a view
 
@@ -26,25 +26,104 @@ The element is a custom element with a shadow root, and three things about that 
 2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
 3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
 
+## Drawing a map
+
+A map is a custom mark, and a custom mark comes in two halves that a host registers once, at startup, before the first view is drawn. Core's half takes the shapes and names the mark. The element's half paints it.
+
+```js
+import { registerGeo } from '@unified-analytics/geo';
+import { registerGeoPainters } from '@unified-analytics/geo/dom';
+import countries from '@unified-analytics/geo/countries-110m.json';
+
+registerGeo(countries);     // the mark `geo`, and the preset `choropleth`
+registerGeoPainters();      // a painter for every name registerGeo has been given, and for each one after
+```
+
+- **The shapes are yours to hand over.** They are a GeoJSON FeatureCollection with a feature for each region, whose `id` is the value the region's dimension has for it, matched as it is written ("US" is not "us"), and whose `properties.name` is what it is called. `countries-110m.json` is the world, by ISO 3166-1 alpha-2 codes in capitals: give that dimension `values: "country"` in the catalog and its codes are said as the countries' names.
+- **Other shapes are the mark again, under a name of their own:** `registerGeo(states, { name: 'geo-states', presets: { color: 'states' } })`. A spec says that name in `mark`, or the preset in `use`, so no field of a spec chooses the shapes. `projection` takes one of `d3-geo`'s, where Equal Earth, the default for shapes of the world, is wrong for yours. Shapes that say `planar` are tiles on a flat sheet, drawn as they are.
+- **A row whose value is no shape's id is left off the map,** and a note under it says how many were.
+
+The Sankey and the treemap register the same way, with nothing handed to them: `registerLink()` and `registerLinkPainter()` from `@unified-analytics/flow` and `@unified-analytics/flow/dom`, and `registerPartition()` and `registerPartitionPainter()` from `@unified-analytics/partition` and its `/dom`.
+
+## What stands round a view is the host's
+
+A view draws its marks, its keys, its number and its sentence. It draws no title, subtitle, source line or notes: those are the host's markup, beside the view, and every recreation host set them with ease in both themes, at 720, 480 and 320 px.
+
+- **`spec.title` is not drawn.** It is the view's name to assistive technology, on its figure, and its table's caption. So a heading the host shows over the view says the same thing again: write it in the same words as the title, so that what is seen and what is heard agree.
+- **A note that points at a datum is the spec's, not the host's.** A host cannot place anything on a mark. A `rule` or a `dot` at a value of x, with its `label` (reference, section 6), stays on its point at every width, gives way when the room does, and is said in the readout and the table. A host's own note stands beside the view as text. Where x is a metric, as in a scatter, a dot at a value is refused: such a note has no place yet (reference, Open 27).
+- **A list's text is inset.** A row's name and its values are padded 0.6 em of the view's type on each side, so a list's names start 0.6 em in from the view's edge. A host title that is to line up with them is indented by that much, in the view's type and not its own.
+
 ## What the container decides
 
-A view is sized, themed and worded by where it lands. A host sets these on the element round the view, once.
+A view is sized, themed and worded by where it lands. A host sets these once: the size and the tokens on the element round the view, and the rest on the view as `view.rules`, where any rule left out keeps its default.
 
 | To set | How |
 |---|---|
 | The size of everything | `font-size` on the container. A view's type is its container's, and every gap and height in it is in em of that. Nothing follows the page's root |
 | The room | A `.ua-stack` round a view that takes its natural height, or a `.ua-row` with a height, in em, round one that is handed a box. Adopt `SURFACE_CSS` where the view stands |
+| Whether the number stands over a plot | `rules.tldrValue`. By default (`{ above: 'trend' }`) the primary metric's total stands over a plot along time, whatever its marks, and over an instant metric. `{ above: 'instant' }` keeps it only over an instant metric, so a plot along time is drawn alone; `{ above: 'always' }` puts it over the marks of every view. Where the plot has no room for its axes the number stands beside it whatever this says |
+| Patterns beside colour | `rules.patterns: true` gives each series after the first a pattern over its fills and a dash along its lines, and its legend swatch wears the same. Left out, colour tells series apart, except where the reader's settings ask for more (forced colours, more contrast), when the patterns show whatever this says |
 | The language of its numbers, dates and units | `rules.locale`. Left out, a view takes the page's `lang`, which is wrong for an overlay on someone else's page |
 | Its own words, translated | `rules.words`: a table from an entry's name to your template, such as `{ "noData": "Keine Daten" }`. The entries and their English are `WORDS` in `packages/core/src/words.ts`. Any you leave out is said in English, and a name a view does not say is refused. No translation ships: the table is yours to write, from whatever your app translates with |
-| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback, so a page that sets none still has a view whose series are told apart, in the six colours `@automattic/charts` has by default, light or dark by the page's `color-scheme`. Those colours are fixed: a page that sets a ground of its own (`color-background`, `color-label`) sets the series too |
+| Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback, so a page that sets none still has a view whose series are told apart, in the six colours `@automattic/charts` has by default, light or dark by the page's `color-scheme`. Those colours are fixed: a page that sets a ground of its own (`color-background`, `color-label`) sets the series too. With no tokens the view's text follows `color-scheme` too, so a page that switches its own theme with an attribute keeps `color-scheme` in step with it, or sets `color-label` and `color-background`: else, where the system is dark, its light page gets white text |
+| The face of the values | The repository's theme (`packages/tokens/generated/tokens.css`) sets ticks and values in Ans Mono, and names the face without loading it. `packages/tokens/fonts/ans-mono.css` declares it, with the font in the file: add it to the document beside the tokens. Without it the theme's pixel sizes (8 and 12 px, Ans Mono's grid) fall to the page's monospace. `ans-mono-scroll.css` is only for numbers that roll as they change, and needs `ans-mono.css` too |
 | One view's colour | Set the token on that view's own container. Spacefast's scroll histogram takes the tint with `--ua-charts-color-series-1: var(--ua-charts-color-series-1-soft)` on its card |
 | The mark on a column header that has a definition | `rules.definitions: false` takes the dotted underline off. The header still says its definition when pointed at |
 | What a reader sees when a view is refused | The view says what is wrong, in red. To say it your own way, hide `ua-view[state="refused"]` and read `detail.message` off `ua-refused` |
+
+### Paints, tints and a key of your own
+
+A scene names paints, and the element reads each as a token. To draw a key of its own that matches the view, a host reads the same tokens.
+
+| A scene's paint | The token it reads |
+|---|---|
+| `series.1` to `series.6` | `--ua-charts-color-series-1` and on. Text in a series' paint reads `-text` after it where the theme has one |
+| `compare`, the period before | `--ua-charts-color-comparison` |
+| `ink`, `ink.muted` | `--ua-charts-color-label`, `--ua-charts-color-label-secondary` |
+| `rule`, a reference line | `--ua-charts-color-annotation` |
+| `grid`, `axis` | `--ua-charts-color-grid`, `--ua-charts-color-axis-x` |
+| `delta.good`, `delta.bad`, `delta` | `--ua-charts-color-delta-good`, `--ua-charts-color-delta-bad`, `--ua-charts-color-trend-neutral` |
+| `seq.1` to `seq.10`, `seq.none`, `div.1` to `div.9` | `--ua-charts-color-seq-1` and on, `--ua-charts-color-seq-none`, `--ua-charts-color-div-1` and on |
+| `band.1` to `band.3` | `--ua-charts-color-band-1` and on |
+
+Some marks are drawn in a tint of their paint, and not in the paint itself:
+
+- an area that is not stacked, whether to zero or between two ends: 14%;
+- the cells of a grid of a hundred that a value has not reached, and the ring or the sweep behind a value about a centre: 14%;
+- a list's bar from zero, behind the row's name: 20%;
+- a Sankey's links: 35%;
+- the box of a treemap's parent, where it has two levels: 14%.
+
+A series and a sequential step have a tint token, `-soft` after the name (`--ua-charts-color-series-1-soft`). Where the theme sets it, the tint is that colour, whole, at any of those shares. Where it does not, the tint is the paint at that share over what is behind it. So a key that matches an area is `var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1) 14%, transparent))`.
+
+**A `-soft` colour stays a tint.** A list's names stand on it, so it keeps text contrast with `--ua-charts-color-label`, 4.5 to 1. Set to the full colour, it puts the names on saturated bars: one recreation's host did, and its names fell under that contrast in light and in dark.
 
 Two cautions:
 
 - **Do not give `--ua-charts-font-size-label` in em**, other than `1em`: it applies twice. Size a view by its container's `font-size`.
 - **A pixel face needs whole pixels.** Ans Mono is eight to the em, so Spacefast sets its two sizes in em on a whole step of its grid: `round(0.615em, 4px)`.
+
+## The room a view gives way at
+
+A view gives way part by part as its room shrinks, and the needs are in em of the view's type: its own `font-size`, which is `--ua-charts-font-size-label` where a theme sets it and its container's where none does. They are core's `FIT_RULES`. These are the ones a host's own furniture most often has to follow:
+
+| A view | Keeps | While the view has across, and in a box tall |
+|---|---|---|
+| A plot | Its axes, and a legend of bars or a ramp | 21 em and 9 em |
+| A plot of dots sized by a metric | Its key to sizes whole, where under that it keeps its largest step | 24 em and 12 em |
+| A plot of lines or areas told apart by colour | Its legend, where under that its lines are labelled at their ends | 24 em and 13.5 em |
+| A plot | A label on each point | 25.5 em and 13.5 em |
+| A plot | The date in the middle of its x axis | 28.5 em |
+| A plot | Its marks, bare beside the number, where it has lost its axes | 11.4 em and 3.45 em |
+| A list | One row: its label across, and a row tall | 6.75 em and 2.1 em |
+| A facet | Its views side by side, before they wrap | 15 em a view |
+
+Under the least of these the view is its number alone, or its sentence where the number has no room. A plot of points, a scatter, has no bare form: under its axes' room it is its number. `explain()` in core, and `check()` in `packages/agent`, say which rule holds at a room, with what it needs and what the room has.
+
+So a host's axis title, or a key of its own, can go when the view's axes do: a container query in em, on an element as wide as the view and with the view's type size, asks what the view's rule asks. The repository's theme sizes the view's type by its container's width, so where the two have to agree to the pixel, read the size off the view. The view says nothing when it changes form, and its classes inside the shadow root are its own.
+
+- **In a `.ua-stack`, a view takes its natural height.** Only the widths above count, a plot is as tall as it is built, and a list shows every row the result has. A long table goes in a stack, inside a box of the host's own that scrolls.
+- **In a `.ua-row`, a view is handed a box.** It shows the whole rows that fit in it and leaves the rest out: a list does not scroll. Give a row a height. One with none hands its view no height: the view still says it is drawn, and its sentence spills over what comes after.
 
 ## Selecting, and zooming
 

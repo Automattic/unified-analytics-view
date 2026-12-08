@@ -105,7 +105,7 @@ Of a metric:
 | `rangeTotal` | `sum`, or `sum of daily` where a range total adds up daily counts and must say so |
 | `instant` | A metric with no range and no period before: people present now |
 | `definition` | What the number counts, in a sentence or two. Shown when the number is pointed at |
-| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain` |
+| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain`. A colour ramp runs between the ends of `domain` where the catalog states it, and about zero, as far each way as the end farther from it, where they cross it (Decided 33). Where it states none the ramp runs between the least and the most of the values, so a stated `domain` keeps one value far from the rest from stretching the ramp. A key to sizes reaches the end farther from zero |
 | `by` | The dimensions it can be answered by. A query that asks it by another, in `by` or in `where`, is refused before it is run. Left out, it is asked by any |
 
 Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); `unit`, for a `number`, which is what it is measured in, as a metric's is: its bins and the ticks along it are written in it ("90%–100%"), and plain numbers where it is left out; and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.
@@ -221,6 +221,8 @@ A spec says what to show and nothing of how. It has no lever over what a contain
 
 **The channels that split.** A dimension on `color` splits a layer into a series for each value, each in a series colour, six at most, with a legend. A dimension on `detail` splits it the same way and paints none apart: every series is in the layer's own paint, with no legend and no limit. A layer is split once. The query's second dimension goes to `color`, to `detail`, to `facet` or to the other axis.
 
+A split `bar` keeps a slot in each band for every series, so where each band has a row of one series alone, its bar is narrow and off its centre. Stacked (`"stack": "zero"`), each takes the whole band. That is how one value is picked out today: the engine returns a field that says which row it is, the layer is split by it on `color` and stacked, and the legend says what the colour means. A colour the catalog gives one value of a dimension is Open 11.
+
 **Paint tokens an author may name:** `series.1` to `series.6`, `compare`, `rule`, `ink`, `ink.muted`, `delta`, `delta.good` and `delta.bad`. A layer with no `paint` takes `series.1`, or `compare` for a `previous` series. The ramps (`seq.1` to `seq.10`, `div.1` to `div.9`) are the colour scale's: a metric on `color` is quantized to one, diverging where its values cross zero (Decided 33).
 
 **A description** (Decided 62). A view's sentence is derived, since its data is live. What its author can say that the data cannot is what the view is for: "How many people came, day by day." It says nothing the data would make false: no number, no date, no "up". A facet says it once.
@@ -271,7 +273,7 @@ Not built: a second line of words, a label that is moved clear of the line it st
   "layers": [{ "mark": "bar", "encode": { "x": "page", "y": "visitors", "color": "page_conversion" } }] }
 ```
 
-**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
+**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side in a plot, each in a slot of its band. A bar with two ends (`y2`) takes no slot: it floats across its whole band, over what else is there, as a box stands over its whiskers. So floating bars of several layers lie over one another, and do not sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
 
 **A facet** (Decided 26 and 45). `facet` names a dimension in the query's `by`, and the spec is a view for each of its values, in the engine's order. With the facet as the only dimension each view is a number: an instrument panel.
 
@@ -323,9 +325,9 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | Mark | What comes with it |
 |---|---|
 | `line` | Joins neighbouring rows, so x is ordered. Over a binned number it is drawn as steps. With a metric on x and on y it joins the points in the engine's order. With a `rank` on y, first place is at the top |
-| `area` | Fills to zero, or between two ends (`y2`). With `paint: "direction"` it is cut where its ends cross, and each piece is a gain or a loss. Stacked about the middle it has no value axis |
+| `area` | Fills to zero, or between two ends (`y2`). Unless it is stacked it is a tint of its paint, so split on `color` with no `stack` the areas lie over one another (the sample `overlap`). With `paint: "direction"` it is cut where its ends cross, and each piece is a gain or a loss. Stacked about the middle it has no value axis |
 | `bar` | Has a baseline, so its scale holds zero. With two ends it floats. In rows, stacked, it is divided by the query's second dimension, and with nothing on `x` it is the metric's `domain` behind the row's marks. With a metric on `size`, in a plot of shares, its column is as wide as its share |
-| `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points |
+| `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points: a reference the author knows before the data, as a Q-Q plot's line of equality. A trend through the points is the data's, so it is the engine's, a companion on each row that a `line` joins (the sample `fitted`) |
 | `text` | A row's label, a column of values, or a label on a point, on a grid's pair or on a map's region |
 | `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
 | `tick` | A short stroke across its band at a value. In a plot of points, with a metric on x and nothing on y, a stroke at the foot for each row: a rug |
@@ -440,7 +442,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 | `radial` | Anything on `angle` | `arc`s about one centre, a `unit`'s seats, and the plot's `line`, `area` and `dot` bent about it |
 | a custom mark's name | A layer with that mark | What the mark draws, and the plot's `text` at its places |
 
-**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional.
+**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional. Where a row has no room for every column, the first column of values stays and the rest are given up from the last, in the order the layers are written: the column that matters most is written first. A layer's `role` does not rank a column.
 
 ```json
 "layers": [
@@ -451,7 +453,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 ]
 ```
 
-**A row divided by the query's second dimension.** A `bar` with `stack` in rows takes that dimension on `color`. A row's text reads the engine's total for the row. With `stack: "diverge"` and two series it is a population pyramid, and with five a Likert chart.
+**A row divided by the query's second dimension.** A `bar` with `stack` in rows takes that dimension on `color`. A row's text reads the engine's total for the row. With `stack: "zero"` each row's bar is divided along it from zero (the sample `divided`). With `stack: "diverge"` and two series it is a population pyramid, and with five a Likert chart.
 
 ```json
 { "query": { "metrics": ["visitors"], "by": ["age", "sex"] },
@@ -960,7 +962,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 52. The prototype is gone, and nothing is held to it.
 53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say.
 54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample.
-55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side.
+55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side. Corrected (David, 2026-12-08): side by side holds for bars with one end. A bar with two ends takes no slot and floats across its band, so floating bars of several layers lie over one another, as section 6 says. The code always did so, and this sentence led a recreation away from floating bars.
 56. The scene has a schema, `scene/0`, a draft.
 57. The agent surface is `packages/agent`, which wraps core and adds no rule: `describe()`, `check()`, and an MCP server over stdio that also draws a spec. A spec, a query and a layer refuse a field they do not take.
 58. What the fit rules pick is said once: forty numbers, in `LEAST`.

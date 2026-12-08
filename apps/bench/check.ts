@@ -102,7 +102,7 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
     if (rows && bare.rows != null && bare.rows !== rows.shown) say(r, 'reckoned', 'rows', `${rows.shown} of ${plan.rows} show, and "whole-rows" reads ${bare.rows} with nothing measured`);
   }
   const expected = new Set(fit.parts), took = (p: string) => [...fit.held].reverse().find((h) => h.rule.hide.includes(p))?.rule;
-  const need = (f: FitRule) => `"${f.id}" needs ${[f.needs.inline && f.needs.inline + 'em wide', f.needs.block && f.needs.block + 'em tall'].filter(Boolean).join(', ')} of the ${f.container}`;
+  const need = (f: FitRule) => `"${f.id}" needs ${needOf(f)} of the ${f.container}`;
   for (const p of Object.keys(parts)) { const f = PARTS.has(p) && !expected.has(p) && took(p); if (f) say(r, 'hidden', p, `shown, but ${need(f)} and has ${room[f.container]?.inline ?? '?'}×${room[f.container]?.block ?? 'natural'}`); }
   // Down to the number alone, the view has collapsed, by a rule or by the measured pass, and every other part went with it.
   if (Object.keys(parts).every((p) => p === 'number' || p === 'notice')) return;
@@ -112,13 +112,18 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
   }
 }
 const box = (b?: number[]) => (b ? { inline: b[2]!, block: b[3]! } : null);
+/** What a rule needs, in words: so many em, or for a need that is the content's own, what of the content it is. */
+const needOf = (f: FitRule) => {
+  if (f.of) return `what the number's ${f.of === 'number' ? 'least form' : f.of === 'value' ? 'whole value' : f.of === 'short' ? 'short form' : f.of} takes`;
+  const em = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
+  return f.each ? `${em} for its first row and ${f.each}em for each after it` : em;
+};
 
 /** Each part's promise, read off the fit rules: where it goes, and what takes its place. */
 function contracts(): string {
   const by = new Map<string, string[]>();
   for (const f of FIT_RULES) for (const p of f.hide.filter((p) => PARTS.has(p))) {
-    const needs = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
-    by.set(p, [...(by.get(p) ?? []), `${f.layout}: needs ${needs} of the ${f.container}${f.show?.length ? `; else ${f.show.join(', ')} shows` : ''}`]);
+    by.set(p, [...(by.get(p) ?? []), `${f.layout}: needs ${needOf(f)} of the ${f.container}${f.show?.length ? `; else ${f.show.join(', ')} shows` : ''}`]);
   }
   return [...by].sort().map(([p, lines]) => `- **${p}**\n${lines.map((l) => `  - ${l}`).join('\n')}`).join('\n');
 }

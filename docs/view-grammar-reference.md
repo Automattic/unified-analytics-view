@@ -720,7 +720,31 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
 - a filter, straight after the layout.
 
-`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels thinned or cut short. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels moved, cut short, marked or given up (section 10.5). The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+
+### 10.5 How a label gives way
+
+**Open:** built as a first form to judge (December 8, 2026), and David's to decide. What it found and what is left is in `docs/label-rules-plan.md`.
+
+A label is not given up for being long or for standing near an edge. Every label in or about the marks gives way by one set of rules, `packages/core/src/labels.ts`, whatever its layout and whatever it labels, and goes down its steps no further than its room makes it:
+
+1. **Whole,** at its own place.
+2. **Moved,** inward from the view's edge or aside from a neighbour, and never off its point. Its room is the view, not its part.
+3. **Cut,** along its line, with an ellipsis, never under its first three characters. Where two names meet, each has at least half the room between their points and whatever the other does not need.
+4. **Marked:** an ellipsis alone, in its face and paint, where not even three characters fit. It is the same atom, with every state the label has.
+5. **Given up,** only where its marker has no room either.
+
+A crowded line keeps as many names read as it can: a marker stands in only where it costs no other name. Where an even sample of a line's names, whole, would keep more of them read than marking does, or a marker would be given up, the sample stands, so a line is never marked in some places and empty in others. Names that stand free and a stack are marked all or none the same way.
+
+What a label says decides how far it may go, and every label's node says it (`says`):
+
+| `says` | What it is | Its steps |
+|---|---|---|
+| `tick` | One of a sample along an ordered axis: a time's or a quantity's values, a scale's round numbers | Whole, moved, given up |
+| `name` | The one place something is named: a category, a series at its line's end, a place, a node, a box, a note, a reference line's words | Whole, moved, cut, marked, given up |
+| `value` | A figure on its mark, which stands in for it | Whole, moved, given up |
+
+A figure is never cut, since a cut figure reads as another: a name with no letter in it is whole, moved or marked. Where labels stand one over another a label is a line tall, so it is whole, moved or marked. A label cut or marked is said whole on a tooltip where the pointer is over it, and wherever its datum is named. The number, a list's columns and a legend keep the rules they have (sections 8 and 10.2).
 
 ---
 
@@ -1003,7 +1027,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 2. Settled: Decided 20.
 3. How a preset pins a hand-tuned form for a size.
 4. Settled: Decided 23.
-5. Label collision: build or source.
+5. Label collision: build or source. Built as a first form to judge (section 10.5, December 8, 2026): one set of rules for every label, in core, which a surface hands what it measured. Recommendation: build, by those rules. Still his: the marker's look, whether a category's names under narrow bars are cut and marked before they are thinned, and which way a tie between marking and a sample goes (`docs/label-rules-plan.md`, section 4).
 6. A bar list when narrow, and what a collapsed ranking should show.
 7. Settled: Decided 80.
 8. Settled: Decided 72.

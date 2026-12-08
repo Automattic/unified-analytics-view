@@ -208,6 +208,9 @@ const TIMES: Record<string, number[]> = {
 const TIME: Cell = [436, 451];
 // Load time in seconds, in bins half a second wide: the weight of each, with a long tail.
 const LOAD = { width: 0.5, weights: [2, 9, 21, 30, 27, 20, 14, 10, 7, 5, 4, 3, 2, 2, 1, 1] };
+// Load time by device: a phone's pages come later than a desktop's, so the three are spread about different seconds.
+// The weight of each device in each bin of load time: its share of visitors, along a curve about its own middle.
+TILT.device = Object.fromEntries(LOAD.weights.map((_, i) => [String(i * LOAD.width), [[0.52, 1.5], [0.41, 3], [0.07, 2]].map(([share, mid]) => share! * Math.exp(-((i * LOAD.width - mid!) ** 2) / 7.5))]));
 // Dimensions held as a table: a row per value, each metric now and in the period before, and the engine's own totals.
 // A rate is the engine's, row by row and over the whole: no view divides to get one, and it is not the sum of its rows.
 // Events are ranked as pages are. Steps come back in their own order, which is what makes them a funnel.
@@ -292,6 +295,8 @@ const WEIGHT = { width: 0.5, weights: [3, 10, 22, 26, 18, 11, 6, 4] };
 /** The ISO week a day falls in, as the engine names a week: "2026-W37". A week is in the year its Thursday is in. */
 const isoWeek = (t: number) => { const thu = t + (3 - (new Date(t).getUTCDay() + 6) % 7) * DAY, y = new Date(thu).getUTCFullYear(); return y + '-W' + String(1 + Math.floor((thu - Date.UTC(y, 0, 1)) / (7 * DAY))).padStart(2, '0'); };
 const isTime = (d: string) => catalog.dimensions[d]!.type === 'time';
+// Bins keep their own order, as days do: load time as the outer dimension of a pair is not ranked.
+const isBinned = (d: string) => catalog.dimensions[d]!.type === 'number';
 const LIVE = [{ page: '/', present: 3 }, { page: '/pricing', present: 2 }, { page: '/blog/launch-notes', present: 1 }, { page: '/docs/getting-started', present: 1 }];
 
 export type Scenario = 'typical' | 'no-prior' | 'empty';
@@ -351,6 +356,14 @@ function filtered(q: Query, scenario: Scenario): Result {
   const ranks = (d: string) => categorical(d) && OWN_ORDER.indexOf(d) < 0 && ORDERED.indexOf(d) < 0 && !(TABLES[d] && !TABLES[d]!.ranked);
   if (by.length < 2) {
     const rows = by.length ? (ranks(by[0]!) ? most(along(by[0]!)) : along(by[0]!)) : [];
+    // A bin's density and the running share up to it are of what the filter left, so they are worked out again from it.
+    if (by[0] === 'load_time') {
+      const held: Record<string, number> = {};
+      rows.forEach((r) => fields.filter((f) => !f.includes('@') && totals[f]).forEach((f) => {
+        r[f + '@density'] = Math.round((r[f] as number) / (totals[f] as number) / LOAD.width * 1e4) / 1e4;
+        if (f === 'pageviews') r[f + '@cumulative'] = Math.round((held[f] = (held[f] || 0) + (r[f] as number)) / (totals[f] as number) * 1e4) / 1e4;
+      }));
+    }
     return { rows: by.length && categorical(by[0]!) && limit ? rows.slice(0, limit) : rows, totals, meta };
   }
   const first = (d: string) => { const rs = along(d), names = categorical(d) && limit ? most(rs).slice(0, limit).map((r) => r[d]) : null; return names ? rs.filter((r) => names.indexOf(r[d]) >= 0) : rs; };
@@ -369,8 +382,8 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   const totals: Result['totals'] = {}; let rows: Row[] = [];
   const live = metrics.indexOf('present') >= 0;
   if (metrics.indexOf('page_conversion') >= 0 && dims.length && (dims.length > 1 || by !== 'page')) throw new Error('The fixture has "page_conversion" page by page, and not by anything else. Query it by page alone.');
-  const binned = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('page_weight') >= 0;
-  if (dims.indexOf('load_time') >= 0 && ((dims.length > 1 && !binned) || live || metrics.indexOf('page_conversion') >= 0)) throw new Error('The fixture bins a count by "load_time", alone or with "page_weight", and nothing more. Query a count by one of those.');
+  const binned = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('page_weight') >= 0, byDevice = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('device') >= 0;
+  if (dims.indexOf('load_time') >= 0 && ((dims.length > 1 && !binned && !byDevice) || live || metrics.indexOf('page_conversion') >= 0)) throw new Error('The fixture bins a count by "load_time", alone, with "page_weight" or with "device", and nothing more. Query a count by one of those.');
   if (dims.indexOf('page_weight') >= 0 && (!binned || metrics.some((m) => !(m in DAILY[0]!)))) throw new Error('The fixture bins a count by "page_weight" together with "load_time", and not otherwise. Query a count by both.');
   const paired = [...dims].sort().join() === 'factor,other_factor';
   if ((metrics.indexOf('correlation') >= 0 || dims.indexOf('other_factor') >= 0) && (metrics.length > 1 || metrics[0] !== 'correlation' || !paired)) throw new Error('The fixture has "correlation" between a factor and another, and nothing else of the two. Query it alone, by factor and other_factor.');
@@ -421,6 +434,17 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
     const along = (d: string, n: number) => Array.from({ length: n }, (_, b): Row => { const bin = binRow(d, b); return { ...bin, ...sumBy(rows.filter((r) => r[d] === bin[d]), metrics) }; });
     return { rows, totals, totalsBy: { load_time: along('load_time', LOAD.weights.length), page_weight: along('page_weight', WEIGHT.weights.length) }, meta };
   }
+  // The engine's straight line through conversion rate against page views, by least squares, at each page's page views:
+  // a scatter's trend, which a view draws as a `line` and never works out.
+  // ponytail: with a query of those two alone, so that no query a test already holds to the row comes back with more. When a query can ask for a companion, this is asked for.
+  function fitted(rows: Row[]): Row[] {
+    if (metrics.length !== 2 || metrics.indexOf('pageviews') < 0 || metrics.indexOf('page_conversion') < 0) return rows;
+    const xs = rows.map((r) => r.pageviews as number), ys = rows.map((r) => r.page_conversion as number), n = rows.length;
+    const mx = xs.reduce((s, x) => s + x, 0) / n, my = ys.reduce((s, y) => s + y, 0) / n;
+    const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+    rows.forEach((r, i) => { r['page_conversion@fit'] = Math.round((my + slope * (xs[i]! - mx)) * 1000) / 1000; });
+    return rows;
+  }
   // One row per value of a dimension, in the dimension's own order, before any sort or limit.
   function rowsBy(dim: string): Row[] {
     // Companions come with a query by one dimension. A running total is the engine's: what the range held before each
@@ -452,7 +476,7 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
     }
     const perPage = metrics.find((m) => m !== 'page_conversion' && m !== 'response_time' && !(m in PAGES[0]!));
     if (dim === 'page' && perPage) throw new Error('The fixture has "' + perPage + '" by day, channel or device, and not page by page. Query it by one of those.');
-    if (dim === 'page') return PAGES.map((p) => {
+    if (dim === 'page') return fitted(PAGES.map((p) => {
       const r: Row = { page: p.page };
       metrics.forEach((m) => {
         if (m === 'page_conversion') { r[m] = Math.round(RATES[p.page]! * vary() * 10) / 10; if (wantPrev) r[m + '@previous'] = null; return; }
@@ -460,7 +484,7 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
         r[m] = Math.round(p[m as M] * days / 28 * vary()); if (wantPrev) r[m + '@previous'] = hasPrev && p.prev ? p.prev[m as M] : null;
       });
       return r;
-    });
+    }));
     // Bins are the engine's: each row says where its bin starts and ends, and the bins divide the whole of the total.
     // Density comes with them as a companion: the share of the total in each unit of the dimension.
     // So does the share of the total that the bins up to the end of each one hold, which rises to the whole: an ECDF's steps.
@@ -472,7 +496,10 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
       return weights.map((_, i) => {
         const r: Row = binRow('load_time', i);
         metrics.forEach((m, j) => {
-          r[m] = parts[j]![i]!; r[m + '@density'] = Math.round(parts[j]![i]! / (totals[m] || 1) / LOAD.width * 1e4) / 1e4; if (wantPrev) r[m + '@previous'] = before[j] ? before[j]![i]! : null;
+          r[m] = parts[j]![i]!; if (wantPrev) r[m + '@previous'] = before[j] ? before[j]![i]! : null;
+          // A density and a running share are of the whole, so they come with a query by load time alone, and not with a pair.
+          if (dims.length > 1) return;
+          r[m + '@density'] = Math.round(parts[j]![i]! / (totals[m] || 1) / LOAD.width * 1e4) / 1e4;
           if (m === 'pageviews') r[m + '@cumulative'] = Math.round((held[j]! += parts[j]![i]!) / (totals[m] || 1) * 1e4) / 1e4;
         });
         return r;
@@ -503,9 +530,9 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   if (dims.length < 2) return { rows: !by ? rows : catalog.dimensions[by]!.type !== 'categorical' ? rowsBy(by) : OWN_ORDER.indexOf(by) >= 0 || ORDERED.indexOf(by) >= 0 ? rowsBy(by).slice(0, q.limit || undefined) : ranked(top(rowsBy(by))), totals, meta };
 
   // Two dimensions: one row per pair. Each value of the outer one is divided among the inner one's, unevenly from one
-  // to the next, so every pair adds up to the outer row it came from. Time, when it is there, is the outer one.
+  // to the next, so every pair adds up to the outer row it came from. Time, when it is there, is the outer one, and so are bins.
   // ponytail: a total by the inner dimension is the sum of its pairs, and is not held to what a query by it alone returns.
-  const [outer, inner] = isTime(dims[1]!) ? [dims[1]!, dims[0]!] : [dims[0]!, dims[1]!];
+  const [outer, inner] = isTime(dims[1]!) || isBinned(dims[1]!) ? [dims[1]!, dims[0]!] : [dims[0]!, dims[1]!];
   if (dims.indexOf('section') >= 0 && dims.indexOf('page') >= 0 && outer !== 'section') throw new Error('The fixture has pages inside sections. Query by section and then page: ["section", "page"].');
   const fields = metrics.flatMap((m) => (wantPrev ? [m, m + '@previous'] : [m]));
   // A section's own pages, where the two are a hierarchy. Otherwise every value of the inner dimension, under every outer one.
@@ -527,9 +554,9 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   if (outer === 'date.week' && metrics.indexOf('visitors') >= 0) pairs.forEach((p) => { p['visitors@rank'] = 1 + pairs.filter((o) => o[outer] === p[outer] && (o.visitors as number) > (p.visitors as number)).length; });
   const innerRows = all.map(([name]): Row => ({ [inner]: name, ...sumBy(pairs.filter((p) => p[inner] === name), fields) }));
   // `limit` keeps the first values of each categorical dimension. A total still covers what the limit left out of the other.
-  const kept = (rs: Row[], dim: string) => { const names = isTime(dim) ? null : top(rs).map((r) => r[dim]); return names ? rs.filter((r) => names.indexOf(r[dim]) >= 0) : rs; };
+  const kept = (rs: Row[], dim: string) => { const names = isTime(dim) || isBinned(dim) ? null : top(rs).map((r) => r[dim]); return names ? rs.filter((r) => names.indexOf(r[dim]) >= 0) : rs; };
   const totalsBy = { [outer]: kept(outerRows, outer), [inner]: kept(innerRows, inner) };
-  const order = isTime(outer) || ORDERED.indexOf(outer) >= 0 ? outerRows : top(outerRows), within = totalsBy[inner]!.map((r) => r[inner]);
+  const order = isTime(outer) || isBinned(outer) || ORDERED.indexOf(outer) >= 0 ? outerRows : top(outerRows), within = totalsBy[inner]!.map((r) => r[inner]);
   rows = order.flatMap((o) => pairs.filter((p) => p[outer] === o[outer] && within.indexOf(p[inner]) >= 0));
   return { rows, totals, totalsBy, meta };
 }
@@ -712,4 +739,14 @@ export const moreSamples: Record<string, { label: string; spec: Spec }> = {
   ohlc:    { label: 'OHLC: response time by day, from its least to its most, opening to the start and closing to the end', spec: { spec: 'view/0', title: 'Response time by day', layers: [{ mark: 'rule', encode: { x: 'date.day', y: 'response_time@min', y2: 'response_time@max' }, role: 'primary' }, { mark: 'tick', encode: { x: 'date.day', y: 'response_time@open' }, align: 'start' }, { mark: 'tick', encode: { x: 'date.day', y: 'response_time@close' }, align: 'end' }], query: { metrics: ['response_time'], by: ['date.day'], range: '28d' } } },
   qq:      { label: 'Q-Q plot: load time quantiles against a normal curve\'s, and the line they would lie on', spec: { spec: 'view/0', title: 'Load time against a normal curve', query: { metrics: ['load_normal', 'load_quantile'], by: ['quantile'], range: '28d' },
             layers: [{ mark: 'rule', encode: { x: 0, y: 0, x2: 6, y2: 6 } }, { mark: 'dot', encode: { x: 'load_normal', y: 'load_quantile' } }] } },
+  // What the recreations of FiveThirtyEight's charts found no sample of (December 7, 2026): each is today's marks, written as layers.
+  // A list whose bars are divided by a second dimension and stacked from zero, as the population pyramid's are about it.
+  divided: { label: 'Stacked list: visitors by channel, each bar divided by device', spec: { spec: 'view/0', title: 'Visitors by channel and device', query: { metrics: ['visitors'], by: ['channel', 'device'], range: '28d' },
+            layers: [{ mark: 'bar', encode: { y: 'channel', x: 'visitors', color: 'device' }, stack: 'zero' }, { mark: 'text', encode: { y: 'channel', text: 'channel' } }, { mark: 'text', encode: { y: 'channel', text: 'visitors' }, align: 'end' }] } },
+  // A scatter's trend is the engine's: a companion on each row, which a `line` joins. A `rule` of four numbers, as the Q-Q plot's, is a reference an author knows beforehand, and not the data's.
+  fitted:  { label: 'Scatter with its trend: conversion rate against page views by page, and the engine\'s straight line through them', spec: { spec: 'view/0', title: 'Page views against conversion', query: { metrics: ['pageviews', 'page_conversion'], by: ['page'], range: '28d' },
+            layers: [{ mark: 'dot', encode: { x: 'pageviews', y: 'page_conversion' } }, { mark: 'line', encode: { x: 'pageviews', y: 'page_conversion@fit' } }] } },
+  // Distributions laid over one another: an area for each device, each a tint, and its line over it.
+  overlap: { label: 'Overlapping distributions: page views by load time, an area for each device', spec: { spec: 'view/0', title: 'Load time by device', query: { metrics: ['pageviews'], by: ['load_time', 'device'], range: '28d' },
+            layers: [{ mark: 'area', encode: { x: 'load_time', y: 'pageviews', color: 'device' }, role: 'context' }, { mark: 'line', encode: { x: 'load_time', y: 'pageviews', color: 'device' } }] } },
 };

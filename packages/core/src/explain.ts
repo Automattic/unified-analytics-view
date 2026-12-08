@@ -8,7 +8,7 @@ import { alongTime, facets, layoutOf, resolve } from './plan.ts';
 import { filterSaid } from './prose.ts';
 import { buildScene, layerKeys, measuresOf } from './scene.ts';
 import { baseOf } from './types.ts';
-import type { Catalog, Layout, PresetLibrary, Result, Spec, Where } from './types.ts';
+import type { Catalog, ContainerRules, Layout, PresetLibrary, Result, Spec, Where } from './types.ts';
 
 /* Why a view looks as it does, said in the words of its spec. Every entry names the place in the spec it came from,
  * and the lever that changes it, where the spec has one. A decision with no lever is a default, and the rules are
@@ -67,16 +67,19 @@ export const selectedBecause = (selected: Where | null | undefined, by: readonly
   return said ? { what: 'marked as selected: ' + said, from: 'selected', why: 'the host keeps this selection and set it on the view. A view marks what it draws of a selection and is not filtered by it: what it is of is its query\'s "where". Activating what is marked again proposes letting it go' } : null;
 };
 
-export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: ExplainRoom, presets: PresetLibrary = PRESETS): Explanation {
+/** Why a view looks as it does: where in the spec each part comes from, and at a room, each fit rule that holds there
+ * and the lever that changes it. `given` are the context's rules, as resolve() takes them: its language, where its number
+ * stands, its own fit rules. */
+export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: ExplainRoom, given: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS): Explanation {
   // A facet is explained by its first view, at the room that view has, after what is said of them all.
   if (spec0.facet != null) {
-    const views = facets(spec0, result, catalog, CONTAINER_RULES, presets), first = views[0]!, e = explain(first.spec, first.result, catalog, room, presets);
+    const views = facets(spec0, result, catalog, given, presets), first = views[0]!, e = explain(first.spec, first.result, catalog, room, given, presets);
     return { ...e, entries: [facetBecause(spec0, catalog, views.length, first.label), ...e.entries] };
   }
   const spec = expand(spec0, presets), layers = spec.layers ?? [], q = spec.query;
   // A layer of a preset is named through it, as the preset's own layers[i].
   const at = (i: number) => (spec0.layers ? '' : 'use "' + spec0.use + '": ') + 'layers[' + i + ']';
-  const plan = resolve(spec0, result, catalog, CONTAINER_RULES, presets), scene = buildScene(plan, q, result, catalog);
+  const plan = resolve(spec0, result, catalog, given, presets), scene = buildScene(plan, q, result, catalog);
   const out: Because[] = [];
 
   // A plan's layers are copies, with their roles: each is found again in the spec by what it is.
@@ -139,7 +142,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
 
   // At this room: each fit rule of the layout that holds, and what it does to the parts the plan has.
   // The number's own rules are every layout's, as a rule of no layout is.
-  const custom = customMarks().get(plan.layout), rules = CONTAINER_RULES.fit.concat(custom ? custom.rules : []).filter((r) => !r.layout || r.layout === plan.layout || r.of);
+  const custom = customMarks().get(plan.layout), rules = given.fit.concat(custom ? custom.rules : []).filter((r) => !r.layout || r.layout === plan.layout || r.of);
   // Which rules hold is the reader's to say (fitTo), as it is for any surface. A plot nobody measured is asked nothing.
   const rooms: Rooms = { view: { inline: room.inline, block: room.block ?? null }, ...(room.plot !== undefined && { plot: room.plot }), ...(room.em != null && { em: room.em }), ...(room.number && { number: room.number }), ...(room.rows !== undefined && { rows: room.rows }) };
   const fit = fitTo(scene, rooms, rules, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets) });

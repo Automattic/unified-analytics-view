@@ -1,6 +1,7 @@
-import { buildScene, expand, hasOf, resolve, type Catalog, type NumberSizes, type Result, type Spec } from '@unified-analytics/core';
+import { buildScene, expand, hasOf, resolve, rulesOver, type Catalog, type ContainerRules, type NumberSizes, type Result, type Spec } from '@unified-analytics/core';
 import { UaView, readNumber, rowsRoom } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
+import { registerGeo, type Shapes } from '@unified-analytics/geo';
 import { el } from './page.ts';
 import { resizable } from './resizer.ts';
 import { boxIn, focus, register, samples } from './setup.ts';
@@ -16,9 +17,12 @@ const PARTS = ['number', 'plot', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'colu
   'ramp', 'notice', 'points', 'point-labels', 'size', 'note', 'unit-key', 'track', 'readout'];
 
 /** A view handed in from outside the page, which the capture does for `spec=<file>` (capture.ts): a spec, and with it
- * the answer and the catalog it is drawn against where those are not the fixtures'. It joins the samples under its name. */
-const given = (window as unknown as { benchGiven?: { name: string; spec: Spec; result?: Result; catalog?: Catalog } }).benchGiven;
+ * the answer and the catalog it is drawn against where those are not the fixtures', the container's rules where a host
+ * would hand some, and boundary shapes for a map, by the mark each is drawn as. It joins the samples under its name. */
+const given = (window as unknown as { benchGiven?: { name: string; spec: Spec; result?: Result; catalog?: Catalog; rules?: Partial<ContainerRules>; shapes?: Record<string, Shapes> } }).benchGiven;
 if (given) samples[given.name] = { label: given.name, spec: given.spec };
+// As a host registers them at startup, over the fixtures' countries where they share a name.
+for (const [name, shapes] of Object.entries(given?.shapes ?? {})) registerGeo(shapes, { name });
 
 const params = new URLSearchParams(location.search), embed = params.has('embed');
 const controls = document.querySelector<HTMLFormElement>('#controls')!, main = document.querySelector('main')!;
@@ -47,8 +51,12 @@ export interface FrameMeasure { width: number; height: number; /** The view's ty
  * The readout under each frame and the capture script (capture.ts) both read this. */
 function measure(frame: HTMLElement): FrameMeasure {
   const f = frame.getBoundingClientRect(), view = frame.querySelector('ua-view'), root = view?.shadowRoot, parts: Record<string, PartMeasure> = {}, els: Record<string, Element[]> = {};
-  for (const p of PARTS) {
-    const shown = [...(root?.querySelectorAll(`.uav-${p}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
+  // A facet paints nothing of its own: each of its views is a view of its own, and its parts are measured there, each
+  // under the value its view is of ("plot@DC"), so a part of one view is told from the same part of the next.
+  const facet = [...(root?.querySelectorAll<HTMLElement>('.uav-facets > .uav-facet') ?? [])];
+  const roots = facet.length ? facet.map((c) => ({ in: c.querySelector('ua-view')?.shadowRoot, as: '@' + (c.dataset.key ?? '') })) : [{ in: root, as: '' }];
+  for (const r of roots) for (const part of PARTS) {
+    const p = part + r.as, shown = [...(r.in?.querySelectorAll(`.uav-${part}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
     if (!shown.length) continue;
     // A part reaches as far as what it holds and nothing clips: an axis's box is its row, and a label centred near its end runs past it.
     // What a box clips is counted as clipped, below, and not here.
@@ -117,9 +125,11 @@ if (!embed) {
   const { sample, part, scenario, height, patterns } = state(), spec = samples[sample]!.spec;
   // A view that was handed in is drawn on the answer and the catalog it came with, where it came with them.
   const mine = given?.name === sample ? given : undefined, cat = mine?.catalog ?? catalog, answer = () => mine?.result ?? runQuery(spec.query, scenario);
+  // And under the rules it was handed with, where it came with some: the page's switch for patterns turns them on for any view.
+  const rules: Partial<ContainerRules> = { ...mine?.rules, patterns: !!patterns || mine?.rules?.patterns === true };
   // What the view plans with no limits: its layout and every part it can show. The capture keeps it beside the frames, for the checker.
   try {
-    const result = answer(), plan = resolve(spec, result, cat), scene = buildScene(plan, spec.query, result, cat);
+    const result = answer(), plan = resolve(spec, result, cat, rulesOver(rules)), scene = buildScene(plan, spec.query, result, cat);
     // And what a fit rule may ask of the scene: what kind of view it is, and which parts it has anything for.
     // And the number's own words and how many rows a list has: what a reader with no browser reckons their needs from.
     const number = scene.nodes.flatMap((n) => (n.part !== 'number' ? [] : [{ part: n.part, key: n.key, ...(n.kind === 'text' && { text: n.text, ...(n.short != null && { short: n.short }) }) }]));
@@ -133,7 +143,7 @@ if (!embed) {
     if (w) frame.style.inlineSize = w + 'px'; else cell.classList.add('free');
     boxIn(frame, height);
     resizable(frame);
-    view.catalog = cat; view.spec = spec; view.rules = { patterns: !!patterns };
+    view.catalog = cat; view.spec = spec; view.rules = rules;
     try { view.result = answer(); } catch (e) { caption.className = 'meta error'; caption.textContent = (e as Error).message; }
     frame.prepend(view);
     cell.append(frame, caption);

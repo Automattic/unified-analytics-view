@@ -41,7 +41,7 @@ describe('the sweep, for the samples beyond the first six', () => {
         const parts = [250, 120, 80].map((w) => run(spec, w, null, sc).fit.parts), whole = run(spec, 700, null, sc).ratio;
         expect(parts, sc).toEqual(sc === 'empty' ? [['notice'], ['number'], ['number']]
           : marks === 'cartesian' ? [points ? ['number'] : ['number', 'plot'], ['number'], ['number']] : [whole.parts, whole.track === 'beside' ? ['number'] : whole.parts, ['number']]);
-        if (marks === 'cartesian' && sc !== 'empty') expect(['side', 'over'], sc).toContain(run(spec, 250, null, sc).fit.set.arrange);   // bare: beside the number, or under it where the number is long (Decided 91)
+        if (marks === 'cartesian' && sc !== 'empty') expect(['side', 'over'], sc).toContain(run(spec, 250, null, sc).fit.set.arrange);   // bare: beside the number, or under it where the number is long (Decided 92)
         // With room for everything no rule holds, and all that is missing is what there is no prior period to say.
         expect(run(spec, 700, null, sc).fit.held, sc).toEqual([]);
         expect(run(spec, 700, null, sc).plan.dropped, sc).toEqual(sc === 'no-prior' && spec.query.compare ? [expect.stringContaining('(no prior data)')] : []);

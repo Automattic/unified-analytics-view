@@ -225,7 +225,7 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
   });
 });
 
-/* A bare plot beside the number keeps half the view (reference, Decided 91). The number there is as wide as its text,
+/* A bare plot beside the number keeps half the view (reference, Decided 92). The number there is as wide as its text,
  * so the room the two need is the content's own, and a rule all the same. */
 describe('a bare plot beside the number', () => {
   const beside = rule('cartesian', 'beside'), under = rule('cartesian', 'under');

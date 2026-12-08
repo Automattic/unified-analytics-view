@@ -162,7 +162,7 @@ export const FIT_RULES: FitRule[] = [
     hide: ['role:comparison', 'role:reference', 'role:context'] },
   { id: 'marks',     layout: 'cartesian', container: 'view', needs: { inline: LEAST.number + LEAST.gap + LEAST.bare.inline, block: LEAST.bare.block },       // 5.7 em for the number, a gap of 0.9 and a bare plot of 4.8
     hide: PLOT, show: ['number'] },
-  // A bare plot beside the number keeps half the view (reference, Decided 91). The number there is as wide as its
+  // A bare plot beside the number keeps half the view (reference, Decided 92). The number there is as wide as its
   // text, so a long one would leave a plot too small to read: where it would, the plot stands under the number, the
   // whole width of the view, and the number takes its own forms again, as it does over a plot with axes. In a box too
   // short for the two, one over the other, the view is its number alone. A container that would sooner drop the plot

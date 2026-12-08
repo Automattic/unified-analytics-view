@@ -16,7 +16,7 @@ const sizes: NumberSizes = {
 const at = (inline: number, block: number | null = null) => fitNumber({ inline, block }, sizes);
 
 // Beside its marks the number was its layout's alone to set. Whether the marks keep their share of the view there is
-// a rule now (reference, Decided 91), and the pass hands it what the ruler read: the number is 74 px beside its plot,
+// a rule now (reference, Decided 92), and the pass hands it what the ruler read: the number is 74 px beside its plot,
 // the gap 0.9 em, 12 px at the default type, so the two need 172 px for the plot to have half.
 describe('fitBeside', () => {
   const scene = { layout: 'cartesian' as const, parts: ['plot', 'x-axis', 'y-axis'], nodes: [{ part: 'number' }, { part: 'plot' }] };

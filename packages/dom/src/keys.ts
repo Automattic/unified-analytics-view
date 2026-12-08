@@ -177,7 +177,7 @@ export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog
     if (l.mark !== 'line' || typeof y !== 'string' || !def) return;
     const prev = l.series === 'previous', field = prev ? y + '@previous' : y, side = units.indexOf(unitsOf(catalog, [l])[0]!) > 0 ? 1 : 0;
     for (const n of scene.nodes) {
-      // A line's unfinished tail, and an unfinished lead, are paths of their own, and the row where two meet is in both.
+      // A line's unfinished bucket is a path of its own: a dot of one point in a plot (core's scene.ts), and elsewhere a stroke from the last whole row, which is then in both.
       if (n.kind !== 'path' || n.fill || n.part !== 'plot' || n.key.replace(/:partial(:lead)?$/, '') !== (n.series == null ? ids[li] : ids[li] + ':' + n.series)) continue;
       for (const p of n.points) {
         if (p.row == null) continue;                                       // where an area's ends cross, which is no row's

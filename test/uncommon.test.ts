@@ -218,9 +218,9 @@ describe('lines and areas: Pareto, sparkline, fan, streamgraph, slopegraph, cumu
     // Two points have no middle, so the rule that takes the middle date has none to take.
     expect(of<{ rank?: number }>(ratio.nodes, 'xtick:').some((n) => n.rank)).toBe(false);
   });
-  it('two days are no slopegraph: the range ends on the unfinished day, so each line is a point and a dashed stroke', () => {
+  it('two days are no slopegraph: the range ends on the unfinished day, so each line is a point, and a dot for the day that is not full', () => {
     const days: Spec = { ...S('slopegraph'), query: { ...S('slopegraph').query, by: ['date.day', 'channel'], range: '2d' }, layers: [{ mark: 'line', encode: { x: 'date.day', y: 'visitors', color: 'channel' } }] };
-    expect(paths(run(days, 346).ratio.nodes).slice(0, 2).map((n) => [n.key, n.points.length, n.dash])).toEqual([['primary:line:Search', 1, null], ['primary:line:Search:partial', 2, '2 4']]);
+    expect(paths(run(days, 346).ratio.nodes).slice(0, 2).map((n) => [n.key, n.points.length, n.dash])).toEqual([['primary:line:Search', 1, null], ['primary:line:Search:partial', 1, null]]);
   });
   it('a cumulative flow is areas stacked on a running total, so every edge only rises', () => {
     const { ratio, result } = run(S('cumulative'), 346), areas = paths(ratio.nodes).filter((n) => !n.note);

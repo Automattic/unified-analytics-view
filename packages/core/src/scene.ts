@@ -170,6 +170,7 @@ function cut(pts: Pt[]): { up: boolean; pts: Pt[] }[] {
 }
 const MASS = 0.5;    // how much of its paint a line of a mass is drawn in, and a dot or a tick of one on a row's track
 const FADED = 0.4;   // how much of its paint an incomplete bucket's bar, glyph or stacked piece is drawn in
+const LONE = 8;      // how wide the stroke of a line's incomplete bucket is: a point of no length, so that is the dot's width, four of the line's
 /** A fill that tints and does not mark: the area under a line, the cells a gauge's grid has not reached, the ring or the sweep behind a value. */
 export const TINT = { opacity: 0.14, tone: 'soft' as const };
 /** How a reference line is drawn: a dashed rule, thinner than a series' line. */
@@ -197,9 +198,19 @@ const path: MarkFn = (l, { id: layer, series, mass, role: role0, paint, prev, ro
     return [area(id, points(whole), paint), ...partials().map(([key, rs]): SceneNode => ({ ...area(id + key, points(rs), paint), opacity: FADED, note: 'incomplete bucket' }))];
   }
   const nodes: SceneNode[] = [{ key: id, part, kind: 'path', d: pathD(points(whole), curve), points: points(whole), ...bent, paint, width: prev ? 1.5 : 2, dash: prev ? '3 3' : null, ...(mass && { opacity: MASS }), layer: 'data', ...role }];
-  if (!prev) for (const [key, rs] of partials()) nodes.push({ key: id + key, part, kind: 'path', d: pathD(points(rs)), points: points(rs), paint, width: 2, dash: '2 4', opacity: mass ? MASS : 0.75, layer: 'data', ...role, note: 'incomplete bucket' });
+  // In a plot an incomplete bucket is a dot at its own value, faded and joined to nothing: a stroke from the last whole
+  // bucket to it reads as the line falling, when the bucket is only not full yet. It is still a path of the line's, of
+  // one point, so it is the line's to a reader and to a painter, and a round stroke of no length draws it. Down a list,
+  // about a centre, or where the line joins the points of two metrics, it is the dashed stroke: there a stroke says an order, and no fall.
+  if (!prev && (part !== 'plot' || bend)) for (const [key, rs] of partials()) nodes.push({ key: id + key, part, kind: 'path', d: pathD(points(rs)), points: points(rs), paint, width: 2, dash: '2 4', opacity: mass ? MASS : 0.75, layer: 'data', ...role, note: 'incomplete bucket' });
+  else if (!prev) for (const [key, rs] of loose()) rs.forEach((r, i) => nodes.push({ key: id + key + (i ? ':' + k(r) : ''), part, kind: 'path', d: pathD(points([r])), points: points([r]), paint, width: LONE, dash: null, opacity: mass ? MASS : 0.75, layer: 'data', ...role, note: 'incomplete bucket' }));
   return nodes;
   // A range that starts or ends inside a bucket leaves that one incomplete: dashed in from the first, and out to the last.
+  // The incomplete buckets themselves: the ones before the first whole bucket, and the ones after it.
+  function loose(): [string, Row[]][] {
+    const from = pts.indexOf(whole[0]!);
+    return [[':partial:lead', pts.slice(0, from)], [':partial', pts.slice(from).filter((r) => r.partial)]];
+  }
   function partials(): [string, Row[]][] {
     const from = pts.indexOf(whole[0]!), lead = pts.slice(0, from).concat(whole[0]!), tail = [whole[whole.length - 1]!].concat(pts.slice(from).filter((r) => r.partial));
     return ([[':partial:lead', lead], [':partial', tail]] as [string, Row[]][]).filter(([, rs]) => rs.length > 1);

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { describe as group, expect, it } from 'vitest';
-import { EM, FIELDS, FIT_RULES, PRESETS, READS, type Spec } from '@unified-analytics/core';
+import { EM, FACET_GAP, FACET_NAME_GAP, FACET_NAME_LINE, FIELDS, FIT_RULES, PRESETS, READS, facetColumns, facets, resolve, rulesOver, type Spec } from '@unified-analytics/core';
 import { ROOMS, check, describe } from '@unified-analytics/agent';
 import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { TOOLS, handle } from '../packages/agent/src/server.ts';
@@ -57,10 +57,40 @@ group('check: a spec read with no browser', () => {
     expect(c.ok && c.views[0]!.sentence).toBe(check(on(trend)).ok && (check(on(trend)) as { views: { sentence: string }[] }).views[0]!.sentence);
     expect('description' in check(on(trend))).toBe(false);
   });
-  it('a spec with a facet is each of its views, under its value', () => {
-    const spec = Object.values(facetSamples)[0]!.spec, c = check(on(spec));
-    expect(c.ok && c.views.length).toBeGreaterThan(1);
-    expect(c.ok && c.views.every((v) => typeof v.key === 'string' && v.rooms.length === ROOMS.length)).toBe(true);
+  it('a spec with a facet is each of its views, under its value, each read at the cell it has of the room', () => {
+    const spec = facetSamples.multiples!.spec, c = check({ ...on(spec), rooms: [{ inline: 480 }, { inline: 480, block: 400 }, { inline: 200 }] });
+    if (!c.ok) throw new Error(c.error);
+    expect(c.views.length).toBeGreaterThan(1);
+    expect(c.views.every((v) => typeof v.key === 'string' && v.rooms.length === 3)).toBe(true);
+    // Two columns of 15em fit in 480 px at the default em, so each view has half of it less the gap between them; in a
+    // box each has its row's height less the line its name takes; and a room too narrow for two is one column.
+    const [wide, boxed, narrow] = c.views[0]!.rooms, columns = facetColumns(480, c.views.length), lines = Math.ceil(c.views.length / columns);
+    expect(columns).toBe(2);
+    expect(wide!.cell!.inline).toBeCloseTo((480 - FACET_GAP * EM) / 2, 1);
+    expect(boxed!.cell!.block).toBeCloseTo((400 - FACET_GAP * EM * (lines - 1)) / lines - (FACET_NAME_LINE + FACET_NAME_GAP) * EM, 1);
+    expect(narrow!.cell).toEqual({ inline: 200 });
+    // What shows is what that view shows at its cell, and not at the whole room: at 480 a view of 232 has no room for its axes.
+    const first = facets(spec, runQuery(spec.query), catalog)[0]!, alone = check({ spec: first.spec, result: first.result, catalog, rooms: [{ inline: wide!.cell!.inline }] });
+    expect(alone.ok && alone.views[0]!.rooms[0]!.parts).toEqual(wide!.parts);
+    expect(wide!.parts).not.toContain('x-axis');
+  });
+  it('a result that is not a whole answer is refused with what it lacks and what that is, before anything reads it', () => {
+    const { result } = on(trend), { totals: _t, ...noTotals } = result, { meta: _m, ...noMeta } = result;
+    expect(check({ spec: trend, result: noTotals as never, catalog })).toEqual({ ok: false, error: expect.stringMatching(/^The result has no "totals", and it needs it: the engine's total for each of the query's metrics, by name, and null where a metric has none/) });
+    expect(check({ spec: trend, result: noMeta as never, catalog })).toEqual({ ok: false, error: expect.stringMatching(/^The result has no "meta", and it needs it: what the answer is of, as \{ "compare": null, "notes": \[\] \}/) });
+    expect(check({ spec: trend, result: { ...result, rows: {} } as never, catalog })).toEqual({ ok: false, error: expect.stringMatching(/^The result gives "rows" as \{\}, and it needs it: an array of rows/) });
+    expect(check({ spec: { query: { ...trend.query, metrics: ['pageviews'] } }, result, catalog })).toEqual({ ok: false, error: expect.stringMatching(/does not carry the query's "pageviews" field: its rows have .*Pass what this spec's query returned\.$/) });
+  });
+  it('reads a view under a container\'s rules, as a host hands them to the element: its language, where its number stands', () => {
+    const plain = check({ ...on(trend), rooms: [{ inline: 346 }] }), ruled = check({ ...on(trend), rooms: [{ inline: 346 }], rules: { locale: 'de', tldrValue: { above: 'instant' } } });
+    if (!plain.ok || !ruled.ok) throw new Error('not drawn');
+    expect(plain.views[0]!.rooms[0]!.parts).toContain('number');
+    expect(ruled.views[0]!.rooms[0]!.parts).not.toContain('number');
+    expect(ruled.views[0]!.sentence).toBe(resolve(trend, on(trend).result, catalog, rulesOver({ locale: 'de' })).text);
+    expect(ruled.views[0]!.sentence).not.toBe(plain.views[0]!.sentence);
+    // And rules the element would refuse are refused here, with the same words.
+    expect(check({ ...on(trend), rules: { patterns: 'yes' } as never })).toEqual({ ok: false, error: 'The rules give "patterns" as "yes". It is true or false: write true to show a pattern beside each series\' colour, or leave it out.' });
+    expect(check({ ...on(trend), rules: { tldrValue: { above: 'never' } } as never })).toMatchObject({ ok: false, error: expect.stringMatching(/^The rules give "tldrValue.above" as "never"\. It is one of: instant, trend, always\./) });
   });
 });
 

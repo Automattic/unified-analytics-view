@@ -69,6 +69,10 @@ describe('a view whose host keeps no selection', () => {
       press('ArrowDown'); press('ArrowRight'); press('Enter'); press(' ');
       expect(holder.querySelector('[data-focus]')).not.toBeNull();       // the keys still step, and focus is drawn
       expect(said).toBe(0);
+      // And a filter a host sets all the same marks nothing, since nothing would say it to assistive technology.
+      const dim = spec.query.by![0]!, value = options[1]!.getAttribute('data-row')!;
+      view.selected = { [dim]: value };
+      expect(root.querySelectorAll('[data-selected]').length).toBe(0);
       view.remove();
     }
   });

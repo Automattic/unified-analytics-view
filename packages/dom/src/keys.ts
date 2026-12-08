@@ -697,7 +697,8 @@ export class Keys {
    * dimension along x marks every mark at a point, one on the split marks a whole series, its line and its legend
    * entry with it, and one on both marks a single mark. A selection outlives a paint where its data do. */
   select(where: Where | null): void {
-    const held = (this.#selected = where && Object.keys(where).length ? where : null);
+    // Where the host keeps no selection, nothing is marked, as nothing is said to be (#say).
+    const held = (this.#selected = where && Object.keys(where).length && !KEEPS_NONE.has(this.#host) ? where : null);
     this.#body.querySelectorAll('[data-row], [data-series], [data-key]').forEach((el) => { const of = held ? this.#stands(el) : []; el.toggleAttribute(STATE.selected, of.length > 0 && of.every((r) => holds(r, held!))); });
     this.#say();
   }

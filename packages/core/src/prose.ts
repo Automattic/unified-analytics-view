@@ -32,7 +32,7 @@ export function leader(result: Result, dim: string, m: string): Row | undefined 
  * keeps the first, since it stands for the legend and is read as a colour. */
 export function soleLeader(result: Result, dim: string, m: string): Row | undefined {
   const top = leader(result, dim, m), rows = (result.totalsBy && result.totalsBy[dim]) || result.rows;
-  return top && top[m] != null && rows.some((r) => r !== top && r[m] === top[m]) ? undefined : top;
+  return top && top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m]) ? undefined : top;
 }
 /** The row with the most of a field, the first of equals. A row with no figure only where none has one, and none only
  * where there are no rows. A comparison, never a sum. */

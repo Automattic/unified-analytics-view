@@ -248,6 +248,9 @@ describe('the prose finds the leader by comparing rows, whatever order they came
     // Ties below the top are no matter.
     const low = { ...result, rows: result.rows.map((r, i) => (i === 3 ? { ...r, visitors: result.rows[2]!.visitors } : r)) };
     expect(tldrProse(q, low, false, catalog)).toContain('The top channel is Search.');
+    // A tie is between two names: the leader's own name in a second row, as rows by day and by name have it, ties nothing.
+    const twice = { ...result, rows: [{ ...result.rows[0]! }, ...result.rows] };
+    expect(tldrProse(q, twice, false, catalog)).toContain('The top channel is Search.');
   });
 });
 

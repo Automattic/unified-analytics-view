@@ -208,6 +208,17 @@ describe('a numeric dimension', () => {
     expect(ticks).toEqual(['1,950', '1,960', '1,970', '1,980']);
     expect(new Set(ticks).size).toBe(ticks.length);
   });
+  it('cuts a unit\'s ticks short only where every tick still reads as its own', () => {
+    const result = runQuery(histogram!.query), at = (lo: number, step: number) => ({ ...result, rows: result.rows.map((r) => ({ ...r, load_time: lo + step * (r.load_time as number), 'load_time@end': lo + step * (r['load_time@end'] as number) })) });
+    const counted = { ...catalog, dimensions: { ...catalog.dimensions, load_time: { ...catalog.dimensions.load_time!, unit: 'count' } } };
+    // Counts from 1,950 to 1,980: cut short, each would read "2k", so they are written in full.
+    const close = texts(run(histogram!, 346, null, 'typical', { result: at(1950, 4), catalog: counted }).ratio, 'x-axis');
+    expect(close).toEqual(['1,950', '1,960', '1,970', '1,980']);
+    // From 0 to 32,000 they are as short as they read.
+    const far = texts(run(histogram!, 346, null, 'typical', { result: at(0, 4000), catalog: counted }).ratio, 'x-axis');
+    expect(new Set(far).size).toBe(far.length);
+    expect(far.slice(1).every((t) => t.endsWith('k'))).toBe(true);
+  });
   it('a density is an area along it, from the engine\'s companion field, a point at the middle of each bin', () => {
     const { ratio, result } = run(density!, 346), [area, line] = ratio.nodes.filter((n) => n.kind === 'path') as any[];
     expect([area.key, area.fill, line.key]).toEqual(['context:area', true, 'primary:line']);

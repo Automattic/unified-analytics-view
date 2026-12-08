@@ -547,11 +547,13 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     const [left, right] = x.domain() as [number, number], to = (n: number) => (n - left) / (right - left || 1);
     xv = to;
     // A number dimension's ticks are in its unit, where the catalog says one, and plain numbers where it says none: never
-    // cut short, since ticks a few apart on a large number ("1,960", "1,980") would read the same ("2k").
+    // cut short, since ticks a few apart on a large number ("1,960", "1,980") would read the same ("2k"). A metric's, or
+    // a unit's, are cut short only where every tick still reads as its own.
     const xD = xDim ? catalog.dimensions[xDim]! : undefined, xM = xD ? (xD.unit ? { label: xD.label, unit: xD.unit, polarity: 'none' as const } : undefined) : metricOf(catalog, xOn);
     unit = { x: (key) => to(lo(key)), w: 0, cx: (key) => to((lo(key) + hi(key)) / 2), span: (key) => to(hi(key)) - to(lo(key)) };
-    if (guides.x && keys.length) x.ticks(4).forEach((t, i, all) => {
-      nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, !xDim || !!xM), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
+    const xTicks = guides.x && keys.length ? x.ticks(4) : [], short = (!xDim || !!xM) && new Set(xTicks.map((t) => F.metric(t, xM, true))).size === xTicks.length;
+    xTicks.forEach((t, i, all) => {
+      nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, short), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
     });
   }
   // One metric sizes the dots of a plot, whichever layers name it. On a bar it is the column's width, and has no key.

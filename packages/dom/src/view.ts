@@ -5,6 +5,7 @@ import { LEGEND_LINE } from './chrome/legend.ts';
 import { CHROME_CSS, swatch } from './chrome/index.ts';
 import { SWATCH } from './chrome/swatch.ts';
 import { X_AXIS_FACE } from './chrome/axes.ts';
+import { bindWhole } from './chrome/label.ts';
 import { attr, ensure, keyed, paintVar, text } from './dom.ts';
 import { DOTS_CSS } from './dots.ts';
 import { PIXELS_CSS, pixels } from './pixels.ts';
@@ -318,6 +319,7 @@ export class UaView extends Base {
     this.#body = ensure(this.#fig, 'div', 'uav-body');
     this.#table = ensure(this.#fig, 'table', 'uav-table');
     this.#keys = new Keys(this, this.#fig, this.#body);
+    bindWhole(this.#body);
     // A figure kept as a tab stop only because the keyboard was on it (#scrolls) gives the stop up as focus leaves it.
     this.#fig.addEventListener('focusout', (e) => { if (e.target === this.#fig) queueMicrotask(() => this.#scrolls()); });
     this.#error = ensure(this.#root as unknown as Element, 'p', 'uav-error');
@@ -379,7 +381,7 @@ export class UaView extends Base {
     return { ...e, entries: [...e.entries.slice(0, at), ...(marked ? [marked] : []), ...e.entries.slice(at), ...this.#measured(e)] };
   }
 
-  /* What the measured pass decided, read off what it wrote: labels given up or cut short. The number's form and the
+  /* What the measured pass decided, read off what it wrote: labels moved, cut short, marked or given up. The number's form and the
    * prose rung are its fit rules', and core's explain() has said them. Beside its marks the number is its layout's
    * to set, and the pass only sees that it has not outgrown the room: that one is said here. */
   #measured(e: Explanation): Because[] {
@@ -392,9 +394,13 @@ export class UaView extends Base {
       if (!el?.getClientRects().length) continue;
       const within = [...parts.values()].filter((q): q is HTMLElement => !!q && q !== el && el.contains(q));
       const labels = [...el.querySelectorAll<HTMLElement>('span, b, text')].filter((n) => n.getClientRects().length && !within.some((q) => q.contains(n))), thin = labels.filter((n) => n.hasAttribute('data-thin')).length;
-      const cut = labels.filter((n) => getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
-      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: they would meet the labels beside them' });
-      if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given' });
+      const marked = labels.filter((n) => n.dataset.label === 'mark').length, moved = labels.filter((n) => n.dataset.label === 'moved').length;
+      const cut = labels.filter((n) => n.dataset.label !== 'mark' && getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
+      // The steps of every label's rules (core's labels.ts), as far as each went: moved, cut, marked, given up.
+      if (moved) out.push({ part: p, what: moved + ' labels moved', from: from(p), why: 'measured: at their own place they would run past the view or meet the labels beside them, so they stand off it, over their point' });
+      if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given, and are said whole where the pointer is over them' });
+      if (marked) out.push({ part: p, what: marked + ' labels marked', from: from(p), why: 'measured: not even their first three characters have room, so a marker stands in for each, and says it whole where the pointer is over it' });
+      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: a tick or a value that would meet the labels beside it, or a name a sample of its line left out, where the sample keeps more names read than markers would' });
     }
     return out;
   }

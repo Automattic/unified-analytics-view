@@ -1,11 +1,11 @@
-import { CONTAINER_RULES, SEATS_LEAST, arcD, declutter, ruleFor, type ArcNode, type CircleNode, type PathNode, type TextNode } from '@unified-analytics/core';
+import { CONTAINER_RULES, SEATS_LEAST, arcD, ruleFor, type ArcNode, type CircleNode, type PathNode, type TextNode } from '@unified-analytics/core';
 import { LEGEND_FIT, LEGEND_SWAP, hideCutLegends, legendBlock, paintLegend } from '../chrome/legend.ts';
 import { attr, ensure, hits, keyed, svg, paintVar, prop, text } from '../dom.ts';
 import { FROM_TOP, IN_BOX, NUMBER_ALONE, holdShape, type LayoutPainter } from '../layout.ts';
 import { FOCUS, HOVER, token } from '../tokens.ts';
 import { paintHatch } from '../chrome/pattern.ts';
 import { paintUnitKey, unitDot } from '../chrome/unit.ts';
-import { LABEL } from '../chrome/label.ts';
+import { LABEL, settleFree } from '../chrome/label.ts';
 import { thinLabels } from '../measure.ts';
 import { IS } from '../rove.ts';
 import { paintPaths } from './points.ts';
@@ -63,7 +63,7 @@ const css = `
  * one on the left, over one at the top and under one at the foot, and by degrees between. */
 .uav[data-layout="radial"][data-parts~="rim"] .uav-radial { --uav-rim: 1.05em; }
 .uav-rim { position: absolute; inset: calc(var(--uav-rim, 0px) - 0.225em); pointer-events: none; direction: ltr; }
-.uav-rim span { position: absolute; left: calc(var(--uav-x) * 100%); top: ${FROM_TOP}; translate: calc((var(--uav-x) - 1) * 100%) calc(var(--uav-t) * -100%);
+.uav-rim span { position: absolute; left: calc(var(--uav-x) * 100%); top: ${FROM_TOP}; translate: calc((var(--uav-x) - 1) * 100% + var(--uav-shift, 0px)) calc(var(--uav-t) * -100%);
   line-height: 1; ${LABEL} }
 .uav[data-layout="radial"]:not([data-parts~="rim"]) .uav-rim { display: none; }
 /* A segment is parted from the next by a line of one width from the rim to the middle: its own edge, drawn in the
@@ -171,15 +171,23 @@ export const radial: LayoutPainter = {
     paintLegend(body, scene);
   },
 
-  // Labels round the rim that would meet: the one of higher rank is hidden, and keeps its box. Read where they stand:
-  // a label moves only when the slices change, and the pass runs again when they have.
+  // Names round the rim, settled as every label is (chrome/label.ts): one that would run past the view is moved in
+  // along its line, and of two that would meet the one of higher rank is marked, or given up where its marker would
+  // meet one too. Read where they stand, less the move the last pass gave them: a label moves only when the slices change,
+  // and the pass runs again when they have.
   measure(body) {
-    // Those that would meet, and those to either side that the view is too narrow to hold: a name is whole or gone.
     const view = body.getBoundingClientRect();
     thinLabels(body, '.uav-rim > span:not([data-exit])', (labels) => {
       // The gap two names keep is in the view's em, which the body is set in.
-      const boxes = labels.map((el) => el.getBoundingClientRect()), met = declutter(boxes.map((r, i) => ({ x: r.left, y: r.top, w: r.width, h: r.height, rank: Number(labels[i]!.dataset.rank) || 0 })), 0.15 * parseFloat(getComputedStyle(body).fontSize));
-      return boxes.map((r, i) => met[i]! || r.left < view.left - 0.5 || r.right > view.right + 0.5);
+      const shifts = new Map<HTMLElement, number>();
+      const out = settleFree(labels, (el) => {
+        const r = el.getBoundingClientRect(), own = r.left - (parseFloat(el.style.getPropertyValue('--uav-shift')) || 0);
+        const left = Math.max(view.left, Math.min(own, view.right - r.width));
+        shifts.set(el, left - own);
+        return { x: left, y: r.top, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
+      }, 0.15 * parseFloat(getComputedStyle(body).fontSize));
+      for (const [el, d] of shifts) { prop(el, '--uav-shift', Math.abs(d) < 0.5 ? null : d.toFixed(2) + 'px'); if (Math.abs(d) >= 0.5 && !el.dataset.label) el.setAttribute('data-label', 'moved'); }
+      return out;
     });
     hideCutLegends(body);
   },

@@ -72,13 +72,15 @@ export function apart(ys: number[], line: number, room: number): (number | null)
 export function readNumber(ruler: HTMLElement[]): NumberSizes {
   const child = (el: Element, cls: string) => el.querySelector<HTMLElement>(':scope > .' + cls);
   const size = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return { inline: r.width, block: r.height }; };
-  const first = ruler[0]!, delta = child(first, 'uav-f-value'), note = child(first, 'uav-f-tick'), rtl = getComputedStyle(first).direction === 'rtl';
+  const inset = (el: HTMLElement, line: HTMLElement) => { const box = el.getBoundingClientRect(), l = line.getBoundingClientRect(); return rtl ? box.right - l.right : l.left - box.left; };
+  const first = ruler[0]!, rtl = getComputedStyle(first).direction === 'rtl', delta = child(first, 'uav-f-value'), note = child(first, 'uav-f-tick');
   return {
     forms: ruler.flatMap((el) => {
       const value = child(el, 'uav-f-display'), sub = child(el, 'uav-f-tick'), box = el.getBoundingClientRect(), v = value?.getBoundingClientRect();
-      return v ? [{ fit: el.dataset.fit || '', inline: v.width + 2 * (rtl ? box.right - v.right : v.left - box.left), block: box.height - (sub ? size(sub).block : 0) }] : [];
+      return v ? [{ fit: el.dataset.fit || '', inline: v.width + 2 * inset(el, value!), block: box.height - (sub ? size(sub).block : 0) }] : [];
     }),
-    delta: delta && child(delta, 'uav-short') ? size(delta).inline : null,
+    // The change's line has the room the value's has: the number's own, less what stands clear on each side of it.
+    delta: delta && child(delta, 'uav-short') ? size(delta).inline + 2 * inset(first, delta) : null,
     // A number on a screen is padded by a cell (dots.ts), which is where the cell is read: the stylesheet rounds it, and this does not round it again.
     ...(first.querySelector('.uav-glyphs') && { screen: parseFloat(getComputedStyle(first).paddingBlockStart) }),
     note: note && size(note),

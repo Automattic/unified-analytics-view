@@ -405,7 +405,7 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 
 A `metric` is one of the catalog's, or a companion the engine returns with one. A `companion` is one returned with a dimension (`source@kind`). A `number` is a constant.
 
-The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
+The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row, and a `paint`, or a `role` but `reference`, on a rule at numbers or at values of x, which is drawn as a reference line whatever it says. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
 
 ### Limits, and why each holds
 

@@ -235,6 +235,13 @@ function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[
 const across = (l: Layer) => l.mark === 'rule' && l.encode != null && l.encode.x2 != null && l.encode.y2 != null;
 const rule: MarkFn = (l, { id, series, role, rows, k, unit, ends, v, xv, at }) => {
   const { x, y, x2, y2 } = l.encode || {};
+  // A rule at numbers, or at values of x, is a reference line, drawn as REFERENCE is: a paint or a role it would not show is refused.
+  const enc = Object.values(l.encode || {});
+  if (at || (enc.length && enc.every((f) => typeof f === 'number'))) {
+    const fix = ' A rule at numbers is a reference line, drawn dashed in the rule\'s paint. Remove it, or draw a line in a series\' colour with a "line" layer on the engine\'s values, for example a fit it returns as a companion field.';
+    if (l.paint) throw new Error('A rule at numbers takes no "paint", and this one has "' + l.paint + '".' + fix);
+    if (l.role && l.role !== 'reference') throw new Error('A rule at numbers has the role "reference", and this one has "' + l.role + '".' + fix);
+  }
   // At values of the axis's own list: an upright line at each, the height of the plot, as one at a number is on a scale.
   if (at) {
     const on = Object.keys(l.encode || {});

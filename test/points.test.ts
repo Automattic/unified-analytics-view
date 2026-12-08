@@ -179,6 +179,15 @@ describe('a rule at a constant on x', () => {
     expect(err({ query: byDay, layers: [{ mark: 'line', encode: { x: 'date.day', y: 'visitors' } }, { mark: 'rule' }] }))
       .toBe('A rule is drawn at a number, and this one has none on x or on y. Encode one, for example { "y": 1000 }.');
   });
+  it('refuses a paint or a role it would not show: a rule at numbers is drawn as a reference, whatever it says', () => {
+    const fit = { mark: 'rule' as const, encode: { x: 0, y: 0, x2: 6000, y2: 6 } }, dots = quadrant!.layers![2]!;
+    const fix = ' A rule at numbers is a reference line, drawn dashed in the rule\'s paint. Remove it, or draw a line in a series\' colour with a "line" layer on the engine\'s values, for example a fit it returns as a companion field.';
+    expect(err({ ...quadrant!, layers: [{ ...fit, paint: 'series.2' }, dots] })).toBe('A rule at numbers takes no "paint", and this one has "series.2".' + fix);
+    expect(err({ ...quadrant!, layers: [{ ...fit, role: 'primary' }, dots] })).toBe('A rule at numbers has the role "reference", and this one has "primary".' + fix);
+    expect(err({ ...quadrant!, layers: [{ mark: 'rule', encode: { y: 3 }, paint: 'series.2' }, dots] })).toBe('A rule at numbers takes no "paint", and this one has "series.2".' + fix);
+    // Said as it is drawn, it is drawn.
+    expect(run({ ...quadrant!, layers: [{ ...fit, role: 'reference' }, dots] }, 700).ratio.nodes.find((n) => n.key === 'reference:rule')).toMatchObject({ kind: 'path', paint: 'rule', dash: '5 3' });
+  });
 });
 
 describe('a numeric dimension', () => {

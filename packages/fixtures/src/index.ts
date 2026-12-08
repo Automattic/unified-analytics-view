@@ -93,8 +93,6 @@ export const catalog: Catalog = {
     question:    { label: 'Statement',   type: 'categorical' },
     answer:      { label: 'Answer',      type: 'categorical' },
     quantile:    { label: 'Quantile',    type: 'categorical' },
-    // What the engine says of a cause beside its count: the one being fixed, and the rest. A view picks a value out by it.
-    status:      { label: 'Status',      type: 'categorical' },
   },
 };
 
@@ -254,8 +252,7 @@ const TABLES: Record<string, { fields: string[]; ranked: boolean; rows: [string,
   ], totals: { conversion_rate: [0.039, 0.039] } },
   // Errors from the most to the fewest, and the share of them all that the rows down to each one hold. The engine adds it up.
   // The same share comes as a companion of the errors too, `errors@share`: the two ways an engine may send it.
-  // Asked by status too, each cause is the one being fixed or one still open.
-  cause: { fields: ['errors', 'errors_share'], ranked: false, split: ['status', Object.fromEntries(CAUSES.map(([cause]) => [cause, cause === 'Not found' ? 'Being fixed' : 'Open']))], also: Object.fromEntries(CAUSES.map(([cause, , , share]) => [cause, { 'errors@share': share }])),
+  cause: { fields: ['errors', 'errors_share'], ranked: false, also: Object.fromEntries(CAUSES.map(([cause, , , share]) => [cause, { 'errors@share': share }])),
     rows: CAUSES.map(([cause, now, before, share]) => [cause, [now, before], [share, null]]),
     totals: { errors: [1, 2].map((at) => CAUSES.reduce((s, c) => s + (c[at] as number), 0)) as Cell, errors_share: [1, 1] } },
   // What revenue would gain or lose were each assumption at the low or the high end of its range, from the widest swing
@@ -746,10 +743,6 @@ export const moreSamples: Record<string, { label: string; spec: Spec }> = {
   // A list whose bars are divided by a second dimension and stacked from zero, as the population pyramid's are about it.
   divided: { label: 'Stacked list: visitors by channel, each bar divided by device', spec: { spec: 'view/0', title: 'Visitors by channel and device', query: { metrics: ['visitors'], by: ['channel', 'device'], range: '28d' },
             layers: [{ mark: 'bar', encode: { y: 'channel', x: 'visitors', color: 'device' }, stack: 'zero' }, { mark: 'text', encode: { y: 'channel', text: 'channel' } }, { mark: 'text', encode: { y: 'channel', text: 'visitors' }, align: 'end' }] } },
-  // One bar picked out: the engine says which cause is being fixed, and the bars are split by it and stacked, so each
-  // keeps its whole width. A colour for one value of a dimension, said in the catalog, is Open 11: until then it is a field of the engine's.
-  picked:  { label: 'One bar picked out: errors by cause, the one being fixed in a colour of its own', spec: { spec: 'view/0', title: 'Errors by cause', query: { metrics: ['errors'], by: ['cause', 'status'], range: '28d' },
-            layers: [{ mark: 'bar', encode: { x: 'cause', y: 'errors', color: 'status' }, stack: 'zero' }] } },
   // A scatter's trend is the engine's: a companion on each row, which a `line` joins. A `rule` of four numbers, as the Q-Q plot's, is a reference an author knows beforehand, and not the data's.
   fitted:  { label: 'Scatter with its trend: conversion rate against page views by page, and the engine\'s straight line through them', spec: { spec: 'view/0', title: 'Page views against conversion', query: { metrics: ['pageviews', 'page_conversion'], by: ['page'], range: '28d' },
             layers: [{ mark: 'dot', encode: { x: 'pageviews', y: 'page_conversion' } }, { mark: 'line', encode: { x: 'pageviews', y: 'page_conversion@fit' } }] } },

@@ -116,10 +116,12 @@ export const cartesian: LayoutPainter = {
     ...POINTS_FIT,
   },
 
-  // X labels that would collide, by their real widths (chrome/axes.ts).
+  // X labels that would collide, by their real widths (chrome/axes.ts), and one centred on a band near the far edge that
+  // would run past it: what holds the view may cut it there, and "2015" cut reads as "201". One at an end of the plot is
+  // anchored to stay in (core's axisTick).
   // ponytail: a label at a line's end is set from where it is going, at once, while its line morphs there.
   measure(body) {
-    thinAxis(body, 'x');
+    thinAxis(body, 'x', { inside: true });
     measurePoints(body);
     // Labels at the line ends, set a line apart. They are moved by a translate, which changes no size that is read.
     thinLabels(body, '.uav-labels > span', (ends) => {

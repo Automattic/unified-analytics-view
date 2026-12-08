@@ -74,8 +74,8 @@ async function take(page: Page, sample: string, theme: string, height: string): 
     const at = await frame.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY }; });
     for (const [part, { box: [x, y, w, h] }] of Object.entries(measure.parts)) {
       if (w < 1 || h < 1) continue;
-      // A facet's part is named by its view's value too, which may hold what no file name can.
-      const folder = part.replace(/[^\w@.-]+/g, '_');
+      // A facet's part is named by its view's value too, which may hold what no file name can: it is encoded, so no two meet.
+      const folder = encodeURIComponent(part);
       mkdirSync(out + `parts/${folder}`, { recursive: true });
       record.parts[part] = `parts/${folder}/${sample}-${name}.png`;
       // A little room round the part, so its edge and what it meets show.

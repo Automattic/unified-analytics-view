@@ -28,6 +28,12 @@ import type { Record } from './capture.ts';
 
 /** Pairs drawn one over the other on purpose: labels on their points, the ring's labels and its number on the ring, and what runs down a list over its rows. */
 const OVERLAPS = [['points', 'point-labels'], ['radial', 'rim'], ['radial', 'hole'], ['rows', 'track']].map((p) => p.sort().join('×'));
+/** Whether two parts cross on purpose: a pair above, in one view. A facet's parts are named by the value their view is
+ * of ("points@DC"), so the pair is read without it, and parts of two of its views never cross on purpose. */
+const onPurpose = ([a, b]: [string, string]) => {
+  const [pa, va = ''] = a.split(/@(.*)/s), [pb, vb = ''] = b.split(/@(.*)/s);
+  return va === vb && OVERLAPS.includes([pa!, pb!].sort().join('×'));
+};
 /** Each part drawn under a class of its name: the ones a rule may name. A rule's other names are roles, the grid and ticks. */
 const PARTS = new Set(['number', 'plot', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'columns', 'rows', 'band', 'legend', 'legend-top', 'radial', 'hole', 'rim',
   'ramp', 'notice', 'points', 'point-labels', 'size', 'note', 'unit-key', 'track']);
@@ -53,7 +59,7 @@ function check(records: Record[]): Finding[] {
       if (m.clipped > 1) say(r, 'cut', part, `${m.clipped}px clipped by its own box`);
       if (m.ellipsis) say(r, 'ellipsis', part, `${m.ellipsis} cut short`);
     }
-    for (const pair of overlaps) if (!OVERLAPS.includes([...pair].sort().join('×'))) say(r, 'overlap', pair.join('×'), `${pair[0]} ${parts[pair[0]]!.box.join(',')} crosses ${pair[1]} ${parts[pair[1]]!.box.join(',')}`);
+    for (const pair of overlaps) if (!onPurpose(pair)) say(r, 'overlap', pair.join('×'), `${pair[0]} ${parts[pair[0]]!.box.join(',')} crosses ${pair[1]} ${parts[pair[1]]!.box.join(',')}`);
     if (r.theme === 'light') {
       const dark = at.get([r.sample, 'dark', r.height, r.width].join('|'));
       if (dark && JSON.stringify(dark.measure) !== JSON.stringify(r.measure)) say(r, 'theme', Object.keys({ ...parts, ...dark.measure.parts }).filter((p) => JSON.stringify(parts[p]) !== JSON.stringify(dark.measure.parts[p])).join(' ') || 'frame', 'laid out otherwise in dark');

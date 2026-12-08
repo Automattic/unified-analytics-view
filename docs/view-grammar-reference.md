@@ -105,7 +105,7 @@ Of a metric:
 | `rangeTotal` | `sum`, or `sum of daily` where a range total adds up daily counts and must say so |
 | `instant` | A metric with no range and no period before: people present now |
 | `definition` | What the number counts, in a sentence or two. Shown when the number is pointed at |
-| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain` |
+| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain`. A colour ramp runs between the ends of `domain` where the catalog states it, and between the least and the most of the values where it does not, so a catalog that states it keeps one value far from the rest from stretching the ramp. A key to sizes reaches the larger end |
 | `by` | The dimensions it can be answered by. A query that asks it by another, in `by` or in `where`, is refused before it is run. Left out, it is asked by any |
 
 Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); `unit`, for a `number`, which is what it is measured in, as a metric's is: its bins and the ticks along it are written in it ("90%–100%"), and plain numbers where it is left out; and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.

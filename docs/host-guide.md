@@ -1,6 +1,6 @@
 # Putting `<ua-view>` in a host
 
-For someone drawing charts in an app that is not this repository. It says only what a host has been seen to need: Spacefast's Stats drawer is the one host so far, and what follows was proved there on December 3, 2026.
+For someone drawing charts in an app that is not this repository. It says only what a host has been seen to need: Spacefast's Stats drawer is the one host so far, and what follows was proved there on December 3, 2026. What hosts round ten recreated FiveThirtyEight charts needed, on December 7, 2026, is here too.
 
 ## What a host hands a view
 
@@ -25,6 +25,25 @@ The element is a custom element with a shadow root, and three things about that 
 1. **Set the inputs before the first paint.** A view with no spec is loading, and one whose spec is wrong says so in red. In React that is `useLayoutEffect`, not `useEffect`.
 2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
 3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
+
+## Drawing a map
+
+A map is a custom mark, and a custom mark comes in two halves that a host registers once, at startup, before the first view is drawn. Core's half takes the shapes and names the mark. The element's half paints it.
+
+```js
+import { registerGeo } from '@unified-analytics/geo';
+import { registerGeoPainters } from '@unified-analytics/geo/dom';
+import countries from '@unified-analytics/geo/countries-110m.json';
+
+registerGeo(countries);     // the mark `geo`, and the preset `choropleth`
+registerGeoPainters();      // a painter for every name registerGeo has been given, and for each one after
+```
+
+- **The shapes are yours to hand over.** They are a GeoJSON FeatureCollection with a feature for each region, whose `id` is the value the region's dimension has for it, matched as it is written ("US" is not "us"), and whose `properties.name` is what it is called. `countries-110m.json` is the world, by ISO 3166-1 alpha-2 codes in capitals: give that dimension `values: "country"` in the catalog and its codes are said as the countries' names.
+- **Other shapes are the mark again, under a name of their own:** `registerGeo(states, { name: 'geo-states', presets: { color: 'states' } })`. A spec says that name in `mark`, or the preset in `use`, so no field of a spec chooses the shapes. `projection` takes one of `d3-geo`'s, where Equal Earth, the default for shapes of the world, is wrong for yours. Shapes that say `planar` are tiles on a flat sheet, drawn as they are.
+- **A row whose value is no shape's id is left off the map,** and a note under it says how many were.
+
+The Sankey and the treemap register the same way, with nothing handed to them: `registerLink()` and `registerLinkPainter()` from `@unified-analytics/flow` and `@unified-analytics/flow/dom`, and `registerPartition()` and `registerPartitionPainter()` from `@unified-analytics/partition` and its `/dom`.
 
 ## What the container decides
 

@@ -1629,9 +1629,10 @@ exports[`golden scenes > area, at each room 1`] = `
         "legend-area",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -2783,9 +2784,10 @@ exports[`golden scenes > bump, at each room 1`] = `
         "legend",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -6344,9 +6346,10 @@ exports[`golden scenes > density, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -7474,9 +7477,10 @@ exports[`golden scenes > difference, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -9066,9 +9070,10 @@ exports[`golden scenes > dual, at each room 1`] = `
         "legend",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -9474,9 +9479,10 @@ exports[`golden scenes > ecdf, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -11838,9 +11844,10 @@ exports[`golden scenes > grouped, at each room 1`] = `
       "rules": [
         "axes",
         "labels",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -12340,9 +12347,10 @@ exports[`golden scenes > histogram, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -13108,9 +13116,10 @@ exports[`golden scenes > launch, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -14181,9 +14190,10 @@ exports[`golden scenes > noted, at each room 1`] = `
         "axes",
         "point-labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -14716,9 +14726,10 @@ exports[`golden scenes > notes, at each room 1`] = `
         "axes",
         "point-labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -17698,9 +17709,10 @@ exports[`golden scenes > series, at each room 1`] = `
         "legend",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -21228,9 +21240,10 @@ exports[`golden scenes > spaghetti, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -21653,9 +21666,10 @@ exports[`golden scenes > sparkline, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -23286,9 +23300,10 @@ exports[`golden scenes > stacked, at each room 1`] = `
         "axes",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -25209,9 +25224,10 @@ exports[`golden scenes > streamgraph, at each room 1`] = `
         "legend-area",
         "labels",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -25703,9 +25719,10 @@ exports[`golden scenes > tinted, at each room 1`] = `
       "rules": [
         "axes",
         "labels",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },

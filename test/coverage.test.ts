@@ -41,7 +41,7 @@ describe('the sweep, for the samples beyond the first six', () => {
         const parts = [250, 120, 80].map((w) => run(spec, w, null, sc).fit.parts), whole = run(spec, 700, null, sc).ratio;
         expect(parts, sc).toEqual(sc === 'empty' ? [['notice'], ['number'], ['number']]
           : marks === 'cartesian' ? [points ? ['number'] : ['number', 'plot'], ['number'], ['number']] : [whole.parts, whole.track === 'beside' ? ['number'] : whole.parts, ['number']]);
-        if (marks === 'cartesian' && sc !== 'empty') expect(run(spec, 250, null, sc).fit.set.arrange, sc).toBe('side');
+        if (marks === 'cartesian' && sc !== 'empty') expect(['side', 'over'], sc).toContain(run(spec, 250, null, sc).fit.set.arrange);   // bare: beside the number, or under it where the number is long (Decided 91)
         // With room for everything no rule holds, and all that is missing is what there is no prior period to say.
         expect(run(spec, 700, null, sc).fit.held, sc).toEqual([]);
         expect(run(spec, 700, null, sc).plan.dropped, sc).toEqual(sc === 'no-prior' && spec.query.compare ? [expect.stringContaining('(no prior data)')] : []);
@@ -251,7 +251,7 @@ describe('a split plot\'s legend', () => {
     // Bare beside the number, nothing says which colour is which. They were three colours with no key once; now the
     // rule that takes the key says the marks are one, and the number is of them all. A scene takes no size, so its
     // marks keep their series' paints: each says its paint is a legend's, which is what the switch acts on.
-    const bare = key(250);
+    const bare = key(270);
     expect(bare).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', split: 'plain' }, rules: ['axes', 'legend', 'labels', 'mid-tick'] });
     expect([...new Set(marks(bare).map((n) => n.paint))]).toEqual(['series.1', 'series.2', 'series.3']);
     expect(marks(bare).every((n) => n.legend === true)).toBe(true);
@@ -431,7 +431,7 @@ describe('a scale per unit', () => {
     expect(FIT_RULES.find((r) => r.layout === 'cartesian' && r.id === 'axes')!.hide).toEqual(['x-axis', 'y-axis', 'y-axis-2', 'grid', 'axis:2', 'size']);
     expect(FIT_RULES.some((r) => r.id === 'axis-2')).toBe(false);
     // Under the axes' need the plot is bare beside the number, and of one unit, which is the number's.
-    expect(shown(run(dual, 250))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', split: 'plain' }, hidden: expect.arrayContaining(['axis:2', 'x-tick.mid']) });
+    expect(shown(run(dual, 270))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', split: 'plain' }, hidden: expect.arrayContaining(['axis:2', 'x-tick.mid']) });
   });
   it('shares are a unit of their own, and a third unit is an error that names the fix', () => {
     const mixed: Spec = { query: { metrics: ['visitors'], by: ['date.day', 'device'] }, layers: [{ mark: 'bar', encode: { x: 'date.day', y: 'visitors', color: 'device' }, stack: 'normalize' }, { mark: 'line', encode: { x: 'date.day', y: 'visitors', color: 'device' } }] };

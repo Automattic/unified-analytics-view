@@ -9,6 +9,7 @@ exports[`explain > says which rule hides a part at a room, what it needs and wha
   "x-axis | hidden | use "line": layers[0].encode.x | rule "axes" needs 280 px wide and 120 px tall of the view, and it has 250 × natural height | give the view 280 px wide",
   "y-axis | hidden | use "line": layers[0].encode.y | rule "axes" needs 280 px wide and 120 px tall of the view, and it has 250 × natural height | give the view 280 px wide",
   "number | shown in its place | query.metrics[0] | rule "axes" needs 280 px wide and 120 px tall of the view, and it has 250 × natural height | ",
+  "number | set over its marks | query.metrics[0] | rule "beside" needs 256 px wide of the view, and it has 250 × natural height: beside the number the marks would have less than 50% of it | give the view 256 px wide",
   "- | not asked | the room | rule "secondary" needs 180 px wide and 90 px tall of the plot, and the room says nothing of the plot: give its size as the room's "plot" to ask | ",
 ]
 `;

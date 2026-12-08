@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NumberSizes } from '@unified-analytics/core';
-import { fitNumber, thin } from '../packages/dom/src/measure.ts';
+import { fitBeside, fitNumber, thin } from '../packages/dom/src/measure.ts';
 
 // The measured pass's decisions are functions of sizes, so they are held here with no DOM. The reading of the
 // sizes, and that the pass settles at every width and height, is checked in a browser on the bench.
@@ -14,6 +14,28 @@ const sizes: NumberSizes = {
   delta: 190, note: { inline: 100, block: 16 },
 };
 const at = (inline: number, block: number | null = null) => fitNumber({ inline, block }, sizes);
+
+// Beside its marks the number was its layout's alone to set. Whether the marks keep their share of the view there is
+// a rule now (reference, Decided 91), and the pass hands it what the ruler read: the number is 74 px beside its plot,
+// the gap 0.9 em, 12 px at the default type, so the two need 172 px for the plot to have half.
+describe('fitBeside', () => {
+  const scene = { layout: 'cartesian' as const, parts: ['plot', 'x-axis', 'y-axis'], nodes: [{ part: 'number' }, { part: 'plot' }] };
+  const held = (inline: number, block: number | null = null) => fitBeside(scene, ['line'], { view: { inline, block }, number: sizes });
+  it('says nothing while the marks have their share: the number stays beside them, as its layout sets it', () => {
+    expect([held(250), held(172), held(700)]).toEqual([null, null, null]);
+  });
+  it('names the rule that holds where they have not, and the form the number\'s own rules then give it', () => {
+    expect(held(171)).toEqual({ held: ['beside'], number: 'delta-short' });
+    // Under the least a plot is drawn in beside a number, the marks go by the rule that always took them, and this one is not asked.
+    expect(held(125)).toBeNull();
+  });
+  it('in a box, the note goes before the plot does, and then the plot: the number alone', () => {
+    // The number is 52 px, the gap under it 1.2 em and the least bare plot 3.45 em: 114 px, and 16 more for the note.
+    expect([held(171, 130), held(171, 129), held(171, 114), held(171, 113)]).toEqual([
+      { held: ['beside'], number: 'delta-short' }, { held: ['beside'], number: 'delta-short no-note' },
+      { held: ['beside'], number: 'delta-short no-note' }, { held: ['beside', 'under'], number: 'delta-short no-note' }]);
+  });
+});
 
 describe('fitNumber', () => {
   it('takes the fullest form whose value fits, and falls to prose when none does', () => {

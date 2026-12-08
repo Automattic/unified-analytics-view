@@ -19,8 +19,16 @@ export interface FitRule {
    * (`numberNeed`). No table holds one and no container query can ask one. A surface that has set the number's type
    * says what it takes with the room (`Rooms.number`), and where none says, `fitTo` reckons it from the scene's text
    * (`numberSizes`). Such a rule is the number's, whatever the layout: it is asked of every view whose number shows
-   * alone or over its marks, after the layout's own rules. Beside its marks the number is set by its layout's rule. */
-  of?: 'value' | 'short' | 'delta' | 'note' | 'number';
+   * alone or over its marks, after the layout's own rules. Beside its marks the number is set by its layout's rule.
+   * Two more are of a layout, and of the number where it stands with its marks (`arranged`). `beside` is asked where
+   * a rule has set the number beside them (`arrange: side`): the number's width there, the gap, and the marks' `share`
+   * of the view. `under` is asked where the marks then stand under the number, in a box: the number's height as its
+   * own rules have set it, the gap under it, and the least the bare marks are drawn in. */
+  of?: 'value' | 'short' | 'delta' | 'note' | 'number' | 'beside' | 'under';
+  /** For a rule of the marks beside the number (`of: 'beside'`): the least share of its container's width the marks
+   * keep there, from 0 up to 1. The need is then the content's own: the number as it is set beside its marks, the gap,
+   * and room enough over them that what is left is this share of the whole. */
+  share?: number;
   /** For a part that is many alike, a list's rows: what each one after the first needs more, in em. The rule holds
    * where its container has no room for them all, and then takes the last of them, whole. It hides no part:
    * `fitTo` says how many stay (`Fit.rows`). */
@@ -57,6 +65,11 @@ export interface FitRule {
 /** Whether a rule is one a container query can ask: its need is so many em of the view or of its plot. One whose need
  * is the content's own (`of`, `each`) is read by `fitTo`, and a surface applies it some other way. */
 export const queried = (r: FitRule): boolean => r.of == null && r.each == null;
+/** Whether a rule is of the number where it stands with its marks: beside them, or over them in a box. Its need is the
+ * content's own, as the number's rules' are, but it is its layout's and takes parts and sets switches as a layout's
+ * rule does. No query can ask it, so a surface that has read the number says which of them hold, and a stylesheet
+ * answers to that word (`compileFitRules` in packages/dom). */
+export const arranged = (r: FitRule): boolean => r.of === 'beside' || r.of === 'under';
 
 /** The room a container has. A view that takes its natural height has no `block`. */
 export interface Room { inline: number; block?: number | null }
@@ -83,6 +96,8 @@ const LEAST = {
   secondary: { inline: 13.5, block: 6.75 },
   /** A plot with no axes; the number that stands beside it; the gap between the two. */
   bare: { inline: 4.8, block: 3.45 }, number: 5.7, gap: 0.9,
+  /** The least share of the view a bare plot keeps beside the number. */
+  share: 0.5,
   /** A row's label; a row; the gap between two rows; a track read by where its marks are, beside its label. */
   label: 6.75, row: 2.1, rowGap: 0.3, track: 5.25,
   /** A legend whole, across; its one line, tall; a list whose rows are divided, with its legend whole under it. */
@@ -147,6 +162,13 @@ export const FIT_RULES: FitRule[] = [
     hide: ['role:comparison', 'role:reference', 'role:context'] },
   { id: 'marks',     layout: 'cartesian', container: 'view', needs: { inline: LEAST.number + LEAST.gap + LEAST.bare.inline, block: LEAST.bare.block },       // 5.7 em for the number, a gap of 0.9 and a bare plot of 4.8
     hide: PLOT, show: ['number'] },
+  // A bare plot beside the number keeps half the view (reference, Decided 91). The number there is as wide as its
+  // text, so a long one would leave a plot too small to read: where it would, the plot stands under the number, the
+  // whole width of the view, and the number takes its own forms again, as it does over a plot with axes. In a box too
+  // short for the two, one over the other, the view is its number alone. A container that would sooner drop the plot
+  // than stack it gives `beside` the `hide` and `show` of `under`, and one that wants another share says it.
+  { id: 'beside',    layout: 'cartesian', container: 'view', needs: {}, of: 'beside', share: LEAST.share, hide: [], set: { arrange: 'over' } },
+  { id: 'under',     layout: 'cartesian', container: 'view', needs: {}, of: 'under', hide: PLOT, show: ['number'] },
   // A divided row's legend is whole while the rows have three of their own over it, and its one line goes where it would leave no two rows.
   ...legend('rows', 2 * LEAST.row + LEAST.rowGap, LEAST.dividedRows),
   // After the legend's rules, as every layout's is: where two rules say otherwise of a part the later one wins, and the one that takes the marks has the last word.
@@ -223,7 +245,7 @@ export function needAt(rule: FitRule, em: number = EM): FitRule['needs'] {
  * note: its own width, and its line under the number as it is set. The number: the least it is set at across, which
  * on a screen of dots is the least screen where that is less, and its height as it is set, without its note.
  * A shorter form is never asked for more room than a fuller one, and a measure the number has none of is no need. */
-export function numberNeed(of: NonNullable<FitRule['of']>, sizes: NumberSizes, set: Record<string, string> = {}): FitRule['needs'] {
+export function numberNeed(of: Exclude<NonNullable<FitRule['of']>, 'beside' | 'under'>, sizes: NumberSizes, set: Record<string, string> = {}): FitRule['needs'] {
   const form = (fit: string) => sizes.forms.find((f) => f.fit === fit), last = sizes.forms.at(-1), now = form(formOf(set)) ?? last;
   const least = (...of: (number | undefined)[]) => { const has = of.filter((n): n is number => n != null); return has.length ? Math.min(...has) : undefined; };
   const value = form('')?.inline, short = form('short') && least(form('short')!.inline, value);
@@ -233,6 +255,19 @@ export function numberNeed(of: NonNullable<FitRule['of']>, sizes: NumberSizes, s
   if (of === 'note') return sizes.note && now ? { inline: sizes.note.inline, block: now.block + sizes.note.block } : {};
   return last && now ? { inline: least(last.inline, short, value, sizes.screen ? SCREEN_LEAST * sizes.screen : undefined), block: now.block } : {};
 }
+/** What a rule of the number with its marks needs (`arranged`), in px, where an em is `em` px. Beside them: the number
+ * as it is set there, which is its last form, small and short, then the gap, and room enough over the two that the
+ * marks keep the rule's `share` of the view. Under the number, in a box: the number's height as its own rules have set
+ * it (`set`), without its note, the gap under a number that stands over its marks, and the least a bare plot is drawn
+ * in. The note is given up before the marks are: its own rule is asked for their room too (`fitTo`). */
+export function arrangedNeed(rule: FitRule, sizes: NumberSizes, em: number = EM, set: Record<string, string> = {}): FitRule['needs'] {
+  const last = sizes.forms.at(-1), now = sizes.forms.find((f) => f.fit === formOf(set)) ?? last;
+  if (!last || !now) return {};
+  if (rule.of === 'beside') return { inline: (last.inline + LEAST.gap * em) / (1 - Math.min(Math.max(rule.share ?? 0, 0), 0.95)) };
+  return { block: now.block + UNDER * em };
+}
+/** What bare marks take under the number, in em: the gap under a number that stands over its marks, and the least they are drawn in. */
+const UNDER = NUMBER_GAP + LEAST.bare.block;
 /** The form a number stands in, as the ruler names it (`NUMBER_FITS`), by the switch the rules have set. */
 const formOf = (set: Record<string, string>): string => (set.number === 'small' ? 'small short' : set.number === 'short' ? 'short' : '');
 
@@ -306,6 +341,8 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
     Object.assign(fit.set, r.set);
     fit.held.push({ rule: held, hid, showed });
   };
+  // A need that is the content's own, as it was asked: said in em, as every need is.
+  const asked = (r: FitRule, need: FitRule['needs']): FitRule => ({ ...r, needs: { ...(need.inline != null && { inline: need.inline / em }), ...(need.block != null && { block: need.block / em }) } });
   for (const r of rules) {
     if (!queried(r) || !mine(r)) continue;
     // A rule on the plot holds when there is no plot left: what sits in it has gone with it.
@@ -319,18 +356,34 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
   }
   // The number's own rules, of whatever layout, once the layout's have said whether it shows and where. Beside its
   // marks (`arrange: side`, with something still beside it) it is set by the rule that put it there.
-  const sizes = room.number ?? numberSizes(scene.nodes, em);
-  if (sizes && fit.parts.includes('number') && !(fit.set.arrange === 'side' && fit.parts.length > 1)) for (const r of rules) {
-    if (!r.of) continue;
-    const need = numberNeed(r.of, sizes, fit.set);
+  const sizes = room.number ?? numberSizes(scene.nodes, em), beside = () => fit.set.arrange === 'side' && fit.parts.length > 1 && fit.parts.includes('number');
+  const over = () => fit.set.arrange === 'over' && fit.parts.length > 1 && fit.parts.includes('number');
+  // Beside its marks, first: whether they keep their share of the view there. Where they do not, the rule says what
+  // becomes of them, and the number is no longer beside them, so its own rules are asked after.
+  if (sizes) for (const r of rules) {
+    if (r.of !== 'beside' || !mine(r) || !beside()) continue;
+    const need = arrangedNeed(r, sizes, em);
+    if (shortOf(room[r.container], need)) hold(r, asked(r, need));
+  }
+  if (sizes && fit.parts.includes('number') && !beside()) for (const r of rules) {
+    if (!r.of || arranged(r)) continue;
+    const need = numberNeed(r.of as Parameters<typeof numberNeed>[0], sizes, fit.set);
+    // Over bare marks, in a box, the note goes before they do: it is asked for their room with its own.
+    if (r.of === 'note' && need.block != null && over()) need.block += UNDER * em;
     if (!shortOf(room[r.container], need)) continue;
-    const held = { ...r, needs: { ...(need.inline != null && { inline: need.inline / em }), ...(need.block != null && { block: need.block / em }) } };
+    const held = asked(r, need);
     if (!r.show?.includes('prose')) { hold(r, held); continue; }
     // The sentence takes the place of the whole view, the marks under the number among it.
     fit.held.push({ rule: held, hid: fit.parts, showed: ['prose'] });
     fit.parts.forEach((p) => gone.add(p));
     fit.parts = ['prose'];
     break;
+  }
+  // The marks under the number, in a box: the number has taken its form by now, and has its note or has given it up.
+  if (sizes && over()) for (const r of rules) {
+    if (r.of !== 'under' || !mine(r)) continue;
+    const need = arrangedNeed(r, sizes, em, fit.set);
+    if (shortOf(room[r.container], need)) hold(r, asked(r, need));
   }
   // Whole rows, last: what stands with them has taken its form by now.
   const count = scene.rows?.length ?? 0;

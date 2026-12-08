@@ -1,4 +1,4 @@
-import { SLACK, queried, type FitRule } from '@unified-analytics/core';
+import { SLACK, arranged, queried, type FitRule } from '@unified-analytics/core';
 
 /* The fit-rule compiler: the same data core's fitTo() reads, as container queries.
  * Pure string work, so it runs and is tested with no DOM. */
@@ -40,7 +40,10 @@ const anyOf = (sel: string[]) => (sel.length > 1 ? ':is(' + sel.join(', ') + ')'
 export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): string {
   // A rule whose need is the content's own (core's `queried`) is no query's to ask: the number's are applied by the
   // measured pass, which hands core what it read (measure.ts), and a list's whole rows by its own stylesheet (layouts/rows.ts).
-  return rules.filter(queried).map((r) => {
+  // A rule of the number with its marks (core's `arranged`) is the content's too, but it takes parts and sets switches
+  // as a layout's rule does. So it is compiled, to answer to a word and not to a query: the figure names the ones that
+  // hold (data-held), which the pass writes as core's fitTo() says them.
+  return rules.filter((r) => queried(r) || arranged(r)).map((r) => {
     name(r.id, r, 'the id');
     // A rule is of a layout, or of a mark in whatever layout draws it. One of neither would be asked of every view.
     if (r.layout != null) name(r.layout, r, 'the layout');
@@ -52,7 +55,7 @@ export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): strin
     // such word: the view beside the figure is there only where the rule is this view's (view.ts). The word is in
     // :where(), which weighs nothing: rules override one another by their order, and one for a mark is no heavier.
     // A rule for a kind of view (`has`) asks the same way, of what the figure says it has (core's hasOf).
-    const fig = '.uav' + (r.layout != null ? '[data-layout="' + r.layout + '"]' : '') + (r.mark && !r.fallback ? ':where([data-marks~="' + name(r.mark, r, 'the mark') + '"])' : '') + (r.has ? ':where([data-has~="' + name(r.has, r, 'what the view has') + '"])' : '');
+    const fig = '.uav' + (r.layout != null ? '[data-layout="' + r.layout + '"]' : '') + (arranged(r) ? '[data-held~="' + r.id + '"]' : '') + (r.mark && !r.fallback ? ':where([data-marks~="' + name(r.mark, r, 'the mark') + '"])' : '') + (r.has ? ':where([data-has~="' + name(r.has, r, 'what the view has') + '"])' : '');
     const more = (r.layout != null && extras[r.layout]?.[r.id]) || {};
     const own = Object.entries(r.set ?? {}).map(([k, v]) => '--uav-' + name(k, r, 'the switch') + ': ' + name(v, r, 'the switch value') + ';').concat(more[''] ?? []).join(' ');
     const body = [
@@ -65,6 +68,7 @@ export function compileFitRules(rules: FitRule[], extras: FitExtras = {}): strin
       own ? fig + ' { ' + own + ' }' : '',
       ...Object.entries(more).filter(([sel]) => sel).map(([sel, decl]) => fig + ' ' + sel + ' { ' + decl + ' }'),
     ].filter(Boolean).map((line) => '  ' + line).join('\n');
+    if (arranged(r)) return body && '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */\n' + body.replace(/^ {2}/gm, '');
     return Object.entries(r.needs ?? {}).filter(([, em]) => em != null).map(([axis, em]) => {
       if ((axis !== 'inline' && axis !== 'block') || !Number.isFinite(em)) throw new Error('Fit rule "' + r.id + '" needs ' + JSON.stringify(r.needs) + '. Give "inline" or "block" as a number of em.');
       // A sum of needs is said to four places: 5.7 + 0.9 + 4.8 is 11.4, and not the float it adds up to.

@@ -1,4 +1,4 @@
-import { FIT_RULES, fitTo, type FitRule, type NumberSizes, type Room } from '@unified-analytics/core';
+import { FIT_RULES, arranged, fitTo, type Fit, type FitRule, type NumberSizes, type Room, type Rooms } from '@unified-analytics/core';
 
 /* The measured pass: what a container query cannot ask, because the need is the size of the content itself.
  * It reads sizes and writes attributes, and the stylesheet does the hiding. It never rebuilds the scene.
@@ -17,8 +17,19 @@ import { FIT_RULES, fitTo, type FitRule, type NumberSizes, type Room } from '@un
  * and the pointer runs the rest of it past. */
 export function fitNumber(room: Room, sizes: NumberSizes, rules: FitRule[] = FIT_RULES): string | null {
   const fit = fitTo({ layout: 'none', parts: ['number'], nodes: [] }, { view: room, number: sizes }, rules);
-  if (fit.parts.includes('prose')) return null;
-  return [fit.set.number === 'small' ? 'small short' : fit.set.number, fit.set.delta && 'delta-short', fit.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' ');
+  return fit.parts.includes('prose') ? null : formOf(fit);
+}
+/** The number's `data-fit`, as the rules have set it. */
+const formOf = (fit: Fit): string => [fit.set.number === 'small' ? 'small short' : fit.set.number, fit.set.delta && 'delta-short', fit.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' ');
+
+/** What the rules make of a number that the stylesheet has set beside its marks, at the sizes the ruler read: the
+ * rules of the number with its marks that hold there (core's `arranged`), by their ids, and the number's `data-fit` as
+ * its own rules then set it, which is null where the view falls to its prose. Null where none holds: the number stays
+ * beside its marks, as its layout sets it. The scene and the marks are the view's own, so each rule is asked only of
+ * the view it is for. */
+export function fitBeside(scene: Parameters<typeof fitTo>[0], marks: string[], room: Rooms & { number: NumberSizes }, rules: FitRule[] = FIT_RULES): { held: string[]; number: string | null } | null {
+  const fit = fitTo(scene, room, rules, { marks }), held = fit.held.filter((h) => arranged(h.rule)).map((h) => h.rule.id);
+  return held.length ? { held, number: fit.parts.includes('prose') ? null : formOf(fit) } : null;
 }
 
 /** A label's extent along its axis, and its rank: a ranked label is given up before an unranked one. */

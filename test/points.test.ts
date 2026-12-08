@@ -72,7 +72,7 @@ describe('a metric on x', () => {
     // A dot on a time axis is a plot like any other, and keeps its sparkline. Its dots are in the plot, and the plot's hit targets step through them.
     const byDay: Spec = { query: { metrics: ['visitors'], by: ['date.day'] }, layers: [{ mark: 'dot', encode: { x: 'date.day', y: 'visitors' } }] };
     expect(run(byDay, 250).plan.layout).toBe('cartesian');
-    expect(shown(run(byDay, 250))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
+    expect(shown(run(byDay, 270))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(run(byDay, 346).ratio.nodes.find((n) => n.kind === 'circle' && n.part !== 'number')).toMatchObject({ key: 'primary:dot:2026-09-08', part: 'plot' });
     expect(hitNodes(run(byDay, 700).ratio).length).toBe(28);
     expect(hitNodes(run(scatter!, 700).ratio)).toEqual([]);
@@ -109,7 +109,7 @@ describe('size', () => {
   });
   it('dots on a time axis keep their sizes while the key says what a size is, and in the bare plot they are one size', () => {
     const spec: Spec = { query: { metrics: ['visitors', 'pageviews'], by: ['date.day'], range: '28d' }, layers: [{ mark: 'dot', encode: { x: 'date.day', y: 'visitors', size: 'pageviews' } }] };
-    const wide = run(spec, 346), bare = run(spec, 250), dots = (r: typeof wide) => r.ratio.nodes.filter((n) => n.kind === 'circle' && n.part === 'plot') as { size?: number; opacity?: number }[];
+    const wide = run(spec, 346), bare = run(spec, 270), dots = (r: typeof wide) => r.ratio.nodes.filter((n) => n.kind === 'circle' && n.part === 'plot') as { size?: number; opacity?: number }[];
     expect(wide.ratio.parts).toEqual(['number', 'y-axis', 'plot', 'x-axis', 'size']);
     expect(new Set(dots(wide).map((n) => n.size)).size).toBeGreaterThan(1);
     // Bare beside the number there is no room for the key, so no dot is said to be bigger than another: the rule that takes the key has them drawn at one size.

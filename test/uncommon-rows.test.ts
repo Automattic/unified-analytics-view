@@ -238,7 +238,7 @@ describe('size on a bar: a column as wide as its share', () => {
     expect(run(mekko(), 346).plan.dropped).toEqual([]);
   });
   it('steps down as any plot does', () => {
-    expect(shown(run(mekko(), 250))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', split: 'plain' } });
+    expect(shown(run(mekko(), 270))).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side', split: 'plain' } });
     expect(shown(run(mekko(), 120)).parts).toEqual(['number']);
   });
   it('is refused where the plot is not one of shares, and where the engine gives no total to be a share of', () => {
@@ -453,9 +453,9 @@ describe('the samples of step 4', () => {
     expect([stroke.y, stroke.y2, open.y, close.y]).toEqual([v('min'), v('max'), v('open'), v('close')]);
     expect([open.x2, close.x]).toEqual([stroke.x, stroke.x]);
     expect(stroke.x - open.x).toBeCloseTo(close.x2 - stroke.x, 12);
-    // Every mark is the central one, so a short plot keeps them all: a bare plot of 40 px has no role to give up.
+    // Every mark is the central one, so a short plot keeps them all: a bare plot of 40 px has no role to give up. It stands under its number there, which is too long to leave it half the view beside it.
     const bare = shown(runAt(S('ohlc'), 250, null, 'typical', { plot: { inline: 162, block: 40 } }));
-    expect(bare).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
+    expect(bare).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'over' } });
     expect([bare.rules.includes('secondary'), bare.hidden.filter((t) => t.startsWith('role:'))]).toEqual([false, []]);
     expect(plan.text).toBe('Response time: 436ms in the last 28 days.');
   });

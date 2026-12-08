@@ -65,7 +65,7 @@ export const LABEL_CSS = `
 .uav [data-label="mark"][data-halo]::before { -webkit-text-stroke-color: ${token('color-background')}; }
 /* Highlighted, a chosen series' name at its line's end, is underlined. */
 .uav-labels span${IS.highlighted} { text-decoration: underline; }
-.uav-whole { position: fixed; z-index: 1; }`;
+.uav-whole { z-index: 1; }`;
 
 /** What a label says, from its node, for the measured pass. */
 const saysOf = (el: HTMLElement): Says => (el.dataset.says as Says | undefined) ?? 'name';
@@ -162,9 +162,11 @@ export function bindWhole(body: HTMLElement): void {
     chip ??= tip(document.createElement('span'), 'axis');
     chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = el.textContent;
     body.append(chip);
+    // Placed in the page's px and written from the box it is set against (the tip is absolute), inside the view.
     const r = el.getBoundingClientRect(), view = body.getBoundingClientRect(), w = chip.offsetWidth, h = chip.offsetHeight;
-    chip.style.left = Math.max(view.left, Math.min(r.left + r.width / 2 - w / 2, view.right - w)) + 'px';
-    chip.style.top = (r.top - h - 2 >= view.top ? r.top - h - 2 : r.bottom + 2) + 'px';
+    const o = (chip.offsetParent ?? body).getBoundingClientRect();
+    chip.style.left = Math.max(view.left, Math.min(r.left + r.width / 2 - w / 2, view.right - w)) - o.left + 'px';
+    chip.style.top = (r.top - h - 2 >= view.top ? r.top - h - 2 : r.bottom + 2) - o.top + 'px';
   });
   body.addEventListener('pointerout', (e) => { if (!body.contains(e.relatedTarget as Node | null)) off(); });
   body.addEventListener('pointerleave', off);

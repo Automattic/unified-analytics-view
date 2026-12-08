@@ -50,7 +50,11 @@ function measure(frame: HTMLElement): FrameMeasure {
   for (const p of PARTS) {
     const shown = [...(root?.querySelectorAll(`.uav-${p}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
     if (!shown.length) continue;
-    const rects = shown.map((n) => n.getBoundingClientRect());
+    // A part reaches as far as what it holds and nothing clips: an axis's box is its row, and a label centred near its end runs past it.
+    // What a box clips is counted as clipped, below, and not here.
+    const visible = (n: Element) => n.checkVisibility({ visibilityProperty: true }) && n.getClientRects().length > 0;
+    const reach = (n: Element): DOMRect[] => [n.getBoundingClientRect(), ...(getComputedStyle(n).overflow === 'visible' ? [...n.children].filter(visible).flatMap(reach) : [])];
+    const rects = shown.flatMap(reach).filter((r) => r.width > 0 || r.height > 0);
     const x0 = Math.min(...rects.map((r) => r.left)), y0 = Math.min(...rects.map((r) => r.top)), x1 = Math.max(...rects.map((r) => r.right)), y1 = Math.max(...rects.map((r) => r.bottom));
     const inner = shown.flatMap((n) => [n, ...n.querySelectorAll('*')]).filter((n): n is HTMLElement => n instanceof HTMLElement && n.checkVisibility({ visibilityProperty: true }));
     // A box of a pixel or none is text kept for a screen reader, not cut.

@@ -568,8 +568,10 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     const order = wide ? keys.slice().sort((a, b) => widths.get(b)! - widths.get(a)!) : [];
     idx.forEach((i, j) => {
       const mid = isTime && j > 0 && j < idx.length - 1, rank = wide ? order.indexOf(keys[i]!) : mid ? 1 : 0;   // the middle date is given up on a narrow plot
-      nodes.push(axisTick('x-axis', keys[i]!, unit.cx(keys[i]!), isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!,
-        { row: keys[i]!, anchor: !isTime ? 'middle' : j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle', rank }));
+      // A date's first and last labels stand inward from their rows, and so does a category's where its row is at an end of
+      // the plot, as a point's is: centred there, half of it would be past the edge. A band's middle is inside the plot.
+      const cx = unit.cx(keys[i]!), anchor = isTime ? (j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle') : cx <= 0 ? 'start' : cx >= 1 ? 'end' : 'middle';
+      nodes.push(axisTick('x-axis', keys[i]!, cx, isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!, { row: keys[i]!, anchor, rank }));
     });
   }
   const ids = layerKeys(layers), ends = new Map<string, number>();

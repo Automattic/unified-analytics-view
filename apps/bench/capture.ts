@@ -74,8 +74,10 @@ async function take(page: Page, sample: string, theme: string, height: string): 
     const at = await frame.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY }; });
     for (const [part, { box: [x, y, w, h] }] of Object.entries(measure.parts)) {
       if (w < 1 || h < 1) continue;
-      mkdirSync(out + `parts/${part}`, { recursive: true });
-      record.parts[part] = `parts/${part}/${sample}-${name}.png`;
+      // A facet's part is named by its view's value too, which may hold what no file name can.
+      const folder = part.replace(/[^\w@.-]+/g, '_');
+      mkdirSync(out + `parts/${folder}`, { recursive: true });
+      record.parts[part] = `parts/${folder}/${sample}-${name}.png`;
       // A little room round the part, so its edge and what it meets show.
       await page.screenshot({ path: out + record.parts[part], fullPage: true, animations: 'disabled', clip: { x: at.x + x - 4, y: at.y + y - 4, width: w + 8, height: h + 8 } });
     }

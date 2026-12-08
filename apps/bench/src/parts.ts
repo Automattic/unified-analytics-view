@@ -51,8 +51,12 @@ export interface FrameMeasure { width: number; height: number; /** The view's ty
  * The readout under each frame and the capture script (capture.ts) both read this. */
 function measure(frame: HTMLElement): FrameMeasure {
   const f = frame.getBoundingClientRect(), view = frame.querySelector('ua-view'), root = view?.shadowRoot, parts: Record<string, PartMeasure> = {}, els: Record<string, Element[]> = {};
-  for (const p of PARTS) {
-    const shown = [...(root?.querySelectorAll(`.uav-${p}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
+  // A facet paints nothing of its own: each of its views is a view of its own, and its parts are measured there, each
+  // under the value its view is of ("plot@DC"), so a part of one view is told from the same part of the next.
+  const facet = [...(root?.querySelectorAll<HTMLElement>('.uav-facets > .uav-facet') ?? [])];
+  const roots = facet.length ? facet.map((c) => ({ in: c.querySelector('ua-view')?.shadowRoot, as: '@' + (c.dataset.key ?? '') })) : [{ in: root, as: '' }];
+  for (const r of roots) for (const part of PARTS) {
+    const p = part + r.as, shown = [...(r.in?.querySelectorAll(`.uav-${part}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
     if (!shown.length) continue;
     const rects = shown.map((n) => n.getBoundingClientRect());
     const x0 = Math.min(...rects.map((r) => r.left)), y0 = Math.min(...rects.map((r) => r.top)), x1 = Math.max(...rects.map((r) => r.right)), y1 = Math.max(...rects.map((r) => r.bottom));

@@ -123,10 +123,6 @@ function checkLayers(layers: Layer[], q: Query, catalog: Catalog, result: Result
   if (unused) throw new Error('The query is by "' + unused + '", and no layer encodes it, so its rows would be drawn over each other. Encode it on color, for a colour and a legend entry each, or on detail, for a series each in one paint, or remove it from query.by.');
 }
 
-/** A filter in one form, so that two are compared by what they hold: its dimensions in order, a value as a list of one, a list in order. */
-const filterOf = (w: Where = {}) => JSON.stringify(Object.keys(w).sort().map((d) => { const h = w[d]!; return [d, Array.isArray(h) || typeof h !== 'object' ? [h].flat().map(String).sort() : { from: h.from ?? null, to: h.to ?? null }]; }));
-/** A query's filter is refused where it holds a dimension to nothing or to a run it has no order for, and where the
- * answer is not of it: a view would say one thing and show another. */
 /** What each part of an answer is, said where one is missing or of the wrong kind. */
 const PARTS = {
   rows: 'its rows, a list with one for each value of the query\'s dimensions',
@@ -142,6 +138,10 @@ function checkResult(result: Result): void {
     throw new Error((has == null ? 'The result has no "' + part + '"' : 'The result\'s "' + part + '" is ' + kind) + '. An answer is { rows, totals, meta }: send "' + part + '" as ' + what + ' (reference, section 5).');
   }
 }
+/** A filter in one form, so that two are compared by what they hold: its dimensions in order, a value as a list of one, a list in order. */
+const filterOf = (w: Where = {}) => JSON.stringify(Object.keys(w).sort().map((d) => { const h = w[d]!; return [d, Array.isArray(h) || typeof h !== 'object' ? [h].flat().map(String).sort() : { from: h.from ?? null, to: h.to ?? null }]; }));
+/** A query's filter is refused where it holds a dimension to nothing or to a run it has no order for, and where the
+ * answer is not of it: a view would say one thing and show another. */
 function checkWhere(q: Query, result: Result, catalog: Catalog): void {
   for (const [d, h] of Object.entries(q.where || {})) {
     const at = 'query.where holds "' + d + '" to ' + JSON.stringify(h), run = !!h && typeof h === 'object' && !Array.isArray(h);

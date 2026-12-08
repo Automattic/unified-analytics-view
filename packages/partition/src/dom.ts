@@ -1,5 +1,5 @@
-import { whereOf, type MarkView, type RectNode, type Row, type TextNode, type Where } from '@unified-analytics/core';
-import { FOCUS, FROM_TOP, IN_BOX, IS, attr, chooseItem, emptyTable, ensure, fieldLabel, heldBy, holdShape, keyed, LABEL, lineOf, nodePaint, paintRamp, prop, RAMP_STRIP, readout, registerPainter, roveItems, tableRow, text, token, valueText, type Cell, type LayoutPainter } from '@unified-analytics/dom';
+import { LABEL_LEAST, cuttable, whereOf, type LabelStep, type MarkView, type RectNode, type Row, type TextNode, type Where } from '@unified-analytics/core';
+import { FOCUS, FROM_TOP, IN_BOX, IS, attr, chooseItem, emptyTable, ensure, fieldLabel, heldBy, holdShape, keyed, LABEL, MARK, lineOf, nodePaint, paintRamp, prop, RAMP_STRIP, readout, registerPainter, roveItems, tableRow, text, token, valueText, type Cell, type LayoutPainter } from '@unified-analytics/dom';
 import { ASPECT, GAP, HEAD, HEAD_MOST, KID_GAP, LINE, MAX, boxesOf } from './index.ts';
 
 /* The `partition` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -99,6 +99,16 @@ export function boxNames(view: Omit<MarkView, 'guides'> & { readout?: readonly s
     ...g.kids.map((c): Said => [c.key, { says: says(c.row, [dim, detail]), row: c.row, rows: [c.row], where: whereOf(c.row, [dim, detail]) }])]));
 }
 
+/** How far a box's name gives way, as every label does (core's labels.ts): whole where the box is as wide and as tall as
+ * it is, cut to the box's width where its first three characters still fit, a marker where its dots do, and given up
+ * where the box is shorter than its line or narrower than a marker. `pad` is its padding across, `em` its face's size. */
+export function boxStep(words: string, name: { width: number; height: number }, box: { width: number; height: number }, em: number, pad: number): LabelStep {
+  if (!words || name.height > box.height + 0.5) return 'gone';
+  if (nameFits(name, box)) return 'whole';
+  const n = [...words].length, least = pad + ((name.width - pad) / n) * LABEL_LEAST + em;
+  if (cuttable(words) && n > LABEL_LEAST && box.width + 0.5 >= least) return 'cut';
+  return box.width + 0.5 >= pad + MARK * em ? 'marked' : 'gone';
+}
 /** A name fits where the box it stands in is as wide and as tall as it is, to half a pixel. */
 export const nameFits = (name: { width: number; height: number }, box: { width: number; height: number }) => name.width <= box.width + 0.5 && name.height <= box.height + 0.5;
 
@@ -180,8 +190,17 @@ export const partitionPainter: LayoutPainter = {
   /* A name is read against the box it stands in, and one that does not fit is hidden, keeping its box. A child's goes
    * with its parent's. Nothing written here changes a size that is read, so one run settles it. */
   measure(body) {
-    const fits = new Map<Element, boolean>();
-    for (const el of body.querySelectorAll<HTMLElement>('.uav-plot .uav-label')) fits.set(el, !!el.textContent && nameFits(el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()));
+    const labels = Array.from(body.querySelectorAll<HTMLElement>('.uav-plot .uav-label')), fits = new Map<Element, boolean>();
+    // Each is read as it stands whole, so what the last pass cut or marked is set whole first.
+    for (const el of labels) el.removeAttribute('data-label');
+    const read = labels.map((el) => ({ el, name: el.getBoundingClientRect(), box: el.parentElement!.getBoundingClientRect(), em: parseFloat(getComputedStyle(el).fontSize), pad: parseFloat(getComputedStyle(el).paddingInlineStart) * 2 }));
+    for (const { el, name, box, em, pad } of read) {
+      const words = el.textContent ?? '', step = boxStep(words, name, box, em, pad);
+      fits.set(el, step !== 'gone');
+      attr(el, 'data-label', step === 'whole' || step === 'gone' ? null : step === 'marked' ? 'mark' : step);
+      // A cut name's words take the box's width less its padding, which stands either side of them.
+      prop(el, '--uav-cut', step === 'cut' ? (box.width - pad).toFixed(2) + 'px' : null);
+    }
     for (const [el, fit] of fits) {
       const above = el.closest('.uav-kids')?.parentElement?.querySelector(':scope > .uav-head > .uav-label');
       el.toggleAttribute('data-thin', !fit || (above != null && !fits.get(above)));

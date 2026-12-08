@@ -71,7 +71,8 @@ function refused(errors: ErrorObject[]): string {
 export function check({ spec, result, catalog, rooms = ROOMS, rules: given }: { spec: Spec; result: Result; catalog: Catalog; rooms?: Room[]; rules?: Partial<ContainerRules> }): Checked {
   try {
     // What the element asks of its inputs before it paints, asked here first, so an author is told what a host would be.
-    const rules = rulesOver(given);
+    if (given != null && (typeof given !== 'object' || Array.isArray(given))) throw new Error('The rules are an object, as a host hands <ua-view> them in its "rules" property, for example { "locale": "de", "tldrValue": { "above": "instant" } }, and they are given as ' + JSON.stringify(given).slice(0, 40) + '. Leave them out for the defaults.');
+    const rules = rulesOver(given ?? undefined);
     checkRules(rules);
     checkInputs(spec, result, catalog);
     const each = spec.facet != null ? facets(spec, result, catalog, rules).map((f) => ({ key: f.key, spec: f.spec, result: f.result })) : [{ spec, result }];

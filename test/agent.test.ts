@@ -108,6 +108,8 @@ group('check: a spec read with no browser', () => {
     // And rules the element would refuse are refused here, with the same words.
     expect(check({ ...on(trend), rules: { patterns: 'yes' } as never })).toEqual({ ok: false, error: 'The rules give "patterns" as "yes". It is true or false: write true to show a pattern beside each series\' colour, or leave it out.' });
     expect(check({ ...on(trend), rules: { tldrValue: { above: 'never' } } as never })).toMatchObject({ ok: false, error: expect.stringMatching(/^The rules give "tldrValue.above" as "never"\. It is one of: instant, trend, always\./) });
+    expect(check({ ...on(trend), rules: 'de' as never })).toMatchObject({ ok: false, error: expect.stringMatching(/^The rules are an object, as a host hands <ua-view> them .* and they are given as "de"\. Leave them out for the defaults\.$/) });
+    expect(check({ ...on(trend), rules: null as never })).toEqual(check(on(trend)));
   });
 });
 
@@ -156,6 +158,8 @@ group('the server: three tools over JSON-RPC', () => {
     expect(drawn).toMatchObject({ ok: true, views: [{ layout: 'geo' }] });
     // The same shapes under a name of their own, and the fixtures' countries are `geo` again after either call.
     expect(JSON.parse(call('check_view', { spec: { query: spec.query, layers: [{ mark: 'states', encode: { x: 'state', color: 'rate' } }] }, result, catalog: states, shapes: { states: shapes } }).content[0]!.text)).toMatchObject({ ok: true, views: [{ layout: 'states' }] });
+    // A name the server had no mark for is gone again after the call: a spec that names it later is refused.
+    expect(JSON.parse(call('check_view', { spec: { query: spec.query, layers: [{ mark: 'states', encode: { x: 'state', color: 'rate' } }] }, result, catalog: states }).content[0]!.text)).toMatchObject({ ok: false });
     const map = moreSamples.map!.spec;
     expect(check(on(map))).toMatchObject({ ok: true, views: [{ layout: 'geo' }] });
     expect(call('check_view', { spec, shapes: [] })).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/^"shapes" is a GeoJSON FeatureCollection, drawn as the geo mark, or an object of them by mark name/) }] });

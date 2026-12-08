@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { boardViews, customMarks, registerMark, type Board, type Catalog, type ContainerRules, type Result, type Spec } from '@unified-analytics/core';
+import { boardViews, customMarks, registerMark, unregisterMark, type Board, type Catalog, type ContainerRules, type Result, type Spec } from '@unified-analytics/core';
 import { catalog as fixtureCatalog, runQuery, scenarios, type Scenario } from '@unified-analytics/fixtures';   // registers the custom marks too
 import { registerGeo, type Shapes } from '@unified-analytics/geo';
 import { ROOMS, check, describe, type Checked, type Room } from './index.ts';
@@ -60,14 +60,14 @@ export function shapesOf(given: unknown): Record<string, Shapes> {
   for (const [name, set] of Object.entries(named)) if (!isSet(set)) throw new Error('"shapes"' + (one ? '' : '.' + name) + ' is not a GeoJSON FeatureCollection: it needs "type": "FeatureCollection" and a "features" array, each feature with an "id" that is a value of the map\'s dimension.');
   return named as Record<string, Shapes>;
 }
-/** Run `f` with the shapes registered as the marks they are named for, and the marks as they were after it: a name
- * that was none stays registered until the server stops, since the registry holds no way to take one out. */
+/** Run `f` with the shapes registered as the marks they are named for, and the marks as they were after it: one that
+ * was there before is put back, and one that was not is taken out. */
 export function withShapes<T>(shapes: Record<string, Shapes>, f: () => T): T {
   const before = Object.keys(shapes).map((name) => [name, customMarks().get(name)] as const);
   try {
     for (const [name, set] of Object.entries(shapes)) registerGeo(set, { name });
     return f();
-  } finally { for (const [name, mark] of before) if (mark) registerMark(name, mark); }
+  } finally { for (const [name, mark] of before) if (mark) registerMark(name, mark); else unregisterMark(name); }
 }
 /** What a refusal can be done about here: where the shapes are the wrong ones, they are this tool's to take. */
 const hinted = (c: Checked, args: Record<string, unknown>): Checked => (!c.ok && args.shapes == null && /boundary shape/.test(c.error) ? { ...c, error: c.error + ' Here, pass the shapes as "shapes": a GeoJSON FeatureCollection whose ids are those values.' } : c);
@@ -105,7 +105,7 @@ export const TOOLS: Tool[] = [
       });
     } },
   { name: 'draw_view',
-    description: 'Draw a spec in a browser, as <ua-view> draws it, at a ladder of widths from 480 px to 40 px. Returns pictures of three of them, 480, 250 and 120 px wide, each named before it, where every frame and every part is saved, and what the check found: a part cut or reaching past its frame, parts that cross, a part that shows where its fit rule says it should not. A facet\'s parts are measured in each of its views, named "<part>@<value>". Slow: it starts a browser.',
+    description: 'Draw a spec in a browser, as <ua-view> draws it, at a ladder of widths from 480 px to 40 px. Returns pictures of three of them, 480, 250 and 120 px wide, each named before it, where every frame and every part is saved, and what the check found: a part cut or reaching past its frame, parts that cross, a part that shows where its fit rule says it should not. A facet\'s parts are measured in each of its views, named "<part>@<value>", and held to all of that but its fit rules, which check_view reads at each view\'s cell. Slow: it starts a browser.',
     inputSchema: { type: 'object', required: ['spec'], properties: { spec: VIEW, ...DATA, theme: { enum: ['light', 'dark'] }, height: { type: 'number', description: 'A height in px to hand the view. Left out, it takes its natural height.' } } },
     run: (args) => {
       const spec = specOf(args), given = inputs(args, spec), rules = args.rules as Partial<ContainerRules> | undefined, shapes = shapesOf(args.shapes);

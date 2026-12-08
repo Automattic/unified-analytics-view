@@ -22,6 +22,13 @@ group('describe: what can be said, as data', () => {
 });
 
 group('check: a spec read with no browser', () => {
+  it('says where bar layers in one list are drawn over one another, which it does not refuse', () => {
+    const spec: Spec = { spec: 'view/0', query: { metrics: ['visitors', 'pageviews'], by: ['page'], range: '28d' },
+      layers: [{ mark: 'bar', encode: { x: 'visitors', y: 'page' } }, { mark: 'bar', encode: { x: 'pageviews', y: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }] };
+    const c = check(on(spec));
+    if (!c.ok) throw new Error(c.error);
+    expect(c.views[0]!.made.find((b) => b.what === 'drawn over one another')?.why).toMatch(/"pageviews" is painted over "visitors"/);
+  });
   it('every sample is drawn: a sentence, a layout, where each part comes from, and at each room what shows and why', () => {
     for (const [name, { spec }] of Object.entries({ ...samples, ...moreSamples })) {
       const c = check(on(spec));

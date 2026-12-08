@@ -71,3 +71,25 @@ describe('explain', () => {
     expect(e.entries.at(-1)!.what).toMatch(/^drawn as "/);
   });
 });
+
+describe('bar layers in one list, drawn over one another', () => {
+  const layered = (first: string, second: string): Spec => ({ spec: 'view/0', query: { metrics: ['visitors', 'pageviews'], by: ['page'], range: '28d' },
+    layers: [{ mark: 'bar', encode: { x: first, y: 'page' } }, { mark: 'bar', encode: { x: second, y: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }] });
+  const over = (spec: Spec) => explain(spec, runQuery(spec.query), catalog).entries.filter((b) => b.what === 'drawn over one another');
+  it('says so, and in how many rows the later bar hides the earlier one wholly', () => {
+    const spec = layered('visitors', 'pageviews'), rows = runQuery(spec.query).rows, hid = rows.filter((r) => (r.pageviews as number) >= (r.visitors as number)).length;
+    const [b, ...more] = over(spec);
+    expect(more).toEqual([]);
+    expect(b).toMatchObject({ from: 'layers[0], layers[1]' });
+    expect(b!.why).toBe('a list draws each bar layer from zero in its row\'s one track, in layer order and in one paint, so "pageviews" is painted over "visitors" and hides it wholly in ' + hid + ' of ' + rows.length + ' rows');
+    expect(b!.lever).toMatch(/stack/);
+  });
+  it('says so where no row is hidden, since a longer later value would be', () => {
+    const [b] = over(layered('pageviews', 'visitors'));
+    expect(b!.why).toMatch(/"visitors" is painted over "pageviews"$/);
+  });
+  it('says nothing of a bar behind a measured one, or of bars that run from zero apart', () => {
+    for (const name of ['bullet', 'tornado', 'pages', 'conversions']) expect(over(all[name]!.spec), name).toEqual([]);
+  });
+});
+

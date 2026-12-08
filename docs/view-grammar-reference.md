@@ -118,7 +118,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **Totals come from the engine.** A view never sums the rows it receives, since many metrics do not add up.
 - **Unknown is null, not zero.** A null is written as a dash, compared with nothing, and nothing is a share of it.
 - **A companion is in its metric's unit,** unless the catalog has an entry under the companion's whole name: `"pageviews@rank": { "label": "Rank", "unit": "rank", "polarity": "down" }`. Core reads no suffix to know a unit.
-- **A time is said as the engine wrote it.** Its date and time of day are read from the string and no offset is applied, so `2026-09-08T00:00:00+02:00` is "Sep 8" on every machine and the viewer's zone is never asked. The forms are a day (`2026-09-08`), a day and time, a month (`2026-09`) and an ISO week (`2026-W36`). Any other value of a time dimension is an error that names these. The grain is read from the value, and no zone is handed to a view (Decided 71).
+- **A time is said as the engine wrote it.** Its date and time of day are read from the string and no offset is applied, so `2026-09-08T00:00:00+02:00` is "Sep 8" on every machine and the viewer's zone is never asked. The forms are a day (`2026-09-08`), a day and time, a month (`2026-09`), a year (`2026`, which may come as the number 2026) and an ISO week (`2026-W36`). A year is said as the locale says a year: "2026", and "2026年" in Japanese. Any other value of a time dimension is an error that names these. The grain is read from the value, and no zone is handed to a view (Decided 71).
 
 ---
 

@@ -29,11 +29,11 @@ describe('fitBeside', () => {
     // Under the least a plot is drawn in beside a number, the marks go by the rule that always took them, and this one is not asked.
     expect(held(125)).toBeNull();
   });
-  it('in a box, the note goes before the plot does, and then the plot: the number alone', () => {
+  it('in a box, the note goes before the plot does, and then the plot: the number alone, which has its note again', () => {
     // The number is 52 px, the gap under it 1.2 em and the least bare plot 3.45 em: 114 px, and 16 more for the note.
     expect([held(171, 130), held(171, 129), held(171, 114), held(171, 113)]).toEqual([
       { held: ['beside'], number: 'delta-short' }, { held: ['beside'], number: 'delta-short no-note' },
-      { held: ['beside'], number: 'delta-short no-note' }, { held: ['beside', 'under'], number: 'delta-short no-note' }]);
+      { held: ['beside'], number: 'delta-short no-note' }, { held: ['beside', 'under'], number: 'delta-short' }]);
   });
 });
 

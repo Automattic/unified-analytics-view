@@ -259,7 +259,7 @@ export function numberNeed(of: Exclude<NonNullable<FitRule['of']>, 'beside' | 'u
  * as it is set there, which is its last form, small and short, then the gap, and room enough over the two that the
  * marks keep the rule's `share` of the view. Under the number, in a box: the number's height as its own rules have set
  * it (`set`), without its note, the gap under a number that stands over its marks, and the least a bare plot is drawn
- * in. The note is given up before the marks are: its own rule is asked for their room too (`fitTo`). */
+ * in. Where the marks have that room, the note is given up before they are: its own rule is asked for their room too (`fitTo`). */
 export function arrangedNeed(rule: FitRule, sizes: NumberSizes, em: number = EM, set: Record<string, string> = {}): FitRule['needs'] {
   const last = sizes.forms.at(-1), now = sizes.forms.find((f) => f.fit === formOf(set)) ?? last;
   if (!last || !now) return {};
@@ -365,10 +365,23 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
     const need = arrangedNeed(r, sizes, em);
     if (shortOf(room[r.container], need)) hold(r, asked(r, need));
   }
+  // The marks under the number, in a box: asked once the number's value has its form, and before its note is asked.
+  // Where the box has no room for the two, the marks go, and the note is then asked as a number alone has it asked.
+  let asked_under = false;
+  const under = () => {
+    if (asked_under || !sizes) return;
+    asked_under = true;
+    if (over()) for (const r of rules) {
+      if (r.of !== 'under' || !mine(r)) continue;
+      const need = arrangedNeed(r, sizes, em, fit.set);
+      if (shortOf(room[r.container], need)) hold(r, asked(r, need));
+    }
+  };
   if (sizes && fit.parts.includes('number') && !beside()) for (const r of rules) {
     if (!r.of || arranged(r)) continue;
+    if (r.of === 'note' || r.of === 'number') under();
     const need = numberNeed(r.of as Parameters<typeof numberNeed>[0], sizes, fit.set);
-    // Over bare marks, in a box, the note goes before they do: it is asked for their room with its own.
+    // Over bare marks that have their room, the note goes before they do: it is asked for their room with its own.
     if (r.of === 'note' && need.block != null && over()) need.block += UNDER * em;
     if (!shortOf(room[r.container], need)) continue;
     const held = asked(r, need);
@@ -379,12 +392,8 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
     fit.parts = ['prose'];
     break;
   }
-  // The marks under the number, in a box: the number has taken its form by now, and has its note or has given it up.
-  if (sizes && over()) for (const r of rules) {
-    if (r.of !== 'under' || !mine(r)) continue;
-    const need = arrangedNeed(r, sizes, em, fit.set);
-    if (shortOf(room[r.container], need)) hold(r, asked(r, need));
-  }
+  // Where a container's rules have none of the number's own, the marks under it are asked all the same.
+  if (!fit.parts.includes('prose')) under();
   // Whole rows, last: what stands with them has taken its form by now.
   const count = scene.rows?.length ?? 0;
   if (count && fit.parts.includes('rows')) for (const r of rules) {

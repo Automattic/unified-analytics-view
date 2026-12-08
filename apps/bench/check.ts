@@ -23,7 +23,7 @@
  * With no capture, the latest. Writes check.json and check.md into the capture; with `against`, says what is new and
  * what is gone since that one. */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { FIT_RULES, fitTo, type Fit, type FitRule, type Rooms } from '@unified-analytics/core';
+import { FIT_RULES, fitTo, queried, type Fit, type FitRule, type Rooms } from '@unified-analytics/core';
 import type { Record } from './capture.ts';
 
 /** Pairs drawn one over the other on purpose: labels on their points, the ring's labels and its number on the ring, and what runs down a list over its rows. */
@@ -116,7 +116,8 @@ const box = (b?: number[]) => (b ? { inline: b[2]!, block: b[3]! } : null);
 /** Each part's promise, read off the fit rules: where it goes, and what takes its place. */
 function contracts(): string {
   const by = new Map<string, string[]>();
-  for (const f of FIT_RULES) for (const p of f.hide.filter((p) => PARTS.has(p))) {
+  // A rule whose need is the content's own has no em to say here.
+  for (const f of FIT_RULES.filter(queried)) for (const p of f.hide.filter((p) => PARTS.has(p))) {
     const needs = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
     by.set(p, [...(by.get(p) ?? []), `${f.layout}: needs ${needs} of the ${f.container}${f.show?.length ? `; else ${f.show.join(', ')} shows` : ''}`]);
   }

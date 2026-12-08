@@ -212,7 +212,7 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
     // A cell is 0.3 em on a whole px, 4 at the default type. Five slots of six and a comma of four, less the last column, and a cell on each side: 35.
     const said = numberSizes(nodes)!;
     expect(said.forms).toEqual([{ fit: '', inline: 140, block: 60 }, { fit: 'short', inline: 116, block: 60 }, { fit: 'small short', inline: 116, block: 60 }]);
-    expect([said.screen, said.note!.block, Math.round(said.delta!), Math.round(said.note!.inline)]).toEqual([4, 16, 158, 110]);
+    expect([said.screen, said.note!.block, Math.round(said.delta!), Math.round(said.note!.inline)]).toEqual([4, 16, 166, 110]);
     // In larger type the cells are larger, on a whole px still.
     expect([numberSizes(nodes, 20)!.forms[0], numberSizes(nodes, 15)!.screen]).toEqual([{ fit: '', inline: 210, block: 90 }, 5]);
     // A value alone is its seven rows and a cell over and under. One with a note keeps the row that parts them. A pulse before it is counted on both sides, as the ruler counts it.
@@ -263,6 +263,8 @@ describe('a bare plot beside the number', () => {
     // The note under the number is 16 px more, and goes before the plot does.
     const note = (h: number) => !run(trend, 250, h).fit.hidden.includes('number.note');
     expect([note(138), note(137), how(250, 137)]).toEqual([true, false, ['number plot', 'over']]);
+    // Alone, the number has its note wherever a number alone has: the plot's room is no longer asked of it.
+    expect([note(121), note(100), note(75)]).toEqual([true, true, false]);
     // A box that short and wide enough keeps the plot beside the number, as it did.
     expect(how(500, 100)).toEqual(['number plot', 'side']);
   });

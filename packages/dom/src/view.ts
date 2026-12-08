@@ -647,11 +647,15 @@ export class UaView extends Base {
     let fit: string | null = null, prose = false;
     if (number.getClientRects().length) {
       const beside = body.getClientRects().length > 0 && body.offsetTop < number.offsetTop + number.offsetHeight;
+      // The room and the ruler are read in the page's px, and a type size in the element's own: under a transform the
+      // two differ, and a need in em is asked in the px the room is in.
+      const scale = this.#room.offsetWidth ? box.width / this.#room.offsetWidth : 1;
       // Beside the marks, whether they keep their share of the view is a rule's to say, and what becomes of them where
       // they do not (core's `arranged`): the figure names the rules that hold, and the stylesheet compiled from them
       // answers. The number is then no longer beside its marks, and takes the form its own rules say.
-      const held = beside && this.#drawn ? fitBeside(this.#drawn.scene, this.#drawn.marks, { view: room, number: sizes, em: parseFloat(getComputedStyle(fig).fontSize) || EM }, this.#fits) : null;
-      if (held) { fig.setAttribute('data-held', held.held.join(' ')); fit = held.number; prose = fit == null; }
+      const held = beside && this.#drawn ? fitBeside(this.#drawn.scene, this.#drawn.marks, { view: room, number: sizes, em: (parseFloat(getComputedStyle(fig).fontSize) || EM) * scale }, this.#fits) : null;
+      // The plot has moved, so it is set on whole px again where it now stands.
+      if (held) { fig.setAttribute('data-held', held.held.join(' ')); fit = held.number; prose = fit == null; pixels(fig); }
       else if (beside) {
         // Beside the marks the layout's own rules set the number, so it is measured as it stands. A note that
         // makes it taller than the box is given up before the number is, as fitNumber does for a number alone.

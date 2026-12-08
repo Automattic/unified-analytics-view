@@ -53,7 +53,8 @@ export function paintAxes(body: HTMLElement, scene: Scene, far = false): HTMLEle
  * in thin()'s order, no two standing closer than `gap`. One a fit rule has hidden has no box and is passed over, and
  * so is one that is leaving. Each is placed from its ratio, not read where it stands: a label may be on its way.
  * `inside` gives up a label that would run past the axis's far edge before the rest are thinned, for a layout whose
- * labels are not anchored to stay in: whatever holds the view may clip there. */
+ * labels are not anchored to stay in: whatever holds the view may clip there. Along x it gives up one that would run
+ * past the near edge of the body too: the room beside the plot, under the y axis, it may take, and no more. */
 export function thinAxis(body: HTMLElement, axis: 'x' | 'y', { gap = 0.45, inside = false } = {}): void {
   const box = body.querySelector<HTMLElement>(axis === 'x' ? '.uav-x-axis' : '.uav-y-axis');
   if (!box) return;
@@ -61,12 +62,13 @@ export function thinAxis(body: HTMLElement, axis: 'x' | 'y', { gap = 0.45, insid
   thinLabels(box, ':scope > span:not([data-exit])', (all) => {
     // The gap two labels keep is in the view's em, which the axis is set in. What is measured is in px.
     const room = box.getBoundingClientRect()[size], unit = parseFloat(getComputedStyle(box).fontSize);
+    const near = axis === 'x' ? body.getBoundingClientRect().left - box.getBoundingClientRect().left : -Infinity;
     const spans = all.map((el) => {
       // A label stands about its ratio, or from it or up to it where it is anchored at an end.
       const s = el.getBoundingClientRect()[size], lo = Number(el.style.getPropertyValue(at)) * room - s * ({ start: 0, end: 1 }[el.dataset.anchor ?? ''] ?? 0.5);
       return { lo, hi: lo + s, rank: Number(el.dataset.rank ?? el.dataset.order) || 0 };
     });
-    const fits = spans.map((s) => !inside || s.hi <= room + 1), gone = thin(spans.filter((_, i) => fits[i]), gap * unit);
+    const fits = spans.map((s) => !inside || (s.hi <= room + 1 && s.lo >= near - 1)), gone = thin(spans.filter((_, i) => fits[i]), gap * unit);
     return all.map((_, i) => !fits[i] || !!gone[fits.slice(0, i).filter(Boolean).length]);
   });
 }

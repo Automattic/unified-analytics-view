@@ -369,8 +369,9 @@ describe('the labels along a plot\'s foot', () => {
   function thinned(of: [x: number, anchor: string, w: number][]): boolean[] {
     const body = document.body.appendChild(document.createElement('div')), axis = body.appendChild(document.createElement('div'));
     axis.className = 'uav-x-axis'; axis.style.fontSize = '10px';
-    const box = (width: number) => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 12, width, height: 12, toJSON: () => ({}) }) as DOMRect;
-    axis.getBoundingClientRect = () => box(300);
+    const box = (width: number, left = 0) => ({ x: left, y: 0, left, top: 0, right: left + width, bottom: 12, width, height: 12, toJSON: () => ({}) }) as DOMRect;
+    // The body is 340 wide, and the axis its last 300: the y axis takes the 40 beside it.
+    body.getBoundingClientRect = () => box(340, -40); axis.getBoundingClientRect = () => box(300);
     const spans = of.map(([x, anchor, w]) => {
       const el = axis.appendChild(document.createElement('span'));
       el.style.setProperty('--uav-x', String(x)); el.setAttribute('data-anchor', anchor);
@@ -380,9 +381,12 @@ describe('the labels along a plot\'s foot', () => {
     cartesian.measure!(body, { inline: 300, block: null }); body.remove();
     return spans.map((el) => el.hasAttribute('data-thin'));
   }
-  it('gives up a label centred on a band near the far edge that would run past it, and keeps one anchored to end there', () => {
+  it('gives up a label centred on a band near an edge that would run past the view there, and keeps one anchored to end there', () => {
     // The last ends 15 px past the axis: cut by whatever holds the view, "2015" would read as "201".
     expect(thinned([[0.1, 'middle', 30], [0.5, 'middle', 30], [0.95, 'middle', 60]])).toEqual([false, false, true]);
     expect(thinned([[0.1, 'middle', 30], [0.5, 'middle', 30], [1, 'end', 60]])).toEqual([false, false, false]);
+    // At the near edge it may take the room under the y axis, and no more: "/analytics-without-cookies" ran off the view.
+    expect(thinned([[0.05, 'middle', 100], [0.5, 'middle', 30]])).toEqual([false, false]);
+    expect(thinned([[0.05, 'middle', 120], [0.5, 'middle', 30]])).toEqual([true, false]);
   });
 });

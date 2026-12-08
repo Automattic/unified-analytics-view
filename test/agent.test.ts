@@ -114,6 +114,7 @@ group('check: a spec read with no browser', () => {
     expect(ruled.views[0]!.sentence).not.toBe(plain.views[0]!.sentence);
     // And rules the element would refuse are refused here, with the same words.
     expect(check({ ...on(trend), rules: { patterns: 'yes' } as never })).toEqual({ ok: false, error: 'The rules give "patterns" as "yes". It is true or false: write true to show a pattern beside each series\' colour, or leave it out.' });
+    expect(check({ ...on(trend), rules: { select: 'no' } as never })).toEqual({ ok: false, error: 'The rules give "select" as "no". It is true or false: write false where the host keeps no selection, or leave it out.' });
     expect(check({ ...on(trend), rules: { tldrValue: { above: 'never' } } as never })).toMatchObject({ ok: false, error: expect.stringMatching(/^The rules give "tldrValue.above" as "never"\. It is one of: instant, trend, always\./) });
     expect(check({ ...on(trend), rules: 'de' as never })).toMatchObject({ ok: false, error: expect.stringMatching(/^The rules are an object, as a host hands <ua-view> them .* and they are given as "de"\. Leave them out for the defaults\.$/) });
     expect(check({ ...on(trend), rules: null as never })).toEqual(check(on(trend)));

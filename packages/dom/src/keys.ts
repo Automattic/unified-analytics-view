@@ -357,6 +357,8 @@ ${SERIES_KEYS}:focus-visible { ${FOCUS.inside} }
 ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 /* An entry that can be chosen says so to the pointer, as a row's entry of a whole does: it is no text to select. */
 :is(${SERIES_KEYS} > [role="option"], .uav-legend > [data-row]) { cursor: pointer; }
+/* Where the host keeps no selection, choosing an entry activates nothing, so it is not offered to the pointer. */
+.uav:not([data-select]) :is(${SERIES_KEYS} > [role="option"], .uav-legend > [data-row]) { cursor: auto; }
 /* Selected: what the host keeps picked is framed (SELECTED in tokens.ts), every atom of it that is a mark, a row or a
  * swatch, in any layout: these rules name what a thing is, and no layout. Every one asks for the state, so a view with
  * nothing selected is drawn by none of them. A mark that stands free wears the frame round it, and is lifted over its
@@ -604,6 +606,7 @@ export class Keys {
   /** Whether a drag along the points is a run: they are a plot's, across it, and the dimension along them is a time
    * or a number. The order a categorical dimension is drawn in is no order of its values, as with Shift (core's select). */
   #runs(): boolean {
+    if (KEEPS_NONE.has(this.#host)) return false;
     const box = this.#box(), type = this.#x == null ? undefined : this.#catalog?.dimensions[this.#x]?.type;
     return !!box && box.classList.contains('uav-hits') && box.dataset.hits === 'x' && (type === 'time' || type === 'number');
   }
@@ -700,7 +703,9 @@ export class Keys {
   }
   /** Say what is selected to assistive technology: each thing that can be chosen says whether it is, as the state says to a stylesheet. */
   #say(): void {
-    this.#body.querySelectorAll(CHOSEN).forEach((el) => attr(el, 'aria-selected', String(el.hasAttribute(STATE.selected))));
+    // Where the host keeps no selection, nothing can be selected, and nothing says whether it is.
+    const none = KEEPS_NONE.has(this.#host);
+    this.#body.querySelectorAll(CHOSEN).forEach((el) => attr(el, 'aria-selected', none ? null : String(el.hasAttribute(STATE.selected))));
     for (const el of Array.from(this.#box()?.children ?? [])) { const c = this.#called.get(el); if (c) attr(el, 'aria-label', this.#named(el, c.says, c.pair)); }
   }
   // What each point was last called, and the one series' row it was called by where a series is chosen in it, before
@@ -923,8 +928,14 @@ export function chooseItem(holder: HTMLElement, el: HTMLElement | null, how: How
  * that does to the selection: the host folds the proposal into the filter it keeps (core's select(), or boardSelect()
  * for a board) and sets the result back on the view (`selected`). */
 function propose(from: Element, key: string | null, where: Where, how: Gesture): void {
+  if (KEEPS_NONE.has(from)) return;
   from.dispatchEvent(new CustomEvent('ua-select', { bubbles: true, composed: true, detail: { key, where, how } }));
 }
+
+/* The views whose host keeps no selection (`rules.select` false): they propose none, by a click, a key or a drag. */
+const KEEPS_NONE = new WeakSet<Element>();
+/** Say whether a view's host keeps a selection. Where it keeps none, the view proposes none and offers no drag. */
+export function keepsSelection(view: Element, keeps: boolean): void { if (keeps) KEEPS_NONE.delete(view); else KEEPS_NONE.add(view); }
 
 /* The things that can be chosen, by the role each has: what says whether it is selected. */
 const CHOSEN = '[role="option"], [role="gridcell"], [role="treeitem"]';

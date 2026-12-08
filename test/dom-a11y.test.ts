@@ -14,7 +14,7 @@ const box = { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10, x: 
 Object.defineProperty(Element.prototype, 'getBoundingClientRect', { configurable: true, value: () => box });
 Object.defineProperty(Element.prototype, 'getClientRects', { configurable: true, value: () => [box] });
 
-function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown }): Promise<UaView> {
+function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown; rules?: unknown }): Promise<UaView> {
   const view = document.body.appendChild(new UaView());
   return new Promise((done, fail) => {
     const late = setTimeout(() => fail(new Error('the view said nothing in two seconds: state ' + view.getAttribute('state'))), 2000);
@@ -53,6 +53,24 @@ describe('what is selected, said', () => {
     // Only an option is named: what is not on show is its holder's picture.
     for (const el of holder.querySelectorAll('[role="presentation"]')) expect(el.hasAttribute('aria-label')).toBe(false);
     view.remove();
+  });
+});
+
+describe('a view whose host keeps no selection', () => {
+  it('says of nothing whether it is selected, and proposes nothing when a point or a row is activated', async () => {
+    for (const name of ['trend', 'pages']) {
+      const spec = all[name]!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog, rules: { select: false } }), root = view.shadowRoot!;
+      let said = 0;
+      view.addEventListener('ua-select', () => said++);
+      const options = [...root.querySelectorAll('.uav-body [role="option"]')];
+      expect(options.length).toBeGreaterThan(2);
+      expect(options.filter((o) => o.hasAttribute('aria-selected'))).toEqual([]);
+      const holder = root.querySelector<HTMLElement>('.uav-body [tabindex="0"]')!, press = (key: string) => holder.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      press('ArrowDown'); press('ArrowRight'); press('Enter'); press(' ');
+      expect(holder.querySelector('[data-focus]')).not.toBeNull();       // the keys still step, and focus is drawn
+      expect(said).toBe(0);
+      view.remove();
+    }
   });
 });
 

@@ -104,7 +104,7 @@ export function measurePoints(body: HTMLElement): void {
   thinLabels(holder, ':scope > span:not([data-exit])', (labels) => {
     // The holder is set in the view's face, so its font size is the view's em: what a dot and the gap over it are in.
     const room = holder.getBoundingClientRect(), unit = parseFloat(getComputedStyle(holder).fontSize);
-    return settleFree(labels, (el) => {
+    const gone = settleFree(labels, (el) => {
       const r = el.getBoundingClientRect(), c = num(el, '--uav-x') * room.width, mid = c - r.width / 2, x = centred(c, r.width, 0, room.width);
       prop(el, '--uav-nudge', x - mid + 'px');
       // Over its point, clear of the dot. A note that would stand out of the room over the plot there (PLOT_TOP) stands under its point, where the plot has the room under it.
@@ -112,6 +112,9 @@ export function measurePoints(body: HTMLElement): void {
       el.toggleAttribute('data-under', under);
       return { x, y: under ? at + clear : at - clear - r.height, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
     }, CLEAR * unit);
+    // One kept whole that was nudged in off its own place is moved, as the rules say it, for explain().
+    labels.forEach((el, i) => { if (!gone[i] && !el.dataset.label && Math.abs(num(el, '--uav-nudge')) >= 0.5) el.setAttribute('data-label', 'moved'); });
+    return gone;
   });
 }
 

@@ -400,7 +400,7 @@ export class UaView extends Base {
       if (moved) out.push({ part: p, what: moved + ' labels moved', from: from(p), why: 'measured: at their own place they would run past the view or meet the labels beside them, so they stand off it, over their point' });
       if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given, and are said whole where the pointer is over them' });
       if (marked) out.push({ part: p, what: marked + ' labels marked', from: from(p), why: 'measured: not even their first three characters have room, so a marker stands in for each, and says it whole where the pointer is over it' });
-      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: a tick or a value that would meet the labels beside it, or a name a sample of its line left out, where the sample keeps more names read than markers would' });
+      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: a tick or a value with no room beside its neighbours, or a name with no room even for its marker, or that an even sample of a crowded line left out' });
     }
     return out;
   }

@@ -124,11 +124,12 @@ export const FIT_RULES: FitRule[] = [
   { id: 'axes',      layout: 'cartesian', container: 'view', needs: LEAST.plot,
     hide: ['x-axis', 'y-axis', 'y-axis-2', 'grid', 'axis:2', 'size'], show: ['number'], set: { arrange: 'side', dots: 'one' } },
   // A plot told apart by colour has a legend, which becomes a label at the end of each line. That is for a view with
-  // a line or an area in it: bars have no ends to label, so their legend has nothing to give way to and stays. Both go
+  // a line or an area in it, and only where every entry has a line end (`ends`, hasOf): bars and dots have no ends to
+  // label, so a legend with an entry for them has nothing to give way to and stays. Both go
   // when the axes do, and the colours go with them: a bare plot's series are in one paint, as a split by `detail` is.
-  { id: 'legend',      layout: 'cartesian', mark: 'line', container: 'view', needs: LEAST.plotLegend,
+  { id: 'legend',      layout: 'cartesian', mark: 'line', has: 'ends', container: 'view', needs: LEAST.plotLegend,
     hide: ['legend'], show: ['labels'] },
-  { id: 'legend-area', layout: 'cartesian', mark: 'area', container: 'view', needs: LEAST.plotLegend,
+  { id: 'legend-area', layout: 'cartesian', mark: 'area', has: 'ends', container: 'view', needs: LEAST.plotLegend,
     hide: ['legend'], show: ['labels'] },
   { id: 'labels',      layout: 'cartesian', container: 'view', needs: LEAST.plot,
     hide: ['labels', 'legend', 'ramp'], set: { split: 'plain' } },   // and a ramp, which has no shorter form a bare plot has room for
@@ -282,7 +283,12 @@ export interface FitView { marks?: string[]; fills?: (preset: string) => boolean
 
 /** What a view has, for a rule that is for one kind of view (`has`): each part its scene shows, and `track` where a
  * row's track stands beside its label. A surface says the same of its figure, for the compiled rules to ask. */
-export const hasOf = (scene: { parts: string[]; track?: string | undefined }): string[] => (scene.track && !scene.parts.includes('track') ? [...scene.parts, 'track'] : scene.parts);
+export const hasOf = (scene: { parts: string[]; track?: string | undefined; nodes?: readonly { part: string; key?: string }[] }): string[] => {
+  const has = scene.track && !scene.parts.includes('track') ? [...scene.parts, 'track'] : scene.parts;
+  // `ends`: every entry of the legend has a label where its line ends, so the labels may stand for it. A dot or a bar has no end.
+  const keyed = (scene.nodes ?? []).filter((n) => n.part === 'legend' && n.key?.startsWith('legend:')), labelled = new Set((scene.nodes ?? []).filter((n) => n.part === 'labels').map((n) => n.key));
+  return keyed.length && keyed.every((n) => labelled.has('label:' + n.key!.slice(7))) ? [...has, 'ends'] : has;
+};
 
 /** A view at a room, read off its fit rules with no browser. It is the reading a stylesheet compiled from the same
  * rules gives (`compileFitRules` in packages/dom): every rule of the layout whose container is short of its need

@@ -440,7 +440,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 | `radial` | Anything on `angle` | `arc`s about one centre, a `unit`'s seats, and the plot's `line`, `area` and `dot` bent about it |
 | a custom mark's name | A layer with that mark | What the mark draws, and the plot's `text` at its places |
 
-**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional.
+**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional. Where a row has no room for every column, the first column of values stays and the rest are given up from the last, in the order the layers are written: the column that matters most is written first. A layer's `role` does not rank a column.
 
 ```json
 "layers": [

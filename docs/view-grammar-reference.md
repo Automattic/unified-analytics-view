@@ -271,7 +271,7 @@ Not built: a second line of words, a label that is moved clear of the line it st
   "layers": [{ "mark": "bar", "encode": { "x": "page", "y": "visitors", "color": "page_conversion" } }] }
 ```
 
-**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
+**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side in a plot, each in a slot of its band. A bar with two ends (`y2`) takes no slot: it floats across its whole band, over what else is there, as a box stands over its whiskers. So floating bars of several layers lie over one another, and do not sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
 
 **A facet** (Decided 26 and 45). `facet` names a dimension in the query's `by`, and the spec is a view for each of its values, in the engine's order. With the facet as the only dimension each view is a number: an instrument panel.
 

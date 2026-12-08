@@ -126,7 +126,11 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   const PR = new Intl.PluralRules(locale), OR = new Intl.PluralRules(locale, { type: 'ordinal' });
   const say: Formats['say'] = (word, values = {}, count) => {
     const w: Word = words[word] ?? WORDS[word], form = typeof w === 'string' ? w : (count != null && w[(word === 'nth' ? OR : PR).select(count)]) || w.other;
-    return form.replace(/\{(\w+)(?::(lower|plural))?\}/g, (_: string, name: string, as?: string) => { const v = values[name] ?? ''; return as === 'plural' ? many(count ?? 0, v.toLowerCase()) : as ? v.toLowerCase() : v; });
+    // A full stop that ends the sentence after a name that ends one already ("Petroleum Eng.", "Who?") is not said twice.
+    return form.replace(/\{(\w+)(?::(lower|plural))?\}(\.$)?/g, (_: string, name: string, as?: string, stop?: string) => {
+      const v = values[name] ?? '', said = as === 'plural' ? many(count ?? 0, v.toLowerCase()) : as ? v.toLowerCase() : v;
+      return said + (stop && !/[.?!…]$/.test(said) ? stop : '');
+    });
   };
   const NF = new Intl.NumberFormat(locale), CF = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   // A number that is said beside a unit of its own: a decimal at most, and no grouping. And one of two digits, for the seconds of "2m 05s".

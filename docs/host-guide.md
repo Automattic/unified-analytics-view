@@ -109,7 +109,8 @@ A view gives way part by part as its room shrinks, and the needs are in em of th
 
 | A view | Keeps | While the view has across, and in a box tall |
 |---|---|---|
-| A plot | Its axes and its key | 21 em and 9 em |
+| A plot | Its axes, and a legend of bars or a ramp | 21 em and 9 em |
+| A plot of dots sized by a metric | Its key to sizes whole, where under that it keeps its largest step | 24 em and 12 em |
 | A plot of lines or areas told apart by colour | Its legend, where under that its lines are labelled at their ends | 24 em and 13.5 em |
 | A plot | A label on each point | 25.5 em and 13.5 em |
 | A plot | The date in the middle of its x axis | 28.5 em |

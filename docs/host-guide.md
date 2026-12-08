@@ -45,6 +45,14 @@ registerGeoPainters();      // a painter for every name registerGeo has been giv
 
 The Sankey and the treemap register the same way, with nothing handed to them: `registerLink()` and `registerLinkPainter()` from `@unified-analytics/flow` and `@unified-analytics/flow/dom`, and `registerPartition()` and `registerPartitionPainter()` from `@unified-analytics/partition` and its `/dom`.
 
+## What stands round a view is the host's
+
+A view draws its marks, its keys, its number and its sentence. It draws no title, subtitle, source line or notes: those are the host's markup, beside the view, and every recreation host set them with ease in both themes, at 720, 480 and 320 px.
+
+- **`spec.title` is not drawn.** It is the view's name to assistive technology, on its figure, and its table's caption. So a heading the host shows over the view says the same thing again: write it in the same words as the title, so that what is seen and what is heard agree.
+- **A note that points at a datum is the spec's, not the host's.** A host cannot place anything on a mark. A `rule` or a `dot` at a value of x, with its `label` (reference, section 6), stays on its point at every width, gives way when the room does, and is said in the readout and the table. A host's own note stands beside the view as text. Where x is a metric, as in a scatter, a dot at a value is refused: such a note has no place yet (reference, Open 27).
+- **A list's text is inset.** A row's name and its values are padded 0.6 em of the view's type on each side, so a list's names start 0.6 em in from the view's edge. A host title that is to line up with them is indented by that much, in the view's type and not its own.
+
 ## What the container decides
 
 A view is sized, themed and worded by where it lands. A host sets these on the element round the view, once.

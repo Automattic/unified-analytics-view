@@ -103,6 +103,27 @@ Two cautions:
 - **Do not give `--ua-charts-font-size-label` in em**, other than `1em`: it applies twice. Size a view by its container's `font-size`.
 - **A pixel face needs whole pixels.** Ans Mono is eight to the em, so Spacefast sets its two sizes in em on a whole step of its grid: `round(0.615em, 4px)`.
 
+## The room a view gives way at
+
+A view gives way part by part as its room shrinks, and the needs are in em of the view's type: its own `font-size`, which is `--ua-charts-font-size-label` where a theme sets it and its container's where none does. They are core's `FIT_RULES`. These are the ones a host's own furniture most often has to follow:
+
+| A view | Keeps | While the view has across, and in a box tall |
+|---|---|---|
+| A plot | Its axes and its key | 21 em and 9 em |
+| A plot of lines or areas told apart by colour | Its legend, where under that its lines are labelled at their ends | 24 em and 13.5 em |
+| A plot | A label on each point | 25.5 em and 13.5 em |
+| A plot | The date in the middle of its x axis | 28.5 em |
+| A plot | Its marks, bare beside the number, where it has lost its axes | 11.4 em and 3.45 em |
+| A list | One row: its label across, and a row tall | 6.75 em and 2.1 em |
+| A facet | Its views side by side, before they wrap | 15 em a view |
+
+Under the least of these the view is its number alone, or its sentence where the number has no room. A plot of points, a scatter, has no bare form: under its axes' room it is its number. `explain()` in core, and `check()` in `packages/agent`, say which rule holds at a room, with what it needs and what the room has.
+
+So a host's axis title, or a key of its own, can go when the view's axes do: a container query in em, on an element as wide as the view and with the view's type size, asks what the view's rule asks. The repository's theme sizes the view's type by its container's width, so where the two have to agree to the pixel, read the size off the view. The view says nothing when it changes form, and its classes inside the shadow root are its own.
+
+- **In a `.ua-stack`, a view takes its natural height.** Only the widths above count, a plot is as tall as it is built, and a list shows every row the result has. A long table goes in a stack, inside a box of the host's own that scrolls.
+- **In a `.ua-row`, a view is handed a box.** It shows the whole rows that fit in it and leaves the rest out: a list does not scroll. Give a row a height. One with none hands its view no height: the view still says it is drawn, and its sentence spills over what comes after.
+
 ## Selecting, and zooming
 
 A view keeps no selection and filters no row. It proposes, and the host decides.

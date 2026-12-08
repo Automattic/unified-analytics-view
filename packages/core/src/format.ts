@@ -20,19 +20,21 @@ export const LOCALE = 'en-US';
  * time as if it were UTC, and `form` how it is said.
  * ponytail: the grain is read from the value, since neither the catalog nor the result states it. So the midnight bucket
  * of an hourly result is a `day`, as a day is. When the result says its grain, branch on that here. */
-export function timeOf(iso: string): { t: number; form: 'year' | 'month' | 'hour' | 'day' } {
+export function timeOf(value: string | number): { t: number; form: 'year' | 'month' | 'hour' | 'day' } {
+  // A year that comes as a number is the year in four digits: 800 is "0800".
+  const iso = typeof value === 'number' && Number.isInteger(value) && value > 0 && value < 10000 ? String(value).padStart(4, '0') : String(value);
   const m = TIME.exec(iso), w = WEEK.exec(iso);
   let t = NaN;
   if (m) {
     const at = m[1] + '-' + (m[2] ?? '01') + '-' + (m[3] ?? '01') + 'T' + (m[4] ?? '00') + ':' + (m[5] ?? '00') + ':' + (m[6] ?? '00') + '.000Z';
     t = Date.parse(at);
-    if (isNaN(t) || new Date(t).toISOString() !== at) t = NaN;            // February 30 and 24:00 are no time, and are not carried over
+    if (isNaN(t) || new Date(t).toISOString() !== at || m[1] === '0000') t = NaN;   // February 30 and 24:00 are no time, and are not carried over; nor is a year 0, which would be said as the year 1
   } else if (w) {
     const jan4 = Date.UTC(+w[1]!, 0, 4);                                   // always in week 1, which starts on the Monday on or before it
     t = jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * 86400000 + (+w[2]! - 1) * 7 * 86400000;
     if (!+w[2]! || new Date(t + 3 * 86400000).getUTCFullYear() !== +w[1]!) t = NaN;   // a week is in the year its Thursday is in
   }
-  if (isNaN(t)) throw new Error('The time ' + JSON.stringify(iso) + ' is not in a form a view reads. Send a day ("2026-09-08"), a day and time ("2026-09-08T15:00:00", "2026-09-08 15:00:00", with or without an offset such as "Z" or "+02:00"), a month ("2026-09"), a year ("2026") or an ISO week ("2026-W36"), or give the dimension the type "categorical" in the catalog for its values to be written as they come.');
+  if (isNaN(t)) throw new Error('The time ' + JSON.stringify(value) + ' is not in a form a view reads. Send a day ("2026-09-08"), a day and time ("2026-09-08T15:00:00", "2026-09-08 15:00:00", with or without an offset such as "Z" or "+02:00"), a month ("2026-09"), a year ("2026") or an ISO week ("2026-W36"), or give the dimension the type "categorical" in the catalog for its values to be written as they come.');
   return { t, form: m && !m[2] ? 'year' : m && !m[3] ? 'month' : t % 86400000 ? 'hour' : 'day' };
 }
 /** The lengths a range is counted in, and how many of each make a day. `min` and not
@@ -52,7 +54,7 @@ export function rangeOf(r: string | null | undefined): number | null {
 }
 
 // The calendars whose months and years begin and end where the Gregorian ones do.
-const SAME_SPANS = ['gregory', 'iso8601', 'buddhist', 'roc'];
+const SAME_SPANS = ['gregory', 'buddhist', 'roc'];
 // Money is in its currency's own units, dollars and not cents, and its unit is the currency's ISO 4217 code in lower case.
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
 const BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
@@ -86,7 +88,7 @@ export interface Formats {
   /** A share from 0 to 1, as a rate is said: whole from ten percent, a decimal under it. */
   pct(p: number): string;
   /** A bucket of time (`timeOf`): a day as "Sep 8", one on an hour as "Sep 8, 3 PM", a month as "Sep 2026", a year as "2026". */
-  time(iso: string): string;
+  time(iso: string | number): string;
   /** A number in its metric's format, and a plain number where it has no metric. */
   metric(v: number, metric: MetricDef | undefined, compact?: boolean): string;
   /** A value in a unit, where there is a unit and no one metric to hand: a tick on a scale that several metrics share. */
@@ -137,14 +139,15 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   // Percent points already rounded, said with the sign where the locale puts it: "12%", "12 %".
   const PF = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2, useGrouping: false });
   // The clock time was read as if it were UTC (timeOf), so it is said in UTC: as it was written.
-  const DF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });                    // Sep 8
-  const HF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC' });   // Sep 8, 3 PM
   // A month and a year are the engine's, which are the Gregorian ones. A locale whose calendar has those same months and
   // years, counted from another start (Thai's Buddhist era, Taiwan's), says them in its own; any other says them in the
   // Gregorian calendar, since a Persian or a Hijri month runs over two of them and its name would not be the bucket's.
-  const span = SAME_SPANS.includes(new Intl.DateTimeFormat(locale).resolvedOptions().calendar) ? {} : { calendar: 'gregory' };
+  // ISO 8601's calendar is the Gregorian one with no names for its months, so it is said as the Gregorian one, a day too.
+  const cal = new Intl.DateTimeFormat(locale).resolvedOptions().calendar, span = SAME_SPANS.includes(cal) ? {} : { calendar: 'gregory' }, own = cal === 'iso8601' ? span : {};
   const MF = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC', ...span });           // Sep 2026
   const YF = new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC', ...span });                          // 2026
+  const DF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC', ...own });            // Sep 8
+  const HF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC', ...own });   // Sep 8, 3 PM
   const RN = new Intl.DisplayNames(locale, { type: 'region' });                                                        // US: United States
   // ponytail: the small k is the house's, put on whatever the locale writes for a thousand. A locale that writes a "K" of another meaning would want it left.
   const short = (f: Intl.NumberFormat, v: number) => f.format(v).replace('K', 'k');
@@ -216,7 +219,7 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
     // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
     if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
-    return dim.type === 'time' ? time(String(v)) : String(v);
+    return dim.type === 'time' ? time(typeof v === 'number' ? v : String(v)) : String(v);
   };
   return {
     locale, say, fmt, unit, value, time, dimension,

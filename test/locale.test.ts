@@ -66,6 +66,9 @@ describe('formatters are made for a locale', () => {
       expect(formats(locale).time('2026'), locale).toBe(at(locale, YEAR, Date.UTC(2026, 0, 1)));
       expect(formats(locale).time('2026'), locale).not.toBe(at(locale, { ...YEAR, calendar: 'gregory' }, Date.UTC(2026, 0, 1)));
     }
+    // ISO 8601's calendar has no names for its months, so a view in it says the Gregorian ones, which are the same.
+    const iso = formats('en-u-ca-iso8601');
+    expect([iso.time('2026'), iso.time('2026-09'), iso.time('2026-09-08')]).toEqual(['2026', 'Sep 2026', 'Sep 8']);
     // A day is that day in any calendar, and is said in the locale's own.
     expect(formats('fa').time('2026-09-08')).toBe(at('fa', { month: 'short', day: 'numeric' }, Date.UTC(2026, 8, 8)));
   });

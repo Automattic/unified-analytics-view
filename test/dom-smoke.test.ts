@@ -127,6 +127,14 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('draws a line\'s unfinished day as a dot of its own, joined to nothing and with no dash, its series\' pattern among them', async () => {
+    const spec = moreSamples.series!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });
+    const paths = [...view.shadowRoot!.querySelectorAll<SVGPathElement>('.uav-plot path')], dots = paths.filter((el) => /^M[^LC]*Z$/.test(el.getAttribute('d')!));
+    expect(dots.length).toBe(3);
+    expect(dots.map((el) => el.style.strokeDasharray)).toEqual(['none', 'none', 'none']);
+    // A line through its days keeps what its series wears.
+    expect(paths.filter((el) => !dots.includes(el)).map((el) => el.style.strokeDasharray)).toEqual(['', '', '']);
+  });
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

@@ -121,6 +121,9 @@ export function pathTargets(paths: PathNode[]): CircleNode[] {
   return [...at.values()];
 }
 
+// A line of one point is a dot, the round end of a stroke of no length. It takes no dash, its series' pattern among
+// them (chrome/pattern.ts): a dash has nothing to run along there, and would leave the point undrawn.
+const lone = (n: PathNode) => !n.fill && n.points.length === 1;
 /** A path for each line and area of `paths`, under `holder`, which is an SVG of a 100 by 100 box or a group in one: the
  * one painter of a path, for a plot's lines and for the ones a list has down its rows. */
 export function paintPaths(holder: Element, paths: PathNode[]): void {
@@ -128,7 +131,7 @@ export function paintPaths(holder: Element, paths: PathNode[]): void {
     morph(el as SVGElement, n); el.toggleAttribute('data-fill', !!n.fill);
     // A scene's width is a weight, against the 2 it gives a line of the data: the line token is that line's width here,
     // and a comparison's or a rule's is the same share of it.
-    prop(el, 'stroke-width', n.fill || !n.width ? null : `calc(${token('stroke-width-line')} * ${n.width / 2})`); prop(el, 'stroke-dasharray', n.dash);
+    prop(el, 'stroke-width', n.fill || !n.width ? null : `calc(${token('stroke-width-line')} * ${n.width / 2})`); prop(el, 'stroke-dasharray', n.dash ?? (lone(n) ? 'none' : null));
   });
 }
 

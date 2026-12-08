@@ -6,6 +6,7 @@ import { customMarks, type CustomMark, type MarkView } from './marks.ts';
 import { crossesZero, emptyNote, endsOf, leader, portion } from './prose.ts';
 import { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 import { baseOf } from './types.ts';
+import type { Says } from './labels.ts';
 import type { ArcNode, Catalog, CircleNode, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
 
 /* Node kinds: rect, path, line, circle, text. Every node has a stable key,
@@ -74,6 +75,9 @@ export function layerKeys(layers: Layer[]): string[] {
 }
 /** A dimension of the catalog's. */
 export function isDim(catalog: Catalog, f: unknown): f is string { return typeof f === 'string' && f in catalog.dimensions; }
+/** What the labels of a dimension's values say: ticks along one that runs in order, a time or a quantity, where the
+ * ones kept say where the rest are; and names of a category's, which no other label says (labels.ts). */
+const saysOf = (catalog: Catalog, d: string): Says => (catalog.dimensions[d]!.type === 'categorical' ? 'name' : 'tick');
 /** A metric, or a companion the engine returns with one, such as "pageviews@density". */
 export const isMetric = (catalog: Catalog, f: unknown): f is string => typeof f === 'string' && baseOf(f) in catalog.metrics;
 
@@ -175,7 +179,7 @@ export const TINT = { opacity: 0.14, tone: 'soft' as const };
 /** How a reference line is drawn: a dashed rule, thinner than a series' line. */
 const REFERENCE = { paint: 'rule', dash: '5 3', width: 1.5 };
 /** A reference rule's label, in the rule's paint, at `at` in the plot. */
-const ruleLabel = (id: string, text: string, role: Role, at: { x?: number; y: number }, anchor: TextNode['anchor']): TextNode => ({ key: id + ':label', part: 'plot', kind: 'text', ...at, text, anchor, font: 'tick', paint: 'rule', halo: true, layer: 'guide', role });
+const ruleLabel = (id: string, text: string, role: Role, at: { x?: number; y: number }, anchor: TextNode['anchor']): TextNode => ({ key: id + ':label', part: 'plot', kind: 'text', ...at, text, anchor, font: 'tick', paint: 'rule', halo: true, layer: 'guide', role, says: 'name' });
 const path: MarkFn = (l, { id: layer, series, mass, role: role0, paint, prev, rows: pts, k, unit, ends, polarity, step, points: joined, part: own, bend }) => {
   const id = series == null ? layer : layer + ':' + series, role = series == null ? { role: role0 } : { role: role0, series };
   const whole = pts.filter((r) => prev || !r.partial);
@@ -228,7 +232,7 @@ function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[
   if (l.mark !== 'dot' || !l.label || !at) return [];
   return at.flatMap(({ value, key }): SceneNode[] => {
     const top = drawn.filter((n): n is CircleNode => n.kind === 'circle' && n.row === key).sort((a, b) => (b.y ?? 0) - (a.y ?? 0))[0];
-    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'label', paint: 'ink', halo: true, layer: 'guide', role }] : [];
+    return top ? [{ key: id + ':label:' + value, row: key, part: 'point-labels', kind: 'text', x: top.x ?? 0, y: top.y ?? 0, text: l.label!, anchor: 'middle', font: 'label', paint: 'ink', halo: true, layer: 'guide', role, says: 'name' }] : [];
   });
 }
 /** Whether a rule runs across the plot from one place to another: it has both ends on both axes. */
@@ -296,7 +300,7 @@ const label: MarkFn = (l, { id, series, role, rows, k, unit, ends, size, say, of
   if (typeof f !== 'string' || (!of && typeof y !== 'string')) throw new Error('A "text" layer in a plot needs a field on y, for where each label sits, and one on text, for what it says: for example { "x": "<a metric>", "y": "<a metric>", "text": "<the dimension>" }.');
   const by = size ? size.field : rank ?? (y as string), order = rows.slice().sort((a, b) => num(b, by) - num(a, by));
   return rows.map((r): TextNode => ({ ...(of ? of(r) : markOf(id, k(r), series)), part: 'point-labels', kind: 'text', x: unit.cx(k(r)), y: ends(r)[1], text: say(r, f),
-    anchor: 'middle', font: 'tick', paint: 'ink', halo: true, rank: order.indexOf(r) + 1, layer: 'guide', role }));
+    anchor: 'middle', font: 'tick', paint: 'ink', halo: true, rank: order.indexOf(r) + 1, layer: 'guide', role, says: typeof r[f] === 'number' ? 'value' : 'name' }));
 };
 const RUG = 0.05;    // how far up the plot a stroke of a rug stands
 // A short stroke across its row's band, at its value. With `align` it is the half of that to one side of the band's
@@ -568,7 +572,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     idx.forEach((i, j) => {
       const mid = isTime && j > 0 && j < idx.length - 1, rank = wide ? order.indexOf(keys[i]!) : mid ? 1 : 0;   // the middle date is given up on a narrow plot
       nodes.push(axisTick('x-axis', keys[i]!, unit.cx(keys[i]!), isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!,
-        { row: keys[i]!, anchor: !isTime ? 'middle' : j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle', rank }));
+        { row: keys[i]!, anchor: !isTime ? 'middle' : j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle', rank, says: isTime ? 'tick' : 'name' }));
     });
   }
   const ids = layerKeys(layers), ends = new Map<string, number>();
@@ -659,14 +663,14 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     // A label sits beside the plot at the height its line ends. Two lines that end close have labels that collide:
     // that is the painter's to see to, since only it knows how tall a label is (reference, Open 5).
     series.forEach((s, j) => {
-      if (ends.has(s)) nodes.push({ key: 'label:' + s, part: 'labels', kind: 'text', series: s, y: ends.get(s)!, text: s, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'series.' + (j + 1), layer: 'guide' });
+      if (ends.has(s)) nodes.push({ key: 'label:' + s, part: 'labels', kind: 'text', series: s, y: ends.get(s)!, text: s, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'series.' + (j + 1), layer: 'guide', says: 'name' });
     });
     nodes.push(...seriesLegend(series));
   } else if (several) {
     // The same two keys, for metrics: an entry each, named by its label, and a label where its line ends.
     measures.forEach((f) => {
       const name = metricOf(catalog, f)!.label, paint = paints.get(f) ?? 'series.1';
-      if (ends.has(f)) nodes.push({ key: 'label:' + f, part: 'labels', kind: 'text', y: ends.get(f)!, text: name, anchor: 'start', baseline: 'middle', font: 'tick', paint, layer: 'guide' });
+      if (ends.has(f)) nodes.push({ key: 'label:' + f, part: 'labels', kind: 'text', y: ends.get(f)!, text: name, anchor: 'start', baseline: 'middle', font: 'tick', paint, layer: 'guide', says: 'name' });
       nodes.push(...legendEntry(f, {}, name, paint));
     });
   }
@@ -680,10 +684,10 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
  * on the near side and start from it on the far one. One with a rank is given up for room before one with none, and
  * one under a mark of a row says which. What stands on an axis, and which of its labels are ranked, is the layout's:
  * a scale's round numbers, the first, middle and last of a run of days, every category, the edges of bins. */
-function axisTick(part: 'x-axis' | 'y-axis' | 'y-axis-2', k: string | number, at: number, text: string, { anchor, row, rank }: { anchor?: TextNode['anchor']; row?: string; rank?: number } = {}): TextNode {
+function axisTick(part: 'x-axis' | 'y-axis' | 'y-axis-2', k: string | number, at: number, text: string, { anchor, row, rank, says = 'tick' }: { anchor?: TextNode['anchor']; row?: string; rank?: number; says?: Says } = {}): TextNode {
   const x = part === 'x-axis';
   return { key: (x ? 'xtick:' : 'ytick:') + k, part, kind: 'text', ...(x ? { x: at } : { y: at }), ...(row != null && { row }), text, anchor: anchor ?? (x ? 'middle' : part === 'y-axis' ? 'end' : 'start'),
-    ...(!x && { baseline: 'middle' as const }), font: 'tick', paint: 'ink.muted', layer: 'guide', ...(rank && { rank }) };
+    ...(!x && { baseline: 'middle' as const }), font: 'tick', paint: 'ink.muted', layer: 'guide', ...(rank && { rank }), says };
 }
 /** The key to sizes: the metric's name, then each step with the most it stands for, in the metric's unit. */
 export function sizeKey(metric: MetricDef, top: number, F: Formats = formats()): SceneNode[] {
@@ -1024,7 +1028,7 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
     rows.forEach((r, j) => {
       const lo = j / rows.length, hi = (j + 1) / rows.length, mid = (lo + hi) * Math.PI;
       rim.push({ key: 'rim:' + k(r), part: 'rim', kind: 'text', x: steady(0.5 + Math.sin(mid) / 2), y: steady(0.5 + Math.cos(mid) / 2), row: k(r), text: F.dimension(r[one], dim),
-        anchor: Math.sin(mid) > 0.2 ? 'start' : Math.sin(mid) < -0.2 ? 'end' : 'middle', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(j) });
+        anchor: Math.sin(mid) > 0.2 ? 'start' : Math.sin(mid) < -0.2 ? 'end' : 'middle', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(j), says: saysOf(catalog, one) });
     });
   };
   const arc = (key: string, l: Layer, lo: number, hi: number, r0: number, paint: string, more?: Partial<ArcNode>, r1 = 1): ArcNode => {
@@ -1239,9 +1243,9 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   const tick = (f: string, v: string) => F.dimension(v, catalog.dimensions[f]!);
   // Down the side a bin's label is the bin, start to end. Along the foot there is no room for that, and a bin is read
   // as on any binned axis: an edge at each end of it.
-  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y), catalog.dimensions[yf]), { rank: rank(j) })));
+  if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y), catalog.dimensions[yf]), { rank: rank(j), says: saysOf(catalog, yf) })));
   const edges = xf != null && xs.length > 0 && xs.every((x) => end(xf, x) != null);
-  if (xf != null) xs.forEach((x, i) => nodes.push(axisTick('x-axis', x, (i + (edges ? 0 : 0.5)) / nx, tick(xf, x), { anchor: edges && !i ? 'start' : 'middle', rank: rank(i) })));
+  if (xf != null) xs.forEach((x, i) => nodes.push(axisTick('x-axis', x, (i + (edges ? 0 : 0.5)) / nx, tick(xf, x), { anchor: edges && !i ? 'start' : 'middle', rank: rank(i), says: saysOf(catalog, xf) })));
   if (edges) nodes.push(axisTick('x-axis', 'end', 1, tick(xf!, String(end(xf!, xs[nx - 1]!))), { anchor: 'end' }));
   // A row of the grid at a time, from the top: reading order. A layer at a time, the cells under the dots.
   const each = (draw: (x: string, y: string, i: number, j: number) => SceneNode) => ys.forEach((y, j) => xs.forEach((x, i) => nodes.push(draw(x, y, i, j))));

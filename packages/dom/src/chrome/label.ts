@@ -58,8 +58,10 @@ export const LABEL_CSS = `
 .uav [data-label="cut"] { max-inline-size: var(--uav-cut) !important; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
 .uav [data-label="mark"] { max-inline-size: none !important; inline-size: ${MARK}em !important; box-sizing: content-box; overflow: hidden; text-overflow: clip;
   -webkit-text-fill-color: transparent; -webkit-text-stroke-color: transparent; pointer-events: auto; }
-/* Its dots stand where its words began, out of the flow, so that what the measured pass reads of its words is the same. */
+/* Its dots stand where its words began, out of the flow, so that what the measured pass reads of its words is the same.
+ * One of a stack is a short line between two whole ones, so its dots, which sit on the line's foot, are lifted to its middle. */
 .uav [data-label="mark"]::before { content: "…"; position: absolute; inline-size: ${MARK}em; text-align: center; -webkit-text-fill-color: currentColor; }
+.uav [data-label="mark"][data-down]::before { translate: 0 -0.25em; }
 .uav [data-label="mark"][data-halo]::before { -webkit-text-stroke-color: ${token('color-background')}; }
 /* Highlighted, a chosen series' name at its line's end, is underlined. */
 .uav-labels span${IS.highlighted} { text-decoration: underline; }
@@ -71,8 +73,9 @@ const px = (el: HTMLElement, name: string) => parseFloat(getComputedStyle(el).ge
 
 /** Write what core settled of a label. `step` is its step, `shift` how far it was moved off its own place along its
  * line, and `size` its length there where it is cut. Nothing written here changes what the pass reads of it. */
-function write(el: HTMLElement, step: string, shift: number, size?: number): void {
+function write(el: HTMLElement, step: string, shift: number, size?: number, down = false): void {
   el.toggleAttribute('data-thin', step === 'gone');
+  el.toggleAttribute('data-down', down && step === 'marked');
   attr(el, 'data-label', step === 'whole' || step === 'gone' ? null : step === 'marked' ? 'mark' : step);
   prop(el, '--uav-shift', step === 'gone' || Math.abs(shift) < 0.5 ? null : shift.toFixed(2) + 'px');
   prop(el, '--uav-cut', step === 'cut' && size != null ? size.toFixed(2) + 'px' : null);
@@ -99,7 +102,7 @@ export function settleLine(labels: HTMLElement[], way: 'inline' | 'block', at: (
   const read = labels.map((el) => along(el, at(el), way)), out = settle(read, room, gap);
   out.forEach((s, i) => {
     const l = read[i]!, size = s.step === 'marked' ? (way === 'inline' ? l.mark! : l.size) : s.size, own = l.at - l.anchor * size;
-    write(labels[i]!, s.step, s.step === 'marked' && way === 'block' ? s.lo + s.size / 2 - l.at : s.lo - own, s.size);
+    write(labels[i]!, s.step, s.step === 'marked' && way === 'block' ? s.lo + s.size / 2 - l.at : s.lo - own, s.size, way === 'block');
   });
 }
 
@@ -113,7 +116,7 @@ export function settleStack(labels: HTMLElement[], y: (el: HTMLElement) => numbe
   const marks = labels.map((el) => (saysOf(el) === 'name' ? MARK_BLOCK * px(el, 'font-size') : undefined));
   stack(ys, sizes, marks, room).forEach((s, i) => {
     const el = labels[i]!;
-    write(el, s.at == null ? 'gone' : s.marked ? 'marked' : Math.abs(s.at - ys[i]!) > 0.5 ? 'moved' : 'whole', s.at == null ? 0 : s.at - ys[i]!);
+    write(el, s.at == null ? 'gone' : s.marked ? 'marked' : Math.abs(s.at - ys[i]!) > 0.5 ? 'moved' : 'whole', s.at == null ? 0 : s.at - ys[i]!, undefined, true);
   });
 }
 

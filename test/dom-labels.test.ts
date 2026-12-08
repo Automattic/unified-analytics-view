@@ -46,6 +46,9 @@ describe('a stack of labels', () => {
     settleStack(ends, (el) => 20 + ends.indexOf(el), 34);
     expect(ends.filter((el) => el.dataset.label === 'mark').length).toBeGreaterThan(0);
     expect(ends.some((el) => el.hasAttribute('data-thin'))).toBe(false);
+    // A marker in a stack is a short line between whole ones: its dots are lifted off its foot, to its middle.
+    expect(ends.filter((el) => el.dataset.label === 'mark').every((el) => el.hasAttribute('data-down'))).toBe(true);
+    expect(ends.filter((el) => el.dataset.label !== 'mark').some((el) => el.hasAttribute('data-down'))).toBe(false);
   });
 });
 

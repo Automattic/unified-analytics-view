@@ -359,6 +359,14 @@ function filtered(q: Query, scenario: Scenario): Result {
   const ranks = (d: string) => categorical(d) && OWN_ORDER.indexOf(d) < 0 && ORDERED.indexOf(d) < 0 && !(TABLES[d] && !TABLES[d]!.ranked);
   if (by.length < 2) {
     const rows = by.length ? (ranks(by[0]!) ? most(along(by[0]!)) : along(by[0]!)) : [];
+    // A bin's density and the running share up to it are of what the filter left, so they are worked out again from it.
+    if (by[0] === 'load_time') {
+      const held: Record<string, number> = {};
+      rows.forEach((r) => fields.filter((f) => !f.includes('@') && totals[f]).forEach((f) => {
+        r[f + '@density'] = Math.round((r[f] as number) / (totals[f] as number) / LOAD.width * 1e4) / 1e4;
+        if (f === 'pageviews') r[f + '@cumulative'] = Math.round((held[f] = (held[f] || 0) + (r[f] as number)) / (totals[f] as number) * 1e4) / 1e4;
+      }));
+    }
     return { rows: by.length && categorical(by[0]!) && limit ? rows.slice(0, limit) : rows, totals, meta };
   }
   const first = (d: string) => { const rs = along(d), names = categorical(d) && limit ? most(rs).slice(0, limit).map((r) => r[d]) : null; return names ? rs.filter((r) => names.indexOf(r[d]) >= 0) : rs; };
@@ -377,8 +385,8 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   const totals: Result['totals'] = {}; let rows: Row[] = [];
   const live = metrics.indexOf('present') >= 0;
   if (metrics.indexOf('page_conversion') >= 0 && dims.length && (dims.length > 1 || by !== 'page')) throw new Error('The fixture has "page_conversion" page by page, and not by anything else. Query it by page alone.');
-  const binned = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('page_weight') >= 0, byDevice = dims.length === 2 && dims[0] === 'load_time' && dims[1] === 'device';
-  if (dims.indexOf('load_time') >= 0 && ((dims.length > 1 && !binned && !byDevice) || live || metrics.indexOf('page_conversion') >= 0)) throw new Error('The fixture bins a count by "load_time", alone, with "page_weight" or then by "device", and nothing more. Query a count by one of those.');
+  const binned = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('page_weight') >= 0, byDevice = dims.length === 2 && dims.indexOf('load_time') >= 0 && dims.indexOf('device') >= 0;
+  if (dims.indexOf('load_time') >= 0 && ((dims.length > 1 && !binned && !byDevice) || live || metrics.indexOf('page_conversion') >= 0)) throw new Error('The fixture bins a count by "load_time", alone, with "page_weight" or with "device", and nothing more. Query a count by one of those.');
   if (dims.indexOf('page_weight') >= 0 && (!binned || metrics.some((m) => !(m in DAILY[0]!)))) throw new Error('The fixture bins a count by "page_weight" together with "load_time", and not otherwise. Query a count by both.');
   const paired = [...dims].sort().join() === 'factor,other_factor';
   if ((metrics.indexOf('correlation') >= 0 || dims.indexOf('other_factor') >= 0) && (metrics.length > 1 || metrics[0] !== 'correlation' || !paired)) throw new Error('The fixture has "correlation" between a factor and another, and nothing else of the two. Query it alone, by factor and other_factor.');
@@ -433,7 +441,7 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   // a scatter's trend, which a view draws as a `line` and never works out.
   // ponytail: with a query of those two alone, so that no query a test already holds to the row comes back with more. When a query can ask for a companion, this is asked for.
   function fitted(rows: Row[]): Row[] {
-    if (metrics.join() !== 'pageviews,page_conversion') return rows;
+    if (metrics.length !== 2 || metrics.indexOf('pageviews') < 0 || metrics.indexOf('page_conversion') < 0) return rows;
     const xs = rows.map((r) => r.pageviews as number), ys = rows.map((r) => r.page_conversion as number), n = rows.length;
     const mx = xs.reduce((s, x) => s + x, 0) / n, my = ys.reduce((s, y) => s + y, 0) / n;
     const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
@@ -525,9 +533,9 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   if (dims.length < 2) return { rows: !by ? rows : catalog.dimensions[by]!.type !== 'categorical' ? rowsBy(by) : OWN_ORDER.indexOf(by) >= 0 || ORDERED.indexOf(by) >= 0 ? rowsBy(by).slice(0, q.limit || undefined) : ranked(top(rowsBy(by))), totals, meta };
 
   // Two dimensions: one row per pair. Each value of the outer one is divided among the inner one's, unevenly from one
-  // to the next, so every pair adds up to the outer row it came from. Time, when it is there, is the outer one.
+  // to the next, so every pair adds up to the outer row it came from. Time, when it is there, is the outer one, and so are bins.
   // ponytail: a total by the inner dimension is the sum of its pairs, and is not held to what a query by it alone returns.
-  const [outer, inner] = isTime(dims[1]!) ? [dims[1]!, dims[0]!] : [dims[0]!, dims[1]!];
+  const [outer, inner] = isTime(dims[1]!) || isBinned(dims[1]!) ? [dims[1]!, dims[0]!] : [dims[0]!, dims[1]!];
   if (dims.indexOf('section') >= 0 && dims.indexOf('page') >= 0 && outer !== 'section') throw new Error('The fixture has pages inside sections. Query by section and then page: ["section", "page"].');
   const fields = metrics.flatMap((m) => (wantPrev ? [m, m + '@previous'] : [m]));
   // A section's own pages, where the two are a hierarchy. Otherwise every value of the inner dimension, under every outer one.

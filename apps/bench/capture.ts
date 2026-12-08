@@ -10,7 +10,8 @@
  *
  * `patterns=on` takes every view as a container that asks for a pattern beside each series' colour (`rules.patterns`).
  * `spec=<file>` takes a view that is no sample: a JSON file that is a spec, drawn on the fixtures' engine and catalog,
- * or { "spec", "result", "catalog", "name" } for one drawn on an answer and a catalog of its own. The path is from
+ * or { "spec", "result", "catalog", "name" } for one drawn on an answer and a catalog of its own, with "rules" for the
+ * container's rules a host would hand it and "shapes" for a map's boundary shapes, by the mark each is drawn as. The path is from
  * where the command was run. The capture is then of that view alone, and `check` holds it as it holds any.
  */
 import { execSync } from 'node:child_process';

@@ -4,7 +4,7 @@ import { describe as group, expect, it } from 'vitest';
 import { EM, FACET_GAP, FACET_NAME_GAP, FACET_NAME_LINE, FIELDS, FIT_RULES, PRESETS, READS, boardViews, facetColumns, facets, resolve, rulesOver, type Spec } from '@unified-analytics/core';
 import { ROOMS, check, describe } from '@unified-analytics/agent';
 import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
-import { TOOLS, handle } from '../packages/agent/src/server.ts';
+import { TOOLS, handle, pictureName } from '../packages/agent/src/server.ts';
 import { err } from './helpers.ts';
 
 /* The agent surface (docs/focus-plan.md, step 7): what an author outside this repository is handed. It wraps core and
@@ -139,6 +139,32 @@ group('the server: three tools over JSON-RPC', () => {
     expect(call('check_view', { spec: trend, result: runQuery(trend.query) })).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/^Pass "result" and "catalog" together/) }] });
     expect(call('check_view', { spec: trend, state: 'busy' })).toMatchObject({ isError: true, content: [{ text: '"state" is "busy", and the fixture engine has: typical, no-prior, empty.' }] });
     expect(handle({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'paint_view' } })).toMatchObject({ error: { message: 'No tool called "paint_view". There are: describe, check_view, draw_view.' } });
+  });
+  it('check_view takes a container\'s rules, as check does', () => {
+    const rules = { locale: 'de', tldrValue: { above: 'instant' } };
+    expect(JSON.parse(call('check_view', { spec: trend, rules }).content[0]!.text)).toEqual(JSON.parse(JSON.stringify(check({ ...on(trend), rules: rules as never }))));
+  });
+  it('check_view and draw_view take a map\'s boundary shapes, for that call alone, and a refusal for the wrong shapes says to pass them', () => {
+    // Two square states on a flat sheet, and an engine's answer by state: no fixture country is one of them.
+    const square = (id: string, x: number) => ({ type: 'Feature', id, properties: { name: id }, geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] } });
+    const shapes = { type: 'FeatureCollection', planar: true, features: [square('OR', 0), square('WA', 1)] };
+    const states = { metrics: { rate: { label: 'Rate', unit: 'count', polarity: 'none' } }, dimensions: { state: { label: 'State', type: 'categorical' } } };
+    const spec = { use: 'choropleth', query: { metrics: ['rate'], by: ['state'] } }, result = { rows: [{ state: 'OR', rate: 0.8 }, { state: 'WA', rate: 0.7 }], totals: { rate: null }, meta: { compare: null, notes: [] } };
+    const refused = JSON.parse(call('check_view', { spec, result, catalog: states }).content[0]!.text);
+    expect(refused).toMatchObject({ ok: false, error: expect.stringMatching(/is the id of a boundary shape.* Here, pass the shapes as "shapes": a GeoJSON FeatureCollection whose ids are those values\.$/) });
+    const drawn = JSON.parse(call('check_view', { spec, result, catalog: states, shapes }).content[0]!.text);
+    expect(drawn).toMatchObject({ ok: true, views: [{ layout: 'geo' }] });
+    // The same shapes under a name of their own, and the fixtures' countries are `geo` again after either call.
+    expect(JSON.parse(call('check_view', { spec: { query: spec.query, layers: [{ mark: 'states', encode: { x: 'state', color: 'rate' } }] }, result, catalog: states, shapes: { states: shapes } }).content[0]!.text)).toMatchObject({ ok: true, views: [{ layout: 'states' }] });
+    const map = moreSamples.map!.spec;
+    expect(check(on(map))).toMatchObject({ ok: true, views: [{ layout: 'geo' }] });
+    expect(call('check_view', { spec, shapes: [] })).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/^"shapes" is a GeoJSON FeatureCollection, drawn as the geo mark, or an object of them by mark name/) }] });
+    expect(call('check_view', { spec, shapes: { type: 'Feature' } })).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/^"shapes" is not a GeoJSON FeatureCollection/) }] });
+    expect(call('draw_view', { spec, result, catalog: states, shapes: { states: [] } })).toMatchObject({ isError: true, content: [{ text: expect.stringMatching(/^"shapes"\.states is not a GeoJSON FeatureCollection/) }] });
+  });
+  it('draw_view names each picture by its width, before it', () => {
+    expect(pictureName('480', 'light', 'natural')).toBe('480 px wide, light, at its natural height');
+    expect(pictureName('250', 'dark', '100')).toBe('250 px wide, dark, 100 px tall');
   });
   it('describe gives the sections asked for', () => {
     expect(Object.keys(JSON.parse(call('describe', { sections: ['reads', 'catalog'], fixtures: true }).content[0]!.text))).toEqual(['reads', 'catalog']);

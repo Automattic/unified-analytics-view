@@ -717,8 +717,9 @@ export function columnLabel(catalog: Catalog, l: Layer, F: Formats = formats()):
 }
 // What a text layer says in one row.
 function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string; paint: string } {
-  const f = l.encode!.text as string, M = catalog.metrics[f], D = catalog.dimensions[f];
-  // A dimension is said as the readout says it, so a day is "Sep 29".
+  const f = l.encode!.text as string, M = metricOf(catalog, f), D = catalog.dimensions[f];
+  // A dimension is said as the readout says it, so a day is "Sep 29", and a companion in its metric's unit where the
+  // catalog has no entry for it, as it is said (Decided 35).
   if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : String(r[f]), paint: 'ink' };
   // The row's change, as the tldr value's delta says the total's. A row with nothing before it has a dash: a column has no room for the words.
   const d = F.delta(num(r, f), r[f + '@previous'] as number | null | undefined, M.polarity);

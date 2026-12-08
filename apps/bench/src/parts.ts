@@ -52,7 +52,7 @@ function measure(frame: HTMLElement): FrameMeasure {
     if (!shown.length) continue;
     // A part reaches as far as what it holds and nothing clips: an axis's box is its row, and a label centred near its end runs past it.
     // What a box clips is counted as clipped, below, and not here.
-    const visible = (n: Element) => n.checkVisibility({ visibilityProperty: true }) && n.getClientRects().length > 0;
+    const visible = (n: Element) => n.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && n.getClientRects().length > 0;
     const reach = (n: Element): DOMRect[] => [n.getBoundingClientRect(), ...(getComputedStyle(n).overflow === 'visible' ? [...n.children].filter(visible).flatMap(reach) : [])];
     const rects = shown.flatMap(reach).filter((r) => r.width > 0 || r.height > 0);
     const x0 = Math.min(...rects.map((r) => r.left)), y0 = Math.min(...rects.map((r) => r.top)), x1 = Math.max(...rects.map((r) => r.right)), y1 = Math.max(...rects.map((r) => r.bottom));

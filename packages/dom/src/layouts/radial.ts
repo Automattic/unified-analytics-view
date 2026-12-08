@@ -179,14 +179,25 @@ export const radial: LayoutPainter = {
     const view = body.getBoundingClientRect();
     thinLabels(body, '.uav-rim > span:not([data-exit])', (labels) => {
       // The gap two names keep is in the view's em, which the body is set in.
-      const shifts = new Map<HTMLElement, number>();
+      const read = new Map<HTMLElement, { own: number; left: number; width: number }>();
       const out = settleFree(labels, (el) => {
         const r = el.getBoundingClientRect(), own = r.left - (parseFloat(el.style.getPropertyValue('--uav-shift')) || 0);
         const left = Math.max(view.left, Math.min(own, view.right - r.width));
-        shifts.set(el, left - own);
+        read.set(el, { own, left, width: r.width });
         return { x: left, y: r.top, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
       }, 0.15 * parseFloat(getComputedStyle(body).fontSize));
-      for (const [el, d] of shifts) { prop(el, '--uav-shift', Math.abs(d) < 0.5 ? null : d.toFixed(2) + 'px'); if (Math.abs(d) >= 0.5 && !el.dataset.label) el.setAttribute('data-label', 'moved'); }
+      labels.forEach((el, i) => {
+        const { own, left, width } = read.get(el)!;
+        let d = left - own;
+        // A marker is checked at the middle of its name's box, and a span stands by so much of its own width as
+        // --uav-x says: so a marker, of another width (read as it now stands), is moved to stand at that middle.
+        if (el.dataset.label === 'mark') {
+          const x = Number(el.style.getPropertyValue('--uav-x')), w = el.getBoundingClientRect().width;
+          d = left + width / 2 - w / 2 - (own - (x - 1) * width) - (x - 1) * w;
+        }
+        prop(el, '--uav-shift', out[i] || Math.abs(d) < 0.5 ? null : d.toFixed(2) + 'px');
+        if (!out[i] && !el.dataset.label && Math.abs(d) >= 0.5) el.setAttribute('data-label', 'moved');
+      });
       return out;
     });
     hideCutLegends(body);

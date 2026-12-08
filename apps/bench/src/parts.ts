@@ -36,7 +36,7 @@ for (const [k, v] of params) {
 const state = () => Object.fromEntries(new FormData(controls)) as { sample: string; part: string; scenario: Scenario; height: string; patterns: string };
 
 type Box = [x: number, y: number, w: number, h: number];
-interface PartMeasure { box: Box; /** Reaches past the frame. */ outside: boolean; /** The most, in px, by which something in it holds more than its box shows: 0 when nothing is cut. */ clipped: number; /** Lines cut short with an ellipsis. */ ellipsis: number }
+interface PartMeasure { box: Box; /** Reaches past the frame. */ outside: boolean; /** The most, in px, by which something in it holds more than its box shows: 0 when nothing is cut. */ clipped: number; /** Lines cut short with an ellipsis, and labels marked in their place. */ ellipsis: number }
 export interface FrameMeasure { width: number; height: number; /** The view's type size, in px: what a fit rule's need is counted in. A capture from before it was kept has none. */ em?: number; parts: Record<string, PartMeasure>; /** Parts whose boxes cross, where neither holds the other. */ overlaps: [string, string][];
   /** The number, where its own fit rules set it (alone, or over its marks): the form it shows in (`data-fit`), whether the view is its sentence in its place, and what the ruler read of it, which is what those rules were asked at. A capture from before they were rules has none. */
   number?: { fit: string; prose: boolean; read: NumberSizes };
@@ -58,9 +58,9 @@ function measure(frame: HTMLElement): FrameMeasure {
     parts[p] = {
       box: [x0 - f.left, y0 - f.top, x1 - x0, y1 - y0].map(Math.round) as Box,
       outside: x0 < f.left - .5 || y0 < f.top - .5 || x1 > f.right + .5 || y1 > f.bottom + .5,
-      // Text cut short with an ellipsis is counted as that, not as clipped.
-      clipped: Math.max(0, ...inner.filter((n) => getComputedStyle(n).overflow !== 'visible' && getComputedStyle(n).textOverflow !== 'ellipsis').map(over)),
-      ellipsis: inner.filter((n) => getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length,
+      // Text cut short with an ellipsis is counted as that, not as clipped, and so is a label marked in its place (chrome/label.ts).
+      clipped: Math.max(0, ...inner.filter((n) => getComputedStyle(n).overflow !== 'visible' && getComputedStyle(n).textOverflow !== 'ellipsis' && n.dataset.label !== 'mark').map(over)),
+      ellipsis: inner.filter((n) => n.dataset.label === 'mark' || (getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1)).length,
     };
     els[p] = shown;
   }

@@ -115,7 +115,8 @@ export const WASH = 0.7;
 const percent = (share: number) => +(Math.min(1, share) * 100).toFixed(2) + '%';
 /** The colour a node is painted with. A tint is its paint's lighter colour where the tokens have one
  * (`--ua-charts-color-series-1-soft`), and the paint at the node's opacity where they do not, and either is seen
- * through (`WASH`): with no theme, the paint at the node's opacity is what it was. Text in a series colour
+ * through (`WASH`): with no theme, the paint at the node's opacity is what it was, up to `WASH`, which is as much of
+ * its colour as any tint shows. Text in a series colour
  * takes the step that holds contrast for text (`-text`), where the tokens have that, and the mark's colour where not.
  * With no token at all it is the element's own hue, set toward the text's colour (`namedText`). */
 export function nodePaint(n: Pick<SceneNode, 'paint' | 'kind' | 'tone' | 'opacity'>): string {

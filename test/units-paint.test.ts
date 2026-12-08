@@ -68,7 +68,11 @@ describe('a tint, and text in a series colour', () => {
     // The theme's tint is mixed toward transparent: an opaque one would hide what it lies on, a second band of a fan or the bars under a band.
     // With no token, the paint is at the node's own opacity, 20%, once the two shares are taken together.
     expect(nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', opacity: 0.2 })).toBe('color-mix(in srgb, var(--ua-charts-color-series-2-soft, color-mix(in srgb, var(--ua-charts-color-series-2, var(--uav-series-2, #5aa61b)) 28.57%, transparent)) 70%, transparent)');
-    expect(0.2857 * WASH).toBeCloseTo(0.2, 4);
+    // What shows of the paint is the two shares together: the node's own opacity, and no more than WASH of any tint.
+    const shown = (opacity?: number) => nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', ...(opacity != null && { opacity }) }).match(/[\d.]+(?=%)/g)!.map(Number).reduce((a, b) => a * b / 100);
+    expect(shown(0.14)).toBeCloseTo(14, 1);
+    expect(shown(0.35)).toBeCloseTo(35, 1);
+    expect(shown()).toBeCloseTo(WASH * 100, 1);
     expect(nodePaint({ paint: 'series.2', kind: 'rect', opacity: 0.4 })).toBe('var(--ua-charts-color-series-2, var(--uav-series-2, #5aa61b))');
   });
   it('text in a series colour takes the step for text, and other text its own paint', () => {

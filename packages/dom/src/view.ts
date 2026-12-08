@@ -1,4 +1,4 @@
-import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
@@ -182,8 +182,8 @@ ${IN_BOX} { .uav-fallback { block-size: 100%; container-type: size; } }
  * the name of its value stands over each. In a box the rows share its height, and each view is handed its part. */
 export const FACET_CSS = `@layer uav {
 .uav-facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, ${FACET_LEAST}em), 1fr)); gap: ${FACET_GAP}em; }
-.uav-facet { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.3em; min-inline-size: 0; }
-.uav-facet-name { font-size: var(--uav-font-label); color: ${paintVar('ink.muted')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uav-facet { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${FACET_NAME_GAP}em; min-inline-size: 0; }
+.uav-facet-name { font-size: var(--uav-font-label); line-height: ${FACET_NAME_LINE}; color: ${paintVar('ink.muted')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Each view takes this one's em, as a fallback does (FALLBACK_CSS). */
 .uav-facet-view { font-size: inherit; }
 ${IN_BOX} { .uav-facets { block-size: 100%; grid-auto-rows: minmax(0, 1fr); } .uav-facet-view { block-size: 100%; container-type: size; } }

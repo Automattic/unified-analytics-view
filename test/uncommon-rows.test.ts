@@ -431,7 +431,8 @@ describe('the samples of step 4', () => {
     const mid = ratio.rows!.map((q) => { const n = of<{ x: number; x2: number }>(ratio.nodes, 'primary:bar:' + q + ':')[2]!; return (n.x2 + n.x) / 2; });
     mid.forEach((m) => expect(m).toBeCloseTo(mid[0]!, 12));
     expect(ratio.nodes.find((n) => n.key === 'legend-top')).toMatchObject({ text: 'Agree 33%', paint: 'series.4' });
-    expect(plan.text).toBe('Responses: 1,265 in the last 28 days. The top statement is Easy to set up.');
+    // Every statement was answered by as many people, so none is the top one, and the sentence names none.
+    expect(plan.text).toBe('Responses: 1,265 in the last 28 days.');
   });
   it('a strip plot and a Marimekko, each from its preset', () => {
     expect([run(S('strip')).plan.preset, run(S('strip')).ratio.nodes.filter((n) => n.kind === 'circle' && n.part === 'rows').length]).toEqual(['strip', 90]);

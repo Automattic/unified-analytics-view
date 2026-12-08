@@ -92,7 +92,7 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
   // A layout with no rules here is a custom mark's, which fits itself in its own package.
   if (!FIT_RULES.some((f) => f.layout === plan.layout)) return;
   // An older capture kept less of the scene: every part is taken to have something in it, a track beside its label goes unsaid, and so do the number's words and how many rows a list has.
-  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(has.includes('track') && { track: 'beside' }), ...(plan.rows != null && { rows: Array<string>(plan.rows).fill('') }), nodes: [...(plan.drawn ?? [...PARTS]).map((part) => ({ part })), ...(plan.number ?? [])] };
+  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(plan.has && { has: plan.has }), ...(has.includes('track') && { track: 'beside' }), ...(plan.rows != null && { rows: Array<string>(plan.rows).fill('') }), nodes: [...(plan.drawn ?? [...PARTS]).map((part) => ({ part })), ...(plan.number ?? [])] };
   const view = { marks: plan.marks, fills: () => true };
   // A need that is the content's own is asked at what the frame measured of it: what its number takes, and the room its rows have.
   const fit = fitTo(scene, { ...room, ...(m.number && { number: m.number.read }), ...(boxed && m.rows && { rows: { inline: width, block: m.rows.room } }) }, FIT_RULES, view);

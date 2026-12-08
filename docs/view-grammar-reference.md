@@ -273,7 +273,7 @@ Not built: a second line of words, a label that is moved clear of the line it st
   "layers": [{ "mark": "bar", "encode": { "x": "page", "y": "visitors", "color": "page_conversion" } }] }
 ```
 
-**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side in a plot, each in a slot of its band. A bar with two ends (`y2`) takes no slot: it floats across its whole band, over what else is there, as a box stands over its whiskers. So floating bars of several layers lie over one another, and do not sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
+**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Where the plot is narrow the legend gives way to those labels only if every entry has a line end: with bars or dots among them it stays until they are drawn in one paint. Bars of several layers sit side by side in a plot, each in a slot of its band. A bar with two ends (`y2`) takes no slot: it floats across its whole band, over what else is there, as a box stands over its whiskers. So floating bars of several layers lie over one another, and do not sit side by side. In a list bars of several layers do not yet sit side by side: each bar layer that runs from zero is drawn in its row's one track, in layer order, so a later one covers an earlier one wherever it is as long. Nothing refuses it, and `explain` and the agent's check say so, with the rows where the earlier bar is hidden; how such layers should stand is open. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
 
 **A facet** (Decided 26 and 45). `facet` names a dimension in the query's `by`, and the spec is a view for each of its values, in the engine's order. With the facet as the only dimension each view is a number: an instrument panel.
 
@@ -407,7 +407,7 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 
 A `metric` is one of the catalog's, or a companion the engine returns with one. A `companion` is one returned with a dimension (`source@kind`). A `number` is a constant.
 
-The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
+The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row, and a `paint`, or a `role` but `reference`, on a rule at numbers or at values of x, which is drawn as a reference line whatever it says. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
 
 ### Limits, and why each holds
 
@@ -550,7 +550,7 @@ A tile map is the same mark with other shapes. A spec may not say which shapes t
 | What a glyph is worth | Stays as long as the glyphs, which give way to their plainer preset |
 | A row's column headers | Stay as long as two columns do |
 
-**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric.
+**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric. Where two values tie for the most there is no leader, and the note and the sentence name none.
 
 Where it appears is the container's decision:
 

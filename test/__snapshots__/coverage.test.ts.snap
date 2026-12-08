@@ -9659,7 +9659,6 @@ exports[`golden scenes > dual, at each room 1`] = `
       ],
       "rules": [
         "axes",
-        "legend",
         "labels",
         "mid-tick",
       ],
@@ -9684,7 +9683,6 @@ exports[`golden scenes > dual, at each room 1`] = `
       ],
       "rules": [
         "axes",
-        "legend",
         "labels",
         "mid-tick",
       ],
@@ -17353,7 +17351,6 @@ exports[`golden scenes > pareto, at each room 1`] = `
       ],
       "rules": [
         "axes",
-        "legend",
         "labels",
       ],
       "set": {
@@ -17377,7 +17374,6 @@ exports[`golden scenes > pareto, at each room 1`] = `
       ],
       "rules": [
         "axes",
-        "legend",
         "labels",
         "y-ticks",
       ],

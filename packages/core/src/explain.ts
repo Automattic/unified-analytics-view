@@ -101,6 +101,20 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     out.push({ what: 'not drawn', from: at(i) + '.series', why: asked ? 'the result has no previous period to compare with' : 'the query does not ask for the previous period', lever: asked ? undefined : 'add "compare": "previous" to the query' });
   });
 
+  // A list draws every bar layer that runs from zero along a metric in its row's one track, in layer order, so a later
+  // one covers an earlier one wherever it is as long. Nothing refuses that yet, and nothing is dropped without a word
+  // (Decided 55): it is said, with the rows where it hides the earlier bar wholly (David, 2026-12-08).
+  if (plan.layout === 'rows') {
+    const keyOf = layerKeys(plan.layers), paintOf = (k: number) => scene.nodes.find((n) => n.key.startsWith(keyOf[k]! + ':') && n.kind === 'rect')?.paint;
+    const runs = plan.layers.flatMap((l, k) => { const x = l.encode?.x; return l.mark === 'bar' && typeof x === 'string' && !(x in catalog.dimensions) && l.encode?.x2 == null ? [{ k, x }] : []; });
+    runs.forEach((a, n) => runs.slice(n + 1).forEach((b) => {
+      const val = (r: Record<string, unknown>, f: string) => (typeof r[f] === 'number' && Number.isFinite(r[f]) ? (r[f] as number) : null);
+      const hid = result.rows.filter((r) => { const u = val(r, a.x), v = val(r, b.x); return u != null && v != null && u * v >= 0 && Math.abs(v) >= Math.abs(u); }).length;
+      out.push({ what: 'drawn over one another', from: of(a.k) + ', ' + of(b.k), lever: 'have the engine answer the two as values of one dimension, and divide one bar by it with "stack": "zero" or facet the list by it; or write "' + a.x + '" as a column of text',
+        why: 'a list draws each bar layer from zero in its row\'s one track, in layer order' + (paintOf(a.k) === paintOf(b.k) ? ' and in one paint' : '') + ', so "' + b.x + '" is painted over "' + a.x + '"' + (hid ? ' and hides it wholly in ' + hid + ' of ' + result.rows.length + ' rows' : '') });
+    }));
+  }
+
   // Where each part comes from: a guide from the field on its channel, a part of marks from the layers drawn in it.
   const keys = layerKeys(plan.layers), source = (part: string): { from: string; why: string } => {
     // Over a plot along time the number is there by the container's rule, which no spec sets.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, resolve } from '@unified-analytics/core';
+import { buildScene, facets, resolve } from '@unified-analytics/core';
 import type { Result, Row } from '@unified-analytics/core';
-import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { errOf as err } from './helpers.ts';
 
 // A metric's value is a finite number or null. Anything else used to reach a line's `d`, a bar's ratios and the tldr
@@ -55,5 +55,23 @@ describe('a value that is not a finite number', () => {
     const result = runQuery(samples.pages!.spec.query, 'typical');
     result.rows[0]!.page = 'NaN';
     expect(() => resolve(samples.pages!.spec, result, catalog)).not.toThrow();
+  });
+});
+
+describe('an answer missing a part', () => {
+  it.each([['rows', 'its rows, a list with one for each value of the query\'s dimensions'], ['totals', 'each metric\'s total over every row it stands for, or null where the engine has none'], ['meta', 'what it is of: its range, its comparison, its notes and the filter it applied']])('with no "%s" is refused, naming what to send', (part, what) => {
+    const result = fresh() as unknown as Record<string, unknown>;
+    delete result[part];
+    expect(err(() => resolve(spec, result as unknown as Result, catalog))).toBe('The result has no "' + part + '". An answer is { rows, totals, meta }: send "' + part + '" as ' + what + ' (reference, section 5).');
+    result[part] = part === 'rows' ? {} : [];
+    expect(err(() => resolve(spec, result as unknown as Result, catalog))).toBe('The result\'s "' + part + '" is ' + (part === 'rows' ? 'an object' : 'a list') + '. An answer is { rows, totals, meta }: send "' + part + '" as ' + what + ' (reference, section 5).');
+  });
+  it('is refused by a facet as by a view', () => {
+    const multiples = facetSamples.multiples!.spec, result = structuredClone(runQuery(multiples.query, 'typical')) as unknown as Record<string, unknown>;
+    delete result.totals;
+    expect(err(() => facets(multiples, result as unknown as Result, catalog))).toMatch(/^The result has no "totals"\. /);
+  });
+  it('is refused whole where there is none', () => {
+    expect(err(() => resolve(spec, undefined as unknown as Result, catalog))).toBe('There is no result. Pass the answer the engine returned for this spec\'s query, as { rows, totals, meta } (reference, section 5).');
   });
 });

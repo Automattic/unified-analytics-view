@@ -126,22 +126,23 @@ export const DOTS_CSS = `
 @keyframes uav-run { 0%, 10% { --uav-s: 0; --uav-e: 0; } 55% { --uav-s: 1; --uav-e: 0; } 55.001% { --uav-s: 0; --uav-e: 1; } 100% { --uav-s: 0; --uav-e: 0; } }
 .uav-glyphs[data-over]:hover .uav-glyph-run { animation: uav-run 6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .uav-glyphs[data-over]:hover .uav-glyph-run { animation: none; --uav-s: 1; --uav-e: 1; } }
-/* A slot is six cells by seven, and its character is set from the slot's corner at eight cells to the em: seven rows
- * of it are the slot's, and the eighth, where a comma's tail is, is the row under it. The face is as wide as a slot. */
+/* A slot is six cells by seven, and its character is set from the slot's corner at eight cells to the em. The face is as
+ * wide as a slot and eight rows tall, and a glyph is lit in five cells by seven, so the glyph's box is cut to those:
+ * a box that kept the eighth row, or the last slot's column after it, held more than the screen shows. */
 .uav-glyph-run i { position: relative; flex: none; inline-size: calc(${U} * ${SLOT}); block-size: calc(${U} * ${DOT_LINES.value});
   font: normal 400 calc(${U} * 8) / 1 "${FAMILY}", ${MONO}; letter-spacing: 0; font-optical-sizing: none; }
-.uav-glyph-run i:last-child { margin-inline-end: calc(${U} * -1); }
 /* A unit, in type: in the face's small capitals, whichever case it was written in, at the number's own size and
  * with its pixels as far apart, so it reads as part of the number and a step quieter. It is a slot wide, so what follows
  * it is still on the grid, and it stands on the number's baseline, the foot of the slots: a line three quarters of the
- * face's size ends where the face's baseline is. */
-.uav-glyph-run sup { flex: none; align-self: flex-end; inline-size: calc(${U} * ${SLOT}); font: normal 400 calc(${U} * 8) / 0.75 ${MONO}; font-optical-sizing: none;
+ * face's size ends where the face's baseline is. Its box is the slot's seven rows, and nothing of it is painted past them. */
+.uav-glyph-run sup { flex: none; align-self: stretch; display: flex; align-items: flex-end; contain: paint; inline-size: calc(${U} * ${SLOT}); font: normal 400 calc(${U} * 8) / 0.75 ${MONO}; font-optical-sizing: none;
   font-variation-settings: "opsz" ${OPSZ}; font-variant-caps: all-small-caps; letter-spacing: 0; vertical-align: baseline; white-space: nowrap; }
-.uav-glyph-run sup:last-child { margin-inline-end: calc(${U} * -1); }
-.uav-glyph-run i::before, .uav-glyph-run i[data-roll]::after { position: absolute; inset-block-start: 0; left: 0; ${at(0)} }
+.uav-glyph-run i::before, .uav-glyph-run i[data-roll]::after { position: absolute; inset-block-start: 0; left: 0; inline-size: calc(${U} * ${SLOT - 1}); block-size: calc(${U} * ${DOT_LINES.value}); overflow: clip; ${at(0)} }
 .uav-glyph-run i::before { content: attr(data-ch); }
 .uav-glyph-run i[data-roll]::after { content: attr(data-was); }
-${Object.entries(NARROW).map(([ch, [advance, back]]) => `.uav-glyph-run i[data-ch="${ch}"] { inline-size: calc(${U} * ${advance}); }${back ? `\n.uav-glyph-run i[data-ch="${ch}"]::before { left: calc(${U} * -${back}); }` : ''}`).join('\n')}
+/* The last slot is a column short: the column after it parts it from nothing. */
+.uav-glyph-run > :last-child { inline-size: calc(${U} * ${SLOT - 1}); }
+${Object.entries(NARROW).map(([ch, [advance, back]]) => `.uav-glyph-run i[data-ch="${ch}"] { inline-size: calc(${U} * ${advance}); }\n.uav-glyph-run i[data-ch="${ch}"]:last-child { inline-size: calc(${U} * ${advance - 1}); }${back ? `\n.uav-glyph-run i[data-ch="${ch}"]::before { left: calc(${U} * -${back}); }` : ''}`).join('\n')}
 /* The roll, which is the face's own: its SCRL axis sets a character a row up for each step of it, and cuts it at the
  * slot's edge, so the new character comes in from eight rows off and the old one, laid over it, goes out the same way.
  * A whole step at a time, which the face also holds to between steps. Each waits its turn before it starts,

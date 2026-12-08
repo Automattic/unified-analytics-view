@@ -55,12 +55,14 @@ A view draws its marks, its keys, its number and its sentence. It draws no title
 
 ## What the container decides
 
-A view is sized, themed and worded by where it lands. A host sets these on the element round the view, once.
+A view is sized, themed and worded by where it lands. A host sets these once: the size and the tokens on the element round the view, and the rest on the view as `view.rules`, where any rule left out keeps its default.
 
 | To set | How |
 |---|---|
 | The size of everything | `font-size` on the container. A view's type is its container's, and every gap and height in it is in em of that. Nothing follows the page's root |
 | The room | A `.ua-stack` round a view that takes its natural height, or a `.ua-row` with a height, in em, round one that is handed a box. Adopt `SURFACE_CSS` where the view stands |
+| Whether the number stands over a plot | `rules.tldrValue`. By default (`{ above: 'trend' }`) the primary metric's total stands over a plot along time, whatever its marks, and over an instant metric. `{ above: 'instant' }` keeps it only over an instant metric, so a plot along time is drawn alone; `{ above: 'always' }` puts it over the marks of every view. Where the plot has no room for its axes the number stands beside it whatever this says |
+| Patterns beside colour | `rules.patterns: true` gives each series after the first a pattern over its fills and a dash along its lines, and its legend swatch wears the same. Left out, colour tells series apart, except where the reader's settings ask for more (forced colours, more contrast), when the patterns show whatever this says |
 | The language of its numbers, dates and units | `rules.locale`. Left out, a view takes the page's `lang`, which is wrong for an overlay on someone else's page |
 | Its own words, translated | `rules.words`: a table from an entry's name to your template, such as `{ "noData": "Keine Daten" }`. The entries and their English are `WORDS` in `packages/core/src/words.ts`. Any you leave out is said in English, and a name a view does not say is refused. No translation ships: the table is yours to write, from whatever your app translates with |
 | Colours, faces, strokes | The `--ua-charts-*` tokens (`packages/dom/src/tokens.ts`), on any ancestor. Each has a fallback, so a page that sets none still has a view whose series are told apart, in the six colours `@automattic/charts` has by default, light or dark by the page's `color-scheme`. Those colours are fixed: a page that sets a ground of its own (`color-background`, `color-label`) sets the series too |

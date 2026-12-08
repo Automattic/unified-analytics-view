@@ -52,6 +52,23 @@ describe('formatters are made for a locale', () => {
   it('a time is said as it was written, in any locale: no zone is asked', () => {
     for (const locale of ['en-US', 'de', 'ja']) expect(formats(locale).time('2026-09-08T00:00:00+02:00')).toBe(formats(locale).time('2026-09-08'));
   });
+  it('a month and a year are said in a calendar whose months and years are the ones the engine cut', () => {
+    // An engine's month and year are the Gregorian ones. A Persian year has two of them in it and a Persian month runs over
+    // two of theirs, so in the locale's own calendar the bucket would be named for what it is not.
+    const at = (locale: string, o: Intl.DateTimeFormatOptions, t: number) => new Intl.DateTimeFormat(locale, { ...o, timeZone: 'UTC' }).format(t);
+    const YEAR = { year: 'numeric' } as const, MONTH = { month: 'short', year: 'numeric' } as const;
+    for (const locale of ['fa', 'ar-SA-u-ca-islamic', 'he-u-ca-hebrew', 'ja-u-ca-japanese']) {
+      expect(formats(locale).time('2026'), locale).toBe(at(locale, { ...YEAR, calendar: 'gregory' }, Date.UTC(2026, 0, 1)));
+      expect(formats(locale).time('2026-09'), locale).toBe(at(locale, { ...MONTH, calendar: 'gregory' }, Date.UTC(2026, 8, 1)));
+    }
+    // A calendar that has the same months and years, counted from another start, keeps its own count: Thai's Buddhist year, and Taiwan's.
+    for (const locale of ['th', 'zh-TW-u-ca-roc']) {
+      expect(formats(locale).time('2026'), locale).toBe(at(locale, YEAR, Date.UTC(2026, 0, 1)));
+      expect(formats(locale).time('2026'), locale).not.toBe(at(locale, { ...YEAR, calendar: 'gregory' }, Date.UTC(2026, 0, 1)));
+    }
+    // A day is that day in any calendar, and is said in the locale's own.
+    expect(formats('fa').time('2026-09-08')).toBe(at('fa', { month: 'short', day: 'numeric' }, Date.UTC(2026, 8, 8)));
+  });
   it('a tag that is no locale is refused, and so is one this machine has no data for', () => {
     for (const tag of ['not a locale', 'tlh', '']) expect(errOf(() => formats(tag)), tag).toMatch(/^The locale ".*" is not one a view can speak here\. Give a BCP 47 language tag this machine has, such as "en-US", "de" or "pt-BR", or leave it out for English\.$/);
     expect(errOf(() => resolve(trend, runQuery(trend.query), catalog, at('tlh')))).toMatch(/^The locale "tlh"/);

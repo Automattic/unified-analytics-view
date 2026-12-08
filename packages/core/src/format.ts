@@ -51,6 +51,8 @@ export function rangeOf(r: string | null | undefined): number | null {
   return p && p.count / RANGE_UNITS[p.unit];
 }
 
+// The calendars whose months and years begin and end where the Gregorian ones do.
+const SAME_SPANS = ['gregory', 'iso8601', 'buddhist', 'roc'];
 // Money is in its currency's own units, dollars and not cents, and its unit is the currency's ISO 4217 code in lower case.
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
 const BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
@@ -137,8 +139,12 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   // The clock time was read as if it were UTC (timeOf), so it is said in UTC: as it was written.
   const DF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });                    // Sep 8
   const HF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC' });   // Sep 8, 3 PM
-  const MF = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });                    // Sep 2026
-  const YF = new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' });                                   // 2026
+  // A month and a year are the engine's, which are the Gregorian ones. A locale whose calendar has those same months and
+  // years, counted from another start (Thai's Buddhist era, Taiwan's), says them in its own; any other says them in the
+  // Gregorian calendar, since a Persian or a Hijri month runs over two of them and its name would not be the bucket's.
+  const span = SAME_SPANS.includes(new Intl.DateTimeFormat(locale).resolvedOptions().calendar) ? {} : { calendar: 'gregory' };
+  const MF = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC', ...span });           // Sep 2026
+  const YF = new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC', ...span });                          // 2026
   const RN = new Intl.DisplayNames(locale, { type: 'region' });                                                        // US: United States
   // ponytail: the small k is the house's, put on whatever the locale writes for a thousand. A locale that writes a "K" of another meaning would want it left.
   const short = (f: Intl.NumberFormat, v: number) => f.format(v).replace('K', 'k');

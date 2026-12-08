@@ -192,6 +192,13 @@ describe('a numeric dimension', () => {
     expect(bars[15].x + bars[15].w).toBe(1);
     expect(texts(ratio, 'x-axis')).toEqual(['0', '2', '4', '6', '8']);
   });
+  it('writes its ticks as plain numbers where it has no unit, never cut short, so ticks a few apart do not read the same', () => {
+    // Bins of years: compact, 1960, 1980 and 2000 all read "2k".
+    const result = runQuery(histogram!.query), years = { ...result, rows: result.rows.map((r) => ({ ...r, load_time: 1950 + 4 * (r.load_time as number), 'load_time@end': 1950 + 4 * (r['load_time@end'] as number) })) };
+    const ticks = texts(run(histogram!, 346, null, 'typical', { result: years }).ratio, 'x-axis');
+    expect(ticks).toEqual(['1,950', '1,960', '1,970', '1,980']);
+    expect(new Set(ticks).size).toBe(ticks.length);
+  });
   it('a density is an area along it, from the engine\'s companion field, a point at the middle of each bin', () => {
     const { ratio, result } = run(density!, 346), [area, line] = ratio.nodes.filter((n) => n.kind === 'path') as any[];
     expect([area.key, area.fill, line.key]).toEqual(['context:area', true, 'primary:line']);

@@ -1,4 +1,4 @@
-import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
@@ -210,32 +210,10 @@ const how = (name: Input) => 'Set the ' + name + ' property, or put <script type
 export interface Inputs { spec?: Spec; result?: Result; catalog?: Catalog; rules?: Partial<ContainerRules> }
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/* The input is checked here because resolve() trusts its catalog and result, and its failures would not name a fix. */
-export function check(spec: Spec, result: Result, catalog: Catalog): void {
-  if (!isObject(spec.query)) throw new Error('The spec has no "query". Add one, for example { "metrics": ["visitors"], "by": ["date.day"] }.');
-  // A list written as a bare value is the slip hand-written JSON makes, and core's failure for it names no fix.
-  for (const [name, v] of [['query.metrics', spec.query.metrics], ['query.by', spec.query.by], ['layers', spec.layers]] as const)
-    if (v != null && !Array.isArray(v)) throw new Error('The spec gives "' + name + '" as ' + JSON.stringify(v) + '. It is a list: write ' + JSON.stringify([v]) + '.');
-  if (!Array.isArray(result.rows) || !isObject(result.totals) || !isObject(result.meta)) throw new Error('The result needs "rows" (an array), "totals" and "meta". Pass what the query returned, whole.');
-  if (!isObject(catalog.metrics) || !isObject(catalog.dimensions)) throw new Error('The catalog needs "metrics" and "dimensions". Pass the catalog the query was run against.');
-  const q = spec.query;
-  (q.metrics || []).forEach((m) => { if (!Object.hasOwn(catalog.metrics, m)) throw new Error('The catalog has no metric "' + m + '". It has: ' + (Object.keys(catalog.metrics).join(', ') || 'none') + '. Pass the catalog the query was run against.'); });
-  (q.by || []).forEach((d) => { if (!Object.hasOwn(catalog.dimensions, d)) throw new Error('The catalog has no dimension "' + d + '". It has: ' + (Object.keys(catalog.dimensions).join(', ') || 'none') + '. Pass the catalog the query was run against.'); });
-  // A spec set a task before its result is painted against the last one, as rows of dashes. Every row answers the same
-  // query, so the first one tells. A result with no rows is a valid answer, and its totals still name the metrics.
-  // Companions are not asked for: `metric@previous` is rightly missing where there is no prior period.
-  const row = result.rows[0], lacks = (has: object, f: string, where: string) => {
-    if (!Object.hasOwn(has, f)) throw new Error('The result does not carry the query\'s "' + f + '" field: its ' + where + ' ' + (Object.keys(has).join(', ') || 'nothing') + '. Pass what this spec\'s query returned, and where both change set them at once: view.inputs = { spec, result }.');
-  };
-  if (isObject(row)) for (const f of [...(q.by || []), ...(q.metrics || [])]) lacks(row, f, 'rows have');
-  (q.metrics || []).forEach((m) => lacks(result.totals, m, 'totals have'));
-}
-
-/* A context's rule set over the defaults, one level down as well: one that gives only a row's height keeps the default gap. */
-export function rulesOver(given: Partial<ContainerRules> = {}): ContainerRules {
-  const d = CONTAINER_RULES;
-  return { ...d, ...given, axes: { ...d.axes, ...given.axes }, bare: { ...d.bare, ...given.bare }, rows: { ...d.rows, ...given.rows }, tldrValue: { ...d.tldrValue, ...given.tldrValue } };
-}
+/* The input is checked by core's checkInputs(), which every surface asks first. A host may ask it itself, as `check`:
+ * the element names its own way of setting a spec and its result at once. */
+export const check = (spec: Spec, result: Result, catalog: Catalog): void => checkInputs(spec, result, catalog, 'view.inputs = { spec, result }');
+export { rulesOver };
 
 /** A language tag a view can speak here, or nothing: none, an empty one, which a page writes for "unknown", and one
  * this machine has no data for are no language to speak, and the view is in English. */
@@ -492,9 +470,7 @@ export class UaView extends Base {
       const given = rulesOver(this.#input('rules', false) as Partial<ContainerRules> | undefined), lang = given.locale ?? langOf(this);
       const rules = lang == null ? given : { ...given, locale: lang };
       check(spec, result, catalog);
-      if (!Array.isArray(rules.fit)) throw new Error('The rules need "fit", an array of fit rules. Leave it out to use the defaults.');
-      if (rules.patterns != null && typeof rules.patterns !== 'boolean') throw new Error('The rules give "patterns" as ' + JSON.stringify(rules.patterns) + '. It is true or false: write true to show a pattern beside each series\' colour, or leave it out.');
-      if (rules.definitions != null && typeof rules.definitions !== 'boolean') throw new Error('The rules give "definitions" as ' + JSON.stringify(rules.definitions) + '. It is true or false: write false for column headers that wear no mark of their definitions, or leave it out.');
+      checkRules(rules);
       if (spec.facet != null) return this.#facets(spec, result, catalog, rules);
       this.#board?.remove(); this.#board = null;
       // Every painter's extras and rules, the built-in ones' and those registered since this module loaded, for custom

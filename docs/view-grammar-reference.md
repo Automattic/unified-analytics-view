@@ -548,7 +548,7 @@ A tile map is the same mark with other shapes. A spec may not say which shapes t
 | What a glyph is worth | Stays as long as the glyphs, which give way to their plainer preset |
 | A row's column headers | Stay as long as two columns do |
 
-**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric.
+**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric. Where two values tie for the most there is no leader, and the note and the sentence name none.
 
 Where it appears is the container's decision:
 

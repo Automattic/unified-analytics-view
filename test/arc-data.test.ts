@@ -235,6 +235,20 @@ describe('the prose finds the leader by comparing rows, whatever order they came
     for (const share of [true, false]) expect(tldrProse(q, turned, share, catalog)).toBe(tldrProse(q, result, share, catalog));
     expect(tldrProse(q, turned, true, catalog)).toBe('Visitors: 10.5k in the last 28 days. This is a sum of daily counts, not a unique count. The top channel is Search, at 41%.');
   });
+  it('names no leader where two rows tie for the most: the first of equals is one of two, not the top', () => {
+    const q = { metrics: ['visitors'], by: ['channel'] }, result = runQuery(q), top = result.rows[0]!.visitors;
+    const tied = { ...result, rows: result.rows.map((r, i) => (i === 1 ? { ...r, visitors: top } : r)) };
+    expect(tldrProse(q, tied, false, catalog)).toBe('Visitors: 10.5k in the last 28 days. This is a sum of daily counts, not a unique count.');
+    expect(tldrProse(q, tied, true, catalog)).not.toContain('top');
+    // The note under the number names none either, and says what it would say with no leader.
+    const spec = { spec: 'view/0', use: 'bar-list', query: q } as Spec, plan = resolve(spec, tied, catalog), note = (r: Result) => buildScene(resolve(spec, r, catalog), q, r, catalog).nodes.find((n) => n.part === 'number' && n.key === 'sub') as { text: string } | undefined;
+    expect(note(result)?.text).toBe('Top: Search');
+    expect(note(tied)?.text).toBe('Sum of daily counts');
+    expect(plan.text).not.toContain('top');
+    // Ties below the top are no matter.
+    const low = { ...result, rows: result.rows.map((r, i) => (i === 3 ? { ...r, visitors: result.rows[2]!.visitors } : r)) };
+    expect(tldrProse(q, low, false, catalog)).toContain('The top channel is Search.');
+  });
 });
 
 // String work only, as test/dom-radial.test.ts. What the browser makes of it is checked on the bench.

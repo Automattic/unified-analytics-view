@@ -3,7 +3,7 @@ import { scaleBand, scaleLinear, scalePoint, scaleQuantize } from 'd3-scale';
 import { CHAR_W, formats, orList, type Formats } from './format.ts';
 import { arcD, pathD, steady } from './path.ts';
 import { customMarks, type CustomMark, type MarkView } from './marks.ts';
-import { crossesZero, emptyNote, endsOf, leader, portion } from './prose.ts';
+import { crossesZero, emptyNote, endsOf, leader, portion, soleLeader } from './prose.ts';
 import { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 import { baseOf } from './types.ts';
 import type { ArcNode, Catalog, CircleNode, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
@@ -1300,10 +1300,10 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
   if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, false, F)); return nodes; }
   let note: string | null = M.rangeTotal === 'sum of daily' ? F.say('sumOfDaily') : M.target != null ? F.say('target', { value: F.value(M.target, M) }) : null;
   if (by && catalog.dimensions[by]!.type === 'categorical' && rows.length) {
-    const top = leader(result, by, m)!;                                      // with two dimensions a row is a pair, so the leader is the engine's
-    const name = F.dimension(top[by], catalog.dimensions[by]!);
-    // With no total there is no share to say, and where the engine has no figure for any value there is no top one either.
-    note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name });
+    const top = soleLeader(result, by, m);                                   // with two dimensions a row is a pair, so the leader is the engine's
+    // With no total there is no share to say, and where the engine has no figure for any value there is no top one
+    // either, nor where two values tie for the most.
+    if (top) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name }); }
   }
   const dl = q.compare === 'previous' ? F.delta(t[m] as number, t[m + '@previous'], M.polarity) : null;
   value(F.value(t[m], M), F.value(t[m], M, 'compact'));

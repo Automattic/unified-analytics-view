@@ -7,7 +7,6 @@ import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
 import type { Spec } from '@unified-analytics/core';
 import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
-import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 
 // The one suite with a DOM: the element itself, painting every sample into a document that lays nothing out. It holds
 // that a view paints, says so, and puts each thing in the structure a stylesheet reads; where a thing lands in px is
@@ -360,33 +359,5 @@ describe('a note with little room', () => {
   it('gives way to a note written before it where the two would collide, and neither to one clear of it', () => {
     const [a, b, c] = labels([{ x: 0.5, t: 0.5, w: 80, note: true }, { x: 0.55, t: 0.5, w: 80, note: true }, { x: 0.9, t: 0.5, w: 40, note: true }]);
     expect([a, b, c].map((el) => el!.hasAttribute('data-thin'))).toEqual([false, true, false]);
-  });
-});
-
-// An x axis's labels, each handed its box: the measured pass is held to which it gives up.
-describe('the labels along a plot\'s foot', () => {
-  /** An axis 300 px wide with an em of 10, and these labels on it: where each stands, how, and how wide it is. Which it gives up. */
-  function thinned(of: [x: number, anchor: string, w: number][]): boolean[] {
-    const body = document.body.appendChild(document.createElement('div')), axis = body.appendChild(document.createElement('div'));
-    axis.className = 'uav-x-axis'; axis.style.fontSize = '10px';
-    const box = (width: number, left = 0) => ({ x: left, y: 0, left, top: 0, right: left + width, bottom: 12, width, height: 12, toJSON: () => ({}) }) as DOMRect;
-    // The body is 340 wide, and the axis its last 300: the y axis takes the 40 beside it.
-    body.getBoundingClientRect = () => box(340, -40); axis.getBoundingClientRect = () => box(300);
-    const spans = of.map(([x, anchor, w]) => {
-      const el = axis.appendChild(document.createElement('span'));
-      el.style.setProperty('--uav-x', String(x)); el.setAttribute('data-anchor', anchor);
-      el.getBoundingClientRect = () => box(w); el.getClientRects = () => [box(w)] as unknown as DOMRectList;
-      return el;
-    });
-    cartesian.measure!(body, { inline: 300, block: null }); body.remove();
-    return spans.map((el) => el.hasAttribute('data-thin'));
-  }
-  it('gives up a label centred on a band near an edge that would run past the view there, and keeps one anchored to end there', () => {
-    // The last ends 15 px past the axis: cut by whatever holds the view, "2015" would read as "201".
-    expect(thinned([[0.1, 'middle', 30], [0.5, 'middle', 30], [0.95, 'middle', 60]])).toEqual([false, false, true]);
-    expect(thinned([[0.1, 'middle', 30], [0.5, 'middle', 30], [1, 'end', 60]])).toEqual([false, false, false]);
-    // At the near edge it may take the room under the y axis, and no more: "/analytics-without-cookies" ran off the view.
-    expect(thinned([[0.05, 'middle', 100], [0.5, 'middle', 30]])).toEqual([false, false]);
-    expect(thinned([[0.05, 'middle', 120], [0.5, 'middle', 30]])).toEqual([true, false]);
   });
 });

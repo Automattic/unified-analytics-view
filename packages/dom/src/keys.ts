@@ -273,9 +273,12 @@ const ITEMS = '[data-items]';
 export const KEYS_CSS = `
 :is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }
 /* A row's bar and its text are positioned, and so are the rows of a list, so they are painted over an outline drawn
- * inside the row or the list that holds them. There the outline is a box of its own, over them all. */
+ * inside the row or the list that holds them. There the outline is a box of its own, over them all. The rows are
+ * subgrids of the view's columns, and Safari lays out again, on its own and by its own text, a row whose boxes change:
+ * so the box is there whatever the state, and focus and the frame of what is selected only paint it. */
+.uav-rows::after, .uav-row::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
 .uav-rows:focus-visible { outline: none; }
-.uav-rows:focus-visible::after, .uav-row${IS.focus}::after { content: ""; position: absolute; inset: 0; pointer-events: none; ${FOCUS.inside} }
+.uav-rows:focus-visible::after, .uav-row${IS.focus}::after { ${FOCUS.inside} }
 :is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) ${IS.focus} { ${FOCUS.around} }
 svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
@@ -379,10 +382,11 @@ ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 /* Held as well, a point's rule is over its line: focus keeps its colour there. */
 .uav-hits > ${IS.selected}${IS.held}::before { z-index: 1; }
 /* A row, and a box that holds boxes, have their own content painted over their edge, so there the frame is a box of
- * its own, over it, with the corners a row's tint has. A selected thing inside a selected thing says nothing more: a
- * treemap's box is framed once. */
+ * its own, over it, with the corners a row's tint has. A row has that box always (above), so its frame is only a
+ * border on it. A selected thing inside a selected thing says nothing more: a treemap's box is framed once. */
 .uav-row${IS.selected} { border-radius: ${token('border-radius-bar')}; }
-:is(.uav-row, [role="treeitem"])${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
+.uav-row${IS.selected}::after { border: ${SELECTED.edge}; }
+[role="treeitem"]${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
 /* A shape is framed by its own edge, said over whatever its layout says of that edge. */
 .uav .uav-body :is([data-hits], .uav-over) > path${IS.selected} { ${SELECTED.stroke} }
 /* A selected atom that is also held wears both. Focus, and the ring of a place with no paint, keep their looks and stand a pixel

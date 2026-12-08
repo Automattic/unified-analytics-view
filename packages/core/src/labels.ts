@@ -69,6 +69,16 @@ export function thin(spans: { lo: number; hi: number; rank?: number | undefined 
   return gone;
 }
 
+/** An even sample of spans that stand clear of one another by `gap`: the first, and every one so many after it,
+ * as few between as will do. Unranked names are sampled so, since a sample at one step says where the rest are. */
+function every(spans: { lo: number; hi: number }[], gap: number): number[] {
+  for (let k = 1; k <= spans.length; k++) {
+    const kept = spans.map((_, j) => j).filter((j) => j % k === 0);
+    if (kept.every((j, n) => !n || spans[j]!.lo >= spans[kept[n - 1]!]!.hi + gap)) return kept;
+  }
+  return spans.length ? [0] : [];
+}
+
 /** Split `room` between a label's need on one side and its neighbour's on the other: each has what it needs where both
  * fit, and the slack is shared. Where they do not, each has at least half, and whatever the other does not need. */
 function split(room: number, a: number, b: number): [number, number] {
@@ -85,8 +95,10 @@ function split(room: number, a: number, b: number): [number, number] {
  * not need, and is cut to that. One whose share is under its least is marked and gives the rest of its room back, and
  * the names that then have more are settled again. A marker with no room is the one thing given up.
  * A name is marked before any marker is given up, and of those, the ranked first, then the one with the least room,
- * then the later. */
-export function settle(labels: Along[], room: [number, number], gap = 0): Settled[] {
+ * then the later. A marker stands in only where it costs no name: where an even sample of the line's names, whole,
+ * keeps more of them read, or any marker would be given up, the sample stands instead and the ones kept are settled
+ * again. So a line of names is read and marked, or sampled, never marked in some places and empty in others. */
+export function settle(labels: Along[], room: [number, number], gap = 0, sampled = false): Settled[] {
   const [lo, hi] = room, out: Settled[] = labels.map((l) => ({ step: 'whole', lo: l.at - l.anchor * l.size, size: l.size }));
   const place = (i: number, size: number, from: number, to: number): Settled => {
     const l = labels[i]!, own = l.at - l.anchor * size, at = Math.min(Math.max(own, from), to - size);
@@ -125,6 +137,17 @@ export function settle(labels: Along[], room: [number, number], gap = 0): Settle
         out[i] = marked.has(i) ? { ...s, step: 'marked' } : size < labels[i]!.size - 0.5 ? { ...s, step: 'cut' } : s;
       });
       for (const i of lost) out[i] = { step: 'gone', lo: labels[i]!.at, size: 0 };
+      if (sampled || !marked.size) return out;
+      // A line keeps as many names that can be read as it can. Where an even sample of them, whole, as ticks are
+      // sampled, would keep more than marking does (24 hours on a short axis), or a marker would be given up, which
+      // would say nothing of the names between, the sample stands, and each name kept is settled again with its new
+      // neighbours. Otherwise every name is read or marked where it is.
+      const spans = names.map((i) => { const s = place(i, labels[i]!.size, lo, hi); return { lo: s.lo, hi: s.lo + s.size, rank: labels[i]!.rank }; });
+      const keep = names.some((i) => labels[i]!.rank) ? names.filter((_, j) => !thin(spans, gap)[j]) : every(spans, gap).map((j) => names[j]!);
+      const again = settle(keep.map((i) => labels[i]!), room, gap, true), read = (all: Settled[]) => all.filter((x) => x.step !== 'marked' && x.step !== 'gone').length;
+      if (!lost.size && read(again) <= read(names.map((i) => out[i]!))) return out;
+      names.forEach((i) => { out[i] = { step: 'gone', lo: labels[i]!.at, size: 0 }; });
+      keep.forEach((i, j) => { out[i] = again[j]!; });
       return out;
     }
     const worst = short.sort((a, b) => Number(marked.has(a.i)) - Number(marked.has(b.i)) || (labels[b.i]!.rank || 0) - (labels[a.i]!.rank || 0) || a.room - b.room || b.i - a.i)[0]!.i;
@@ -148,12 +171,14 @@ export function apart(ys: number[], sizes: number | number[], room: number): (nu
 }
 
 /** Settle the labels of a stack, as `apart` places them: whole where there is room for each, and where there is not,
- * the ones it left out are marked, at their marker's size across, and placed again with the rest. A marker with no room
- * is given up. `marks[i]` is absent for a label that has no marker. Each is where its middle stands, or null where it goes. */
+ * the ones it left out are marked, at their marker's size across, and placed again with the rest. Where a marker would
+ * have no room, none is marked, and the ones left out are given up. `marks[i]` is absent for a label that has no marker. Each is where its middle stands, or null where it goes. */
 export function stack(ys: number[], sizes: number[], marks: (number | undefined)[], room: number): { at: number | null; marked: boolean }[] {
   const whole = apart(ys, sizes, room);
   if (whole.every((y) => y != null)) return whole.map((at) => ({ at, marked: false }));
   const marked = whole.map((y, i) => y == null && marks[i] != null);
   const some = apart(ys, sizes.map((s, i) => (marked[i] ? marks[i]! : s)), room);
+  // Marked all or none, as a line's names are: where a marker would be given up, the whole ones stand as apart left them.
+  if (marked.some((m, i) => m && some[i] == null)) return whole.map((at) => ({ at, marked: false }));
   return some.map((at, i) => ({ at, marked: at != null && marked[i]! }));
 }

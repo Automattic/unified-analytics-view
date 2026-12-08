@@ -79,6 +79,25 @@ describe('names that meet', () => {
     expect(out[0]!.step).toBe('gone');
     expect(out[1]!.step).toBe('marked');
   });
+  it('a line whose names cannot each keep a marker is sampled as ticks are, whole, and none is marked', () => {
+    // Twenty-four hours, a band of 10 px each and a marker of 13: there is no room to mark them all.
+    const out = settle(Array.from({ length: 24 }, (_, h) => name(5 + h * 10, 28, { least: 22, mark: 13 })), [0, 240], 4);
+    const kept = out.flatMap((s, i) => (s.step === 'gone' ? [] : [i]));
+    expect(out.some((s) => s.step === 'marked' || s.step === 'cut')).toBe(false);
+    expect(kept[0]).toBe(0);
+    expect(kept.length).toBeGreaterThan(4);
+    const steps = kept.slice(1).map((k, j) => k - kept[j]!);
+    expect(new Set(steps).size).toBe(1);
+  });
+  it('is sampled where a sample keeps more names read than marking does, and marked where marking keeps more', () => {
+    // Bands of 20 px: every name could be marked, but every other one whole says more.
+    const hours = settle(Array.from({ length: 24 }, (_, h) => name(10 + h * 20, 28, { least: 22, mark: 13 })), [0, 480], 4);
+    expect(hours.some((s) => s.step === 'marked')).toBe(false);
+    expect(hours.filter((s) => s.step !== 'gone').length).toBe(12);
+    // One long name among short ones: marking it costs no other name, and a sample would.
+    const pages = settle([name(20, 30), name(60, 30), name(100, 120, { least: 50 }), name(140, 30), name(180, 30)], [0, 200], 4);
+    expect(pages.map((s) => s.step)).toEqual(['whole', 'whole', 'marked', 'whole', 'whole']);
+  });
 });
 
 describe('ticks', () => {
@@ -99,6 +118,11 @@ describe('a stack', () => {
     expect(tight.every((s) => s.at != null)).toBe(true);
     // One with no marker is given up.
     expect(stack([10, 12, 14, 16], [10, 10, 10, 10], [4, 4, 4, undefined], 28)[3]!.at).toBeNull();
+  });
+  it('marks all or none: where a marker would have no room, none is marked', () => {
+    const crowded = stack([10, 12, 14, 16, 18, 20], [10, 10, 10, 10, 10, 10], [8, 8, 8, 8, 8, 8], 22);
+    expect(crowded.some((s) => s.marked)).toBe(false);
+    expect(crowded.filter((s) => s.at != null).length).toBe(3);
   });
 });
 

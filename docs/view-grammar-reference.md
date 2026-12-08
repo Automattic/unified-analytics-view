@@ -962,7 +962,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 52. The prototype is gone, and nothing is held to it.
 53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say.
 54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample.
-55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side.
+55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side. Corrected (David, 2026-12-08): side by side holds for bars with one end. A bar with two ends takes no slot and floats across its band, so floating bars of several layers lie over one another, as section 6 says. The code always did so, and this sentence led a recreation away from floating bars.
 56. The scene has a schema, `scene/0`, a draft.
 57. The agent surface is `packages/agent`, which wraps core and adds no rule: `describe()`, `check()`, and an MCP server over stdio that also draws a spec. A spec, a query and a layer refuse a field they do not take.
 58. What the fit rules pick is said once: forty numbers, in `LEAST`.

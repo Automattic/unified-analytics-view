@@ -5,13 +5,13 @@ import { EM, FIELDS, FIT_RULES, GUIDES, NEEDS, PRESETS, READS, checkInputs, chec
 /* The agent surface (docs/focus-plan.md, step 7): what an author who is not in this repository needs in order to
  * write a view and know what became of it. It wraps what core has and adds no rule. Two things, both plain data:
  *
- *   describe()   what can be said: the schemas, what each mark reads, the guides, the fit rules, the presets.
+ *   describe()   what can be said: the schemas, the answer's among them, what each mark reads, the guides, the fit rules, the presets.
  *   check()      a spec with its answer, with no browser: the refusal, or what the view says and shows at each room.
  *
  * A spec drawn, with pictures, is the bench's capture (apps/bench), which the server beside this offers too. */
 
 const schema = (name: string) => JSON.parse(readFileSync(new URL('../../core/schema/' + name + '.schema.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-const SCHEMAS = { view: schema('view'), catalog: schema('catalog'), board: schema('board'), scene: schema('scene') };
+const SCHEMAS = { view: schema('view'), result: schema('result'), catalog: schema('catalog'), board: schema('board'), scene: schema('scene') };
 
 /** What can be said, as data: the contract an author writes against. `catalog` is the one the views are of, where the
  * caller has it: the names a spec may use are its, and core knows none. */

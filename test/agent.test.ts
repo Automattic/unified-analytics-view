@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
+import Ajv from 'ajv';
 import { describe as group, expect, it } from 'vitest';
-import { EM, FACET_GAP, FACET_NAME_GAP, FACET_NAME_LINE, FIELDS, FIT_RULES, PRESETS, READS, facetColumns, facets, resolve, rulesOver, type Spec } from '@unified-analytics/core';
+import { EM, FACET_GAP, FACET_NAME_GAP, FACET_NAME_LINE, FIELDS, FIT_RULES, PRESETS, READS, boardViews, facetColumns, facets, resolve, rulesOver, type Spec } from '@unified-analytics/core';
 import { ROOMS, check, describe } from '@unified-analytics/agent';
-import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { TOOLS, handle } from '../packages/agent/src/server.ts';
 import { err } from './helpers.ts';
 
@@ -14,10 +15,26 @@ group('describe: what can be said, as data', () => {
   const said = describe(catalog);
   it('is core\'s own tables, the four schemas and the catalog it was handed', () => {
     expect([said.reads, said.fields, said.fit, said.em, said.presets.library, said.catalog]).toEqual([READS, FIELDS, FIT_RULES, EM, PRESETS, catalog]);
-    expect(Object.keys(said.schemas)).toEqual(['view', 'catalog', 'board', 'scene']);
+    expect(Object.keys(said.schemas)).toEqual(['view', 'result', 'catalog', 'board', 'scene']);
     expect(Object.keys(said.presets.registered)).toEqual(['choropleth', 'sankey', 'treemap', 'pair-list']);
     expect(said.customMarks.geo).toMatchObject({ reads: { x: ['dimension'], color: ['metric'], size: ['metric'] }, fields: ['paint'] });
     expect(JSON.parse(JSON.stringify(said))).toEqual(said);            // all of it is data
+  });
+});
+
+group('the result schema: what an engine returns, which an author writing an engine reads', () => {
+  const valid = new Ajv({ allowUnionTypes: true, strict: false }).compile(describe().schemas.result);
+  it('takes every answer the fixture engine gives, in every data state, a facet\'s and a board\'s views\' among them', () => {
+    const specs = [...Object.values({ ...samples, ...moreSamples, ...facetSamples }).map((s) => s.spec), ...Object.values(boardSamples).flatMap((b) => boardViews(b.board, catalog).map((v) => v.spec))];
+    for (const state of scenarios) for (const spec of specs) {
+      const result = runQuery(spec.query, state);
+      expect(valid(result), JSON.stringify(spec.query) + ' ' + state + ': ' + JSON.stringify(valid.errors)).toBe(true);
+      if (spec.facet != null) for (const f of facets(spec, result, catalog)) expect(valid(f.result), JSON.stringify(valid.errors)).toBe(true);
+    }
+  });
+  it('and refuses an answer that is not one: no totals, a total that is not a number, rows that are not a list', () => {
+    const { result } = on(trend), { totals: _totals, ...partial } = result;
+    for (const bad of [partial, { ...result, totals: { visitors: '10k' } }, { ...result, rows: {} }, { ...result, meta: { notes: [] } }]) expect(valid(bad)).toBe(false);
   });
 });
 

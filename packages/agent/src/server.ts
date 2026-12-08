@@ -52,7 +52,7 @@ const BENCH = new URL('../../../apps/bench/', import.meta.url).pathname;
 
 export const TOOLS: Tool[] = [
   { name: 'describe',
-    description: 'What a view can say, as data: the JSON Schemas (view, catalog, board, scene), the channels and fields each mark reads in each layout, which encoding each guide is read off, the fit rules by which a view gives way when room is short, and the presets. Read it before writing a spec. `sections` picks some of it.',
+    description: 'What a view can say, as data: the JSON Schemas (view, result, catalog, board, scene), where result is what an engine returns for a query, the channels and fields each mark reads in each layout, which encoding each guide is read off, the fit rules by which a view gives way when room is short, and the presets. Read it before writing a spec or an engine. `sections` picks some of it.',
     inputSchema: { type: 'object', properties: { sections: { type: 'array', items: { enum: ['schemas', 'reads', 'needs', 'fields', 'customMarks', 'guides', 'fit', 'presets', 'catalog'] } }, catalog: DATA.catalog, fixtures: { type: 'boolean', description: 'Include the fixture catalog: the metrics and dimensions a spec may name when it is drawn on the fixture engine.' } } },
     run: (args) => {
       const all = describe((args.catalog as Catalog | undefined) ?? (args.fixtures ? fixtureCatalog : undefined)) as Record<string, unknown>, only = args.sections as string[] | undefined;

@@ -49,7 +49,7 @@ export interface FitRule {
    * bar, and the share bar, in the same layout, gives way to nothing. A custom mark's layout is its own, and needs none. */
   mark?: string;
   /** What a view must have for the rule to be its (`hasOf`): a part its scene shows, or `track`, where a row's track
-   * stands beside its label. A plot of points has no bare form, and a row read by where its marks are needs more room
+   * stands beside its label, or `ends`, where every entry of a plot's legend has a label at its line's end. A plot of points has no bare form, and a row read by where its marks are needs more room
    * than a bar behind its label: each has a rule of its own, under the room the others keep their marks in. */
   has?: string;
 }
@@ -297,9 +297,10 @@ export const hasOf = (scene: { parts: string[]; track?: string | undefined; node
  * mark's own after them. A rule whose need is the content's own (`of`, `each`) is read after the rest, wherever it
  * stands among them: what it is asked of is what they have left showing. Pure, and it measures nothing: such a need is
  * what a surface said it read (`Rooms`), or what core reckons from the scene, and what else depends on the content is
- * the surface's to see to. */
-export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; rows?: string[] | undefined; nodes: { part: string; key?: string; text?: unknown; short?: unknown }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
-  const marks = view.marks ?? [], has = hasOf(scene), em = room.em ?? EM;
+ * the surface's to see to. A surface that has said what the view has already (`has`, as `hasOf` gave it) is taken at
+ * its word, for a scene it kept without its nodes' keys. */
+export function fitTo(scene: { layout: Layout; parts: string[]; track?: string | undefined; rows?: string[] | undefined; has?: readonly string[] | undefined; nodes: { part: string; key?: string; text?: unknown; short?: unknown }[] }, room: Rooms, rules: FitRule[], view: FitView = {}): Fit {
+  const marks = view.marks ?? [], has = scene.has ?? hasOf(scene), em = room.em ?? EM;
   const swap = fallbackRule(rules, scene.layout, view.via, view.fills && { marks, fills: view.fills });
   const fit: Fit = { parts: scene.parts.slice(), hidden: [], set: {}, held: [] }, gone = new Set<string>();
   const mine = (r: FitRule) => (!r.layout || r.layout === scene.layout) && (!r.mark || marks.includes(r.mark)) && (!r.has || has.includes(r.has));

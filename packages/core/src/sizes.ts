@@ -24,6 +24,15 @@ export const GRID_LEAST = 7.5;
 export const FACET_LEAST = 15, FACET_GAP = 1.2;
 /** How many of a facet's `count` views stand side by side in a room `inline` px wide, where an em is `em` px. The element's grid is the same sum, in CSS. */
 export const facetColumns = (inline: number, count: number, em: number = EM): number => Math.max(1, Math.min(count, Math.floor((inline / em + FACET_GAP) / (FACET_LEAST + FACET_GAP) + 1e-9)));   // a room of exactly two views is two, whatever a float makes of the sum
+/** The line over each of a facet's views that says its value: a line of the view's type, and the gap under it. */
+export const FACET_NAME_LINE = 1.3, FACET_NAME_GAP = 0.3;
+/** The room each of a facet's `count` views has, in px, where the facet has `room` and an em is `em` px: its share of
+ * the width, less the gaps, and in a box its share of the height by rows, less the gaps and the line its name takes.
+ * What a facet's view shows is read at this room, as the element's grid hands it (FACET_CSS), and not at the facet's. */
+export function facetRoom(room: { inline: number; block?: number | null }, count: number, em: number = EM): { inline: number; block: number | null } {
+  const columns = facetColumns(room.inline, count, em), lines = Math.ceil(Math.max(1, count) / columns), gap = FACET_GAP * em;
+  return { inline: (room.inline - gap * (columns - 1)) / columns, block: room.block == null ? null : Math.max(0, (room.block - gap * (lines - 1)) / lines - (FACET_NAME_LINE + FACET_NAME_GAP) * em) };
+}
 /** A number's widths: under NUMBER_SHORT its value takes its short form, under DELTA_FULL its delta does, and
  * under NOTE_LEAST the note under it goes. */
 export const NUMBER_SHORT = 12, DELTA_FULL = 15, NOTE_LEAST = 9;

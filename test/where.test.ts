@@ -26,6 +26,20 @@ describe('the fixture engine filters by the pairs it makes', () => {
     expect(runQuery({ ...byDay, where: { 'date.day': run } }).rows.map((r) => r['date.day'])).toEqual(week.map((r) => r['date.day']));
     expect(runQuery({ metrics: ['visitors'], where: { 'date.day': run } }).totals.visitors).toBe(week.reduce((s, r) => s + (r.visitors as number), 0));
   });
+  it('a histogram filtered by device keeps its density and its running share, worked out over what the filter left', () => {
+    const ecdf = moreSamples.ecdf!.spec, filtered = { ...ecdf, query: { ...ecdf.query, where: { device: 'Mobile' } } }, mobile = runQuery(filtered.query);
+    const pairs = runQuery({ ...ecdf.query, by: ['load_time', 'device'] }).rows.filter((r) => r.device === 'Mobile');
+    expect(mobile.rows.map((r) => r.pageviews)).toEqual(pairs.map((r) => r.pageviews));
+    expect(mobile.rows.reduce((s, r) => s + (r['pageviews@density'] as number) * 0.5, 0)).toBeCloseTo(1, 2);
+    expect(mobile.rows.at(-1)!['pageviews@cumulative']).toBe(1);
+    expect(() => resolve(filtered, mobile, catalog)).not.toThrow();
+  });
+  it('load time and device are a pair whichever comes first, so a list of devices is filtered to a run of load time', () => {
+    const run = { from: 1, to: 2.5 }, pairs = runQuery({ metrics: ['pageviews'], by: ['load_time', 'device'] }).rows.filter((r) => (r.load_time as number) >= 1 && (r.load_time as number) <= 2.5);
+    const devices = runQuery({ metrics: ['pageviews'], by: ['device'], where: { load_time: run } });
+    expect(devices.rows.map((r) => r.device)).toEqual(['Desktop', 'Mobile', 'Tablet']);
+    expect(devices.totals.pageviews).toBe(pairs.reduce((s, r) => s + (r.pageviews as number), 0));
+  });
   it('the filter comes before the ranking and the limit', () => {
     const all = runQuery({ metrics: ['pageviews'], by: ['page'] }).rows.map((r) => String(r.page)), last = all.slice(-3);
     const kept = runQuery({ metrics: ['pageviews'], by: ['page'], limit: 2, where: { page: last } });

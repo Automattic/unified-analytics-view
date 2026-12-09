@@ -141,6 +141,16 @@ It needs a dependency core does not have (an MCP library), which is asked for be
 - **`draw_view` was run for real** on the two-bar spec of step 4: three pictures back, and the check's findings.
 - A board is read as its views on the fixture engine. With answers of its own each view is checked alone, since a board has no one answer.
 
+**Mended December 8,** from the first batch of chart recreations (ten FiveThirtyEight charts, each drawn by an author agent with these tools and checked by another). Where an author was stuck or misled by the tools:
+
+- **An engine's answer had no schema,** so an author writing one learnt its shape by refusal. `describe` serves `result.schema.json`, and every answer the fixture engine gives is held to it.
+- **A result with no `totals` or no `meta` failed with a TypeError** that named no fix. What the element checked before it paints is core's now (`checkInputs`, `checkRules`), and `check()` asks it first, so an author is told what a host would be.
+- **The tools took no container rules,** so an author could not see a view as a host sets it: in another language, with its number off a plot along time, with patterns. `check_view` and `draw_view` take `rules`, and `explain` reads them as `resolve` does.
+- **A facet's views were read at the whole room,** and said axes at 480 px where the browser drew each view at 232 with none. Core says the room each view has (`facetRoom`), from the sizes the element's grid is built of, and `check()` reads each view there. The capture measured nothing inside a facet, so `draw_view` found nothing wrong with one: it measures each view now, its parts named by the value it is of.
+- **A map could be checked and drawn on the fixtures' countries only,** and the refusal for other shapes named a fix the tool could not take. Both tools take `shapes`, registered for the call.
+- **`draw_view`'s pictures came back unnamed,** and an author filed the 120 px one as the 250. Each is named by its width before it.
+- What is left: a facet's views are not held to the fit rules by the check, since a facet has no one plan to ask, and a view that has given way to its fallback is still not measured inside the fallback.
+
 ### 8. Fit needs worked out, not picked
 
 The largest step. A model is proposed and approved before anything is built, and every stage is held to the capture, frame for frame.

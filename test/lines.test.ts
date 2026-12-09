@@ -150,3 +150,18 @@ describe('a line in a plot of points', () => {
       .toBe('Layer 1 is an area with the metric "visitors" on x, and an area fills under a line that runs one way along x, which the points of two metrics do not. Use "line" to join the points in the order of their rows, or put a dimension on x.');
   });
 });
+
+describe('the labels along a categorical x', () => {
+  const labels = (use: string) => {
+    const spec: Spec = { spec: 'view/0', use, query: { metrics: ['visitors'], by: ['channel'], range: '28d' } }, result = runQuery(spec.query);
+    return buildScene(resolve(spec, result, fixtures), spec.query, result, fixtures).nodes.filter((n) => n.part === 'x-axis' && n.kind === 'text') as any[];
+  };
+  it('anchors the first and last inward where their row sits at an end of the plot, as a time and a number do, so neither is cut in half by the edge', () => {
+    const ticks = labels('line');
+    expect([ticks[0].x, ticks.at(-1).x]).toEqual([0, 1]);
+    expect(ticks.map((n) => n.anchor)).toEqual(['start', ...ticks.slice(1, -1).map(() => 'middle'), 'end']);
+  });
+  it('centres every label on its band, whose middle is inside the plot', () => {
+    expect(labels('bar').map((n) => n.anchor).every((a) => a === 'middle')).toBe(true);
+  });
+});

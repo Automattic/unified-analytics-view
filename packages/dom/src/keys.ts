@@ -273,9 +273,12 @@ const ITEMS = '[data-items]';
 export const KEYS_CSS = `
 :is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }
 /* A row's bar and its text are positioned, and so are the rows of a list, so they are painted over an outline drawn
- * inside the row or the list that holds them. There the outline is a box of its own, over them all. */
+ * inside the row or the list that holds them. There the outline is a box of its own, over them all. The rows are
+ * subgrids of the view's columns, and Safari lays out again, on its own and by its own text, a row whose boxes change:
+ * so the box is there whatever the state, and focus and the frame of what is selected only paint it. */
+.uav-rows::after, .uav-row::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
 .uav-rows:focus-visible { outline: none; }
-.uav-rows:focus-visible::after, .uav-row${IS.focus}::after { content: ""; position: absolute; inset: 0; pointer-events: none; ${FOCUS.inside} }
+.uav-rows:focus-visible::after, .uav-row${IS.focus}::after { ${FOCUS.inside} }
 :is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) ${IS.focus} { ${FOCUS.around} }
 svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
@@ -354,6 +357,8 @@ ${SERIES_KEYS}:focus-visible { ${FOCUS.inside} }
 ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 /* An entry that can be chosen says so to the pointer, as a row's entry of a whole does: it is no text to select. */
 :is(${SERIES_KEYS} > [role="option"], .uav-legend > [data-row]) { cursor: pointer; }
+/* Where the host keeps no selection, choosing an entry activates nothing, so it is not offered to the pointer. */
+.uav:not([data-select]) :is(${SERIES_KEYS} > [role="option"], .uav-legend > [data-row]) { cursor: auto; }
 /* Selected: what the host keeps picked is framed (SELECTED in tokens.ts), every atom of it that is a mark, a row or a
  * swatch, in any layout: these rules name what a thing is, and no layout. Every one asks for the state, so a view with
  * nothing selected is drawn by none of them. A mark that stands free wears the frame round it, and is lifted over its
@@ -379,10 +384,11 @@ ${SERIES_KEYS} > span${IS.focus} { ${FOCUS.around} }
 /* Held as well, a point's rule is over its line: focus keeps its colour there. */
 .uav-hits > ${IS.selected}${IS.held}::before { z-index: 1; }
 /* A row, and a box that holds boxes, have their own content painted over their edge, so there the frame is a box of
- * its own, over it, with the corners a row's tint has. A selected thing inside a selected thing says nothing more: a
- * treemap's box is framed once. */
+ * its own, over it, with the corners a row's tint has. A row has that box always (above), so its frame is only a
+ * border on it. A selected thing inside a selected thing says nothing more: a treemap's box is framed once. */
 .uav-row${IS.selected} { border-radius: ${token('border-radius-bar')}; }
-:is(.uav-row, [role="treeitem"])${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
+.uav-row${IS.selected}::after { border: ${SELECTED.edge}; }
+[role="treeitem"]${IS.selected}:not(${IS.selected} *)::after { ${SELECTED.over} }
 /* A shape is framed by its own edge, said over whatever its layout says of that edge. */
 .uav .uav-body :is([data-hits], .uav-over) > path${IS.selected} { ${SELECTED.stroke} }
 /* A selected atom that is also held wears both. Focus, and the ring of a place with no paint, keep their looks and stand a pixel
@@ -600,6 +606,7 @@ export class Keys {
   /** Whether a drag along the points is a run: they are a plot's, across it, and the dimension along them is a time
    * or a number. The order a categorical dimension is drawn in is no order of its values, as with Shift (core's select). */
   #runs(): boolean {
+    if (KEEPS_NONE.has(this.#host)) return false;
     const box = this.#box(), type = this.#x == null ? undefined : this.#catalog?.dimensions[this.#x]?.type;
     return !!box && box.classList.contains('uav-hits') && box.dataset.hits === 'x' && (type === 'time' || type === 'number');
   }
@@ -690,13 +697,16 @@ export class Keys {
    * dimension along x marks every mark at a point, one on the split marks a whole series, its line and its legend
    * entry with it, and one on both marks a single mark. A selection outlives a paint where its data do. */
   select(where: Where | null): void {
-    const held = (this.#selected = where && Object.keys(where).length ? where : null);
+    // Where the host keeps no selection, nothing is marked, as nothing is said to be (#say).
+    const held = (this.#selected = where && Object.keys(where).length && !KEEPS_NONE.has(this.#host) ? where : null);
     this.#body.querySelectorAll('[data-row], [data-series], [data-key]').forEach((el) => { const of = held ? this.#stands(el) : []; el.toggleAttribute(STATE.selected, of.length > 0 && of.every((r) => holds(r, held!))); });
     this.#say();
   }
   /** Say what is selected to assistive technology: each thing that can be chosen says whether it is, as the state says to a stylesheet. */
   #say(): void {
-    this.#body.querySelectorAll(CHOSEN).forEach((el) => attr(el, 'aria-selected', String(el.hasAttribute(STATE.selected))));
+    // Where the host keeps no selection, nothing can be selected, and nothing says whether it is.
+    const none = KEEPS_NONE.has(this.#host);
+    this.#body.querySelectorAll(CHOSEN).forEach((el) => attr(el, 'aria-selected', none ? null : String(el.hasAttribute(STATE.selected))));
     for (const el of Array.from(this.#box()?.children ?? [])) { const c = this.#called.get(el); if (c) attr(el, 'aria-label', this.#named(el, c.says, c.pair)); }
   }
   // What each point was last called, and the one series' row it was called by where a series is chosen in it, before
@@ -919,8 +929,14 @@ export function chooseItem(holder: HTMLElement, el: HTMLElement | null, how: How
  * that does to the selection: the host folds the proposal into the filter it keeps (core's select(), or boardSelect()
  * for a board) and sets the result back on the view (`selected`). */
 function propose(from: Element, key: string | null, where: Where, how: Gesture): void {
+  if (KEEPS_NONE.has(from)) return;
   from.dispatchEvent(new CustomEvent('ua-select', { bubbles: true, composed: true, detail: { key, where, how } }));
 }
+
+/* The views whose host keeps no selection (`rules.select` false): they propose none, by a click, a key or a drag. */
+const KEEPS_NONE = new WeakSet<Element>();
+/** Say whether a view's host keeps a selection. Where it keeps none, the view proposes none and offers no drag. */
+export function keepsSelection(view: Element, keeps: boolean): void { if (keeps) KEEPS_NONE.delete(view); else KEEPS_NONE.add(view); }
 
 /* The things that can be chosen, by the role each has: what says whether it is selected. */
 const CHOSEN = '[role="option"], [role="gridcell"], [role="treeitem"]';

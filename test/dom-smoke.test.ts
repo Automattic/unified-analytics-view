@@ -15,7 +15,7 @@ import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts
 defineUaView(); registerGeoPainters(); registerLinkPainter(); registerPartitionPainter();
 
 /** A view of these inputs, once it says where it stands: drawn or refused. */
-function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown }): Promise<UaView> {
+function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown; rules?: unknown }): Promise<UaView> {
   const view = document.body.appendChild(new UaView());
   return new Promise((done, fail) => {
     const late = setTimeout(() => fail(new Error('the view said nothing in two seconds: state ' + view.getAttribute('state'))), 2000);
@@ -135,6 +135,20 @@ describe('the element, in a document', () => {
     // A line through its days keeps what its series wears.
     expect(paths.filter((el) => !dots.includes(el)).map((el) => el.style.strokeDasharray)).toEqual(['', '', '']);
   });
+  it('offers no drag where its host keeps no selection, and proposes no run', async () => {
+    const spec = samples.trend!.spec, result = runQuery(spec.query, 'typical');
+    const view = await drawn({ spec, result, catalog, rules: { select: false } }), root = view.shadowRoot!;
+    const hits = Array.from(root.querySelectorAll<HTMLElement>('.uav-hits > [data-row]'));
+    let said = 0;
+    view.addEventListener('ua-select', () => said++);
+    const send = (i: number, type: string, init: object = {}) => hits[i]!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: i * 40, ...init }));
+    send(3, 'pointerdown'); send(6, 'pointermove');
+    expect(root.querySelector('.uav-drag')).toBeNull();
+    send(6, 'pointerup', { buttons: 0 });
+    expect(said).toBe(0);
+    view.remove();
+  });
+
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

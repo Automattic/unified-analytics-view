@@ -100,7 +100,8 @@ describe('the focus outline', () => {
   it('is on every holder that takes focus, and on the mark the keys chose in each kind of holder', () => {
     expect(css).toContain(`:is([data-hits], .uav-cells):focus-visible { ${FOCUS.inside} }`);
     // A list's rows and a row's bar are painted over an outline of the box that holds them, so there it is a box of its own, on top.
-    expect(css).toContain(`.uav-rows:focus-visible::after, .uav-row[data-focus]::after { content: ""; position: absolute; inset: 0; pointer-events: none; ${FOCUS.inside} }`);
+    expect(css).toContain('.uav-rows::after, .uav-row::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }');
+    expect(css).toContain(`.uav-rows:focus-visible::after, .uav-row[data-focus]::after { ${FOCUS.inside} }`);
     expect(css).toContain('.uav-rows { position: relative;');
     expect(css).toContain(`:is(.uav-bars, .uav-dots, .uav-points, .uav-band, .uav-cells) [data-focus] { ${FOCUS.around} }`);
     // An arc and a region are shapes, so the outline is the shape's own edge, at the same width and colour.
@@ -147,8 +148,17 @@ describe('the frame of what is selected', () => {
     expect(KEYS_CSS).toContain(`.uav-band > [data-selected], [role="gridcell"][data-selected], .uav-swatch[data-selected], .uav-swatch-before[data-selected]::before { ${SELECTED.inside} }`);
     // A point of a line is a line where its value stands, and a run of them a frame from the first line to the last.
     expect(KEYS_CSS).toContain(`.uav-hits > [data-selected]::after { content: ""; position: absolute; inset-block: 0; box-sizing: border-box; pointer-events: none;\n  inset-inline-start: calc(var(--uav-c) * 100% - ${SELECTED.width} / 2); inline-size: 0; border-inline-start: ${SELECTED.edge}; }`);
-    expect(KEYS_CSS).toContain(`:is(.uav-row, [role="treeitem"])[data-selected]:not([data-selected] *)::after { ${SELECTED.over} }`);
+    expect(KEYS_CSS).toContain(`.uav-row[data-selected]::after { border: ${SELECTED.edge}; }`);
+    expect(KEYS_CSS).toContain(`[role="treeitem"][data-selected]:not([data-selected] *)::after { ${SELECTED.over} }`);
     expect(KEYS_CSS).toContain(`:is([data-hits], .uav-over) > path[data-selected] { ${SELECTED.stroke} }`);
+  });
+  // A list's rows are subgrids of the view's columns. Safari lays out again, on its own, a row whose boxes change, and
+  // sizes that row's columns by its own text: its numbers leave their columns and its bar shrinks. So the box a row's
+  // frame or focus is drawn on, and the list's, is there whatever the row's state, and a state only paints it.
+  it('gives a row of a list, and the list, no box that comes and goes with a state', () => {
+    const boxed = rules.filter((r) => /\.uav-rows?\b[^,]*::after/.test(r.selector) && /\bcontent:/.test(r.says));
+    expect(boxed.length).toBeGreaterThan(0);
+    for (const r of boxed) for (const one of r.selector.split(/,(?![^(]*\))/)) if (/\.uav-rows?\b/.test(one)) expect(one).not.toMatch(/\[data-(selected|focus|interaction|emphasis)\]|:focus|:hover/);
   });
   // An atom may be selected and held at once, so the frame is drawn with nothing that focus or the pointer's hairline is drawn with.
   it('is no outline and no tint, in the label\'s colour at a width of its own, and is worn with focus or the pointer', () => {

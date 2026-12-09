@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://universal-analytics.local/schema/result-0.json",
+  "title": "Result",
+  "description": "What a view's query returned: the engine's answer, which a view draws and computes nothing from. Every figure in it is the engine's: a view never sums, filters, bins or ranks its rows. Unknown is null, never zero.",
+  "type": "object",
+  "required": ["rows", "totals", "meta"],
+  "additionalProperties": false,
+  "definitions": {
+    "value": { "type": ["string", "number", "boolean", "null"] },
+    "row": {
+      "type": "object",
+      "description": "One row, by field: a value for each of the query's dimensions and each of its metrics, under their catalog names. Beside a metric come its companions, \"<metric>@<suffix>\": the period before as \"visitors@previous\" where the query compares, a statistic as \"response_time@p25\", a rank as \"pageviews@rank\". A dimension of type number gives where each bin ends as \"<dimension>@end\". An unfinished bucket says so with \"partial\": true.",
+      "additionalProperties": { "$ref": "#/definitions/value" }
+    },
+    "held": {
+      "anyOf": [
+        { "type": ["string", "number"] },
+        { "type": "array", "items": { "type": ["string", "number"] }, "minItems": 1, "uniqueItems": true },
+        { "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "from": { "type": ["string", "number"] }, "to": { "type": ["string", "number"] } } }
+      ]
+    }
+  },
+  "properties": {
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/row" },
+      "description": "One row for each value of the query's dimension, or for each pair of values where it has two (rows come back long), in the engine's order. One row where the query has no dimension. None where nothing was recorded, with meta.empty."
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": { "type": ["number", "null"] },
+      "description": "The engine's total of each of the query's metrics, over every row, those past the limit included, and of each companion that has one (\"visitors@previous\"). Null where a metric has no total, as a rate over regions has none: the view then says no figure and compares nothing. A view never adds up the rows to make one."
+    },
+    "totalsBy": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/row" } },
+      "description": "With two dimensions in by: for each one, by its name, a row for each of its values holding the metrics' totals over the other dimension, in the dimension's own order. A total covers the rows past the limit. A facet's views take their totals from here."
+    },
+    "other": {
+      "$ref": "#/definitions/row",
+      "description": "With a limit: the engine's own figure, for each metric, of the values the limit left out. It is said after the sentence and listed in the table, over the total. No mark draws it."
+    },
+    "domains": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+      "description": "Set by core's facets() on each view of a facet, so the views are read against one another. An engine does not send it."
+    },
+    "meta": {
+      "type": "object",
+      "required": ["compare", "notes"],
+      "additionalProperties": false,
+      "description": "What the answer is of.",
+      "properties": {
+        "range": { "type": "string", "description": "The range the answer covers, as the query asked it: \"28d\", \"6h\", \"1min\" or \"now\". Left out where the query names none: the sentence then names no period." },
+        "compare": { "type": ["string", "null"], "description": "\"previous\" where the query compared with the period before, and null where it did not." },
+        "notes": { "type": "array", "items": { "type": "string" }, "description": "What the engine says of its answer, said after the view's sentence: that today is not over, that a figure is sampled." },
+        "empty": { "type": "boolean", "description": "True where nothing was recorded for this query and range. The view then says so in place of its marks." },
+        "where": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/held" },
+          "description": "The filter the answer is of, as the query asked it in query.where. A view says it after its sentence, and an answer that is not of its query's filter is refused."
+        }
+      }
+    }
+  }
+}

@@ -16,17 +16,6 @@ exports[`the sweep, for the samples of step 4 > golden scenes > likert 1`] = `
       "text": "1,265",
     },
     {
-      "anchor": "start",
-      "font": "tick",
-      "key": "sub",
-      "kind": "text",
-      "layer": "guide",
-      "paint": "ink.muted",
-      "part": "number",
-      "rank": 1,
-      "text": "Top: Easy to set up",
-    },
-    {
       "key": "row:Easy to set up",
       "kind": "row",
       "layer": "data",

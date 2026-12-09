@@ -3,7 +3,7 @@ import { scaleBand, scaleLinear, scalePoint, scaleQuantize } from 'd3-scale';
 import { CHAR_W, formats, orList, type Formats } from './format.ts';
 import { arcD, pathD, steady } from './path.ts';
 import { customMarks, type CustomMark, type MarkView } from './marks.ts';
-import { crossesZero, emptyNote, endsOf, leader, portion } from './prose.ts';
+import { crossesZero, emptyNote, endsOf, leader, portion, soleLeader } from './prose.ts';
 import { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 import { baseOf } from './types.ts';
 import type { ArcNode, Catalog, CircleNode, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
@@ -246,6 +246,13 @@ function notes(l: Layer, { id, role, at }: Draw, drawn: SceneNode[]): SceneNode[
 const across = (l: Layer) => l.mark === 'rule' && l.encode != null && l.encode.x2 != null && l.encode.y2 != null;
 const rule: MarkFn = (l, { id, series, role, rows, k, unit, ends, v, xv, at }) => {
   const { x, y, x2, y2 } = l.encode || {};
+  // A rule at numbers, or at values of x, is a reference line, drawn as REFERENCE is: a paint or a role it would not show is refused.
+  const enc = Object.values(l.encode || {});
+  if (at || (enc.length && enc.every((f) => typeof f === 'number'))) {
+    const fix = ' A rule at numbers is a reference line, drawn dashed in the rule\'s paint. Remove it, or draw a line in a series\' colour with a "line" layer on the engine\'s values, for example a fit it returns as a companion field.';
+    if (l.paint) throw new Error('A rule at numbers takes no "paint", and this one has "' + l.paint + '".' + fix);
+    if (l.role && l.role !== 'reference') throw new Error('A rule at numbers has the role "reference", and this one has "' + l.role + '".' + fix);
+  }
   // At values of the axis's own list: an upright line at each, the height of the plot, as one at a number is on a scale.
   if (at) {
     const on = Object.keys(l.encode || {});
@@ -550,11 +557,14 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (guides.x && !xDim) x.nice(4);
     const [left, right] = x.domain() as [number, number], to = (n: number) => (n - left) / (right - left || 1);
     xv = to;
-    // A number dimension's ticks are in its unit, where the catalog says one, and plain numbers where it says none.
+    // A number dimension's ticks are in its unit, where the catalog says one, and plain numbers where it says none: never
+    // cut short, since ticks a few apart on a large number ("1,960", "1,980") would read the same ("2k"). A metric's, or
+    // a unit's, are cut short only where every tick still reads as its own.
     const xD = xDim ? catalog.dimensions[xDim]! : undefined, xM = xD ? (xD.unit ? { label: xD.label, unit: xD.unit, polarity: 'none' as const } : undefined) : metricOf(catalog, xOn);
     unit = { x: (key) => to(lo(key)), w: 0, cx: (key) => to((lo(key) + hi(key)) / 2), span: (key) => to(hi(key)) - to(lo(key)) };
-    if (guides.x && keys.length) x.ticks(4).forEach((t, i, all) => {
-      nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, true), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
+    const xTicks = guides.x && keys.length ? x.ticks(4) : [], short = (!xDim || !!xM) && new Set(xTicks.map((t) => F.metric(t, xM, true))).size === xTicks.length;
+    xTicks.forEach((t, i, all) => {
+      nodes.push(axisTick('x-axis', t, to(t), F.metric(t, xM, short), { anchor: to(t) <= 0 ? 'start' : to(t) >= 1 ? 'end' : 'middle', rank: Number(i > 0 && i < all.length - 1) }));
     });
   }
   // One metric sizes the dots of a plot, whichever layers name it. On a bar it is the column's width, and has no key.
@@ -578,8 +588,10 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     const order = wide ? keys.slice().sort((a, b) => widths.get(b)! - widths.get(a)!) : [];
     idx.forEach((i, j) => {
       const mid = isTime && j > 0 && j < idx.length - 1, rank = wide ? order.indexOf(keys[i]!) : mid ? 1 : 0;   // the middle date is given up on a narrow plot
-      nodes.push(axisTick('x-axis', keys[i]!, unit.cx(keys[i]!), isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!,
-        { row: keys[i]!, anchor: !isTime ? 'middle' : j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle', rank }));
+      // A date's first and last labels stand inward from their rows, and so does a category's where its row is at an end of
+      // the plot, as a point's is: centred there, half of it would be past the edge. A band's middle is inside the plot.
+      const cx = unit.cx(keys[i]!), anchor = isTime ? (j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle') : cx <= 0 ? 'start' : cx >= 1 ? 'end' : 'middle';
+      nodes.push(axisTick('x-axis', keys[i]!, cx, isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!, { row: keys[i]!, anchor, rank }));
     });
   }
   const ids = layerKeys(layers), ends = new Map<string, number>();
@@ -718,8 +730,9 @@ export function columnLabel(catalog: Catalog, l: Layer, F: Formats = formats()):
 }
 // What a text layer says in one row.
 function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string; paint: string } {
-  const f = l.encode!.text as string, M = catalog.metrics[f], D = catalog.dimensions[f];
-  // A dimension is said as the readout says it, so a day is "Sep 29".
+  const f = l.encode!.text as string, M = metricOf(catalog, f), D = catalog.dimensions[f];
+  // A dimension is said as the readout says it, so a day is "Sep 29", and a companion in its metric's unit where the
+  // catalog has no entry for it, as it is said (Decided 35).
   if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : String(r[f]), paint: 'ink' };
   // The row's change, as the tldr value's delta says the total's. A row with nothing before it has a dash: a column has no room for the words.
   const d = F.delta(num(r, f), r[f + '@previous'] as number | null | undefined, M.polarity);
@@ -1300,10 +1313,10 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
   if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, false, F)); return nodes; }
   let note: string | null = M.rangeTotal === 'sum of daily' ? F.say('sumOfDaily') : M.target != null ? F.say('target', { value: F.value(M.target, M) }) : null;
   if (by && catalog.dimensions[by]!.type === 'categorical' && rows.length) {
-    const top = leader(result, by, m)!;                                      // with two dimensions a row is a pair, so the leader is the engine's
-    const name = F.dimension(top[by], catalog.dimensions[by]!);
-    // With no total there is no share to say, and where the engine has no figure for any value there is no top one either.
-    note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name });
+    const top = soleLeader(result, by, m);                                   // with two dimensions a row is a pair, so the leader is the engine's
+    // With no total there is no share to say, and where the engine has no figure for any value there is no top one
+    // either, nor where two values tie for the most.
+    if (top) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name }); }
   }
   const dl = q.compare === 'previous' ? F.delta(t[m] as number, t[m + '@previous'], M.polarity) : null;
   value(F.value(t[m], M), F.value(t[m], M, 'compact'));

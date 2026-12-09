@@ -27,6 +27,13 @@ export const crossesZero = ([lo, hi]: [number, number]) => lo < 0 && hi > 0;
 export function leader(result: Result, dim: string, m: string): Row | undefined {
   return most((result.totalsBy && result.totalsBy[dim]) || result.rows, m);
 }
+/** The leader where it stands alone: none where another value ties it for the most, since the first of equals is one
+ * of them and not the top. What the sentence and the number's note name. A key's one line (a legend's `legend-top`)
+ * keeps the first, since it stands for the legend and is read as a colour. */
+export function soleLeader(result: Result, dim: string, m: string): Row | undefined {
+  const top = leader(result, dim, m), rows = (result.totalsBy && result.totalsBy[dim]) || result.rows;
+  return top && top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m]) ? undefined : top;
+}
 /** The row with the most of a field, the first of equals. A row with no figure only where none has one, and none only
  * where there are no rows. A comparison, never a sum. */
 export const most = (rows: Row[], f: string): Row | undefined =>
@@ -64,7 +71,7 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
     return s;
   }).join(' ');
   // The leader, on the terms the number's note has it (`sceneNumber`): the engine's, and none where it has no figure.
-  const dim = by ? catalog.dimensions[by]! : undefined, top = dim?.type === 'categorical' && result.rows.length ? leader(result, by!, m) : undefined;
+  const dim = by ? catalog.dimensions[by]! : undefined, top = dim?.type === 'categorical' && result.rows.length ? soleLeader(result, by!, m) : undefined;
   const pct = share && t[m] ? t[m]! : 0;
   // What the limit left out, where the engine says what it comes to.
   const rest = result.other && result.other[m] != null ? ' ' + F.say('saidOthers', { value: F.value(result.other[m] as number, M) }) : '';

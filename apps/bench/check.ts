@@ -28,6 +28,12 @@ import type { Record } from './capture.ts';
 
 /** Pairs drawn one over the other on purpose: labels on their points, the ring's labels and its number on the ring, and what runs down a list over its rows. */
 const OVERLAPS = [['points', 'point-labels'], ['radial', 'rim'], ['radial', 'hole'], ['rows', 'track']].map((p) => p.sort().join('×'));
+/** Whether two parts cross on purpose: a pair above, in one view. A facet's parts are named by the value their view is
+ * of ("points@DC"), so the pair is read without it, and parts of two of its views never cross on purpose. */
+const onPurpose = ([a, b]: [string, string]) => {
+  const [pa, va = ''] = a.split(/@(.*)/s), [pb, vb = ''] = b.split(/@(.*)/s);
+  return va === vb && OVERLAPS.includes([pa!, pb!].sort().join('×'));
+};
 /** Each part drawn under a class of its name: the ones a rule may name. A rule's other names are roles, the grid and ticks. */
 const PARTS = new Set(['number', 'plot', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'columns', 'rows', 'band', 'legend', 'legend-top', 'radial', 'hole', 'rim',
   'ramp', 'notice', 'points', 'point-labels', 'size', 'note', 'unit-key', 'track']);
@@ -53,7 +59,7 @@ function check(records: Record[]): Finding[] {
       if (m.clipped > 1) say(r, 'cut', part, `${m.clipped}px clipped by its own box`);
       if (m.ellipsis) say(r, 'ellipsis', part, `${m.ellipsis} cut short`);
     }
-    for (const pair of overlaps) if (!OVERLAPS.includes([...pair].sort().join('×'))) say(r, 'overlap', pair.join('×'), `${pair[0]} ${parts[pair[0]]!.box.join(',')} crosses ${pair[1]} ${parts[pair[1]]!.box.join(',')}`);
+    for (const pair of overlaps) if (!onPurpose(pair)) say(r, 'overlap', pair.join('×'), `${pair[0]} ${parts[pair[0]]!.box.join(',')} crosses ${pair[1]} ${parts[pair[1]]!.box.join(',')}`);
     if (r.theme === 'light') {
       const dark = at.get([r.sample, 'dark', r.height, r.width].join('|'));
       if (dark && JSON.stringify(dark.measure) !== JSON.stringify(r.measure)) say(r, 'theme', Object.keys({ ...parts, ...dark.measure.parts }).filter((p) => JSON.stringify(parts[p]) !== JSON.stringify(dark.measure.parts[p])).join(' ') || 'frame', 'laid out otherwise in dark');
@@ -86,7 +92,7 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
   // A layout with no rules here is a custom mark's, which fits itself in its own package.
   if (!FIT_RULES.some((f) => f.layout === plan.layout)) return;
   // An older capture kept less of the scene: every part is taken to have something in it, a track beside its label goes unsaid, and so do the number's words and how many rows a list has.
-  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(has.includes('track') && { track: 'beside' }), ...(plan.rows != null && { rows: Array<string>(plan.rows).fill('') }), nodes: [...(plan.drawn ?? [...PARTS]).map((part) => ({ part })), ...(plan.number ?? [])] };
+  const has = plan.has ?? plan.parts, scene = { layout: plan.layout, parts: plan.parts, ...(plan.has && { has: plan.has }), ...(has.includes('track') && { track: 'beside' }), ...(plan.rows != null && { rows: Array<string>(plan.rows).fill('') }), nodes: [...(plan.drawn ?? [...PARTS]).map((part) => ({ part })), ...(plan.number ?? [])] };
   const view = { marks: plan.marks, fills: () => true };
   // A need that is the content's own is asked at what the frame measured of it: what its number takes, and the room its rows have.
   const fit = fitTo(scene, { ...room, ...(m.number && { number: m.number.read }), ...(boxed && m.rows && { rows: { inline: width, block: m.rows.room } }) }, FIT_RULES, view);
@@ -102,7 +108,7 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
     if (rows && bare.rows != null && bare.rows !== rows.shown) say(r, 'reckoned', 'rows', `${rows.shown} of ${plan.rows} show, and "whole-rows" reads ${bare.rows} with nothing measured`);
   }
   const expected = new Set(fit.parts), took = (p: string) => [...fit.held].reverse().find((h) => h.rule.hide.includes(p))?.rule;
-  const need = (f: FitRule) => `"${f.id}" needs ${[f.needs.inline && f.needs.inline + 'em wide', f.needs.block && f.needs.block + 'em tall'].filter(Boolean).join(', ')} of the ${f.container}`;
+  const need = (f: FitRule) => `"${f.id}" needs ${needOf(f)} of the ${f.container}`;
   for (const p of Object.keys(parts)) { const f = PARTS.has(p) && !expected.has(p) && took(p); if (f) say(r, 'hidden', p, `shown, but ${need(f)} and has ${room[f.container]?.inline ?? '?'}×${room[f.container]?.block ?? 'natural'}`); }
   // Down to the number alone, the view has collapsed, by a rule or by the measured pass, and every other part went with it.
   if (Object.keys(parts).every((p) => p === 'number' || p === 'notice')) return;
@@ -112,13 +118,18 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
   }
 }
 const box = (b?: number[]) => (b ? { inline: b[2]!, block: b[3]! } : null);
+/** What a rule needs, in words: so many em, or for a need that is the content's own, what of the content it is. */
+const needOf = (f: FitRule) => {
+  if (f.of) return `what the number's ${f.of === 'number' ? 'least form' : f.of === 'value' ? 'whole value' : f.of === 'short' ? 'short form' : f.of} takes`;
+  const em = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
+  return f.each ? `${em} for its first row and ${f.each}em for each after it` : em;
+};
 
 /** Each part's promise, read off the fit rules: where it goes, and what takes its place. */
 function contracts(): string {
   const by = new Map<string, string[]>();
   for (const f of FIT_RULES) for (const p of f.hide.filter((p) => PARTS.has(p))) {
-    const needs = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
-    by.set(p, [...(by.get(p) ?? []), `${f.layout}: needs ${needs} of the ${f.container}${f.show?.length ? `; else ${f.show.join(', ')} shows` : ''}`]);
+    by.set(p, [...(by.get(p) ?? []), `${f.layout}: needs ${needOf(f)} of the ${f.container}${f.show?.length ? `; else ${f.show.join(', ')} shows` : ''}`]);
   }
   return [...by].sort().map(([p, lines]) => `- **${p}**\n${lines.map((l) => `  - ${l}`).join('\n')}`).join('\n');
 }

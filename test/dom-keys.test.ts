@@ -345,8 +345,8 @@ describe('the mouse leaving', () => {
 
 describe('the tooltip chip', () => {
   afterEach(() => vi.unstubAllGlobals());
-  // The readout in the top layer, already shown, 30 px tall, over a view whose box starts 100 px down a screen 800 px
-  // tall: where its top is set for a point at `top` to `bottom`.
+  // The readout in the top layer, already shown, 30 px tall, over a view whose box runs from 100 px to 300 px down a
+  // screen 800 px tall: where its top is set for a point at `top` to `bottom`.
   const placed = (top: number, bottom: number) => {
     vi.stubGlobal('document', { documentElement: { clientWidth: 1000, clientHeight: 800 } });
     const set = new Map<string, string>(), rect = (t: number, b: number) => () => ({ left: 0, right: 200, width: 200, top: t, bottom: b, height: b - t });
@@ -355,12 +355,13 @@ describe('the tooltip chip', () => {
     placeReadout(tip as never, fig as never, point as never);
     return parseFloat(set.get('top')!);
   };
-  it('stands above its point where that is inside the view, and below it where above would cover what the host set over the view', () => {
+  it('stands above its point where that is inside the view, and never over what the host set round the view', () => {
     expect(placed(200, 220)).toBe(168);
-    // A bar near the top of the plot: above it is the host's own, a card's title, so the readout goes under the point.
+    // A point near the top of the view: above it is the host's own, a card's title, so the readout goes under the point.
     expect(placed(110, 130)).toBe(132);
-    // Above the view still, where under the point would run off the screen.
-    expect(placed(110, 790)).toBe(78);
+    // A plot's point is a column its height. With no room above or below it inside the view, the readout stands over the view's top.
+    expect(placed(100, 300)).toBe(100);
+    expect(placed(110, 290)).toBe(100);
   });
   it('is centred on its point, inside its room, and at its start where it is wider', () => {
     expect(centred(50, 20, 0, 100)).toBe(40);

@@ -418,7 +418,7 @@ export function hideReadout(tip: HTMLElement): void {
 // What is listening for the scroll that takes a shown readout away. Let go when it is hidden, however that came about.
 const watching = new WeakMap<HTMLElement, AbortController>();
 /** Show the readout, with the words it already has, at a point: over the point's middle, `--uav-c` along it where
- * the point says, and above it, or below where there is no room above inside the view.
+ * the point says, and above it, or below where there is no room above inside the view, or over the view's top.
  * ponytail: placed once, when chosen. A scroll or a resize of the window takes it away; a view resized alone leaves it. */
 export function placeReadout(tip: HTMLElement, fig: HTMLElement, point: HTMLElement): void {
   tip.hidden = false;
@@ -440,12 +440,13 @@ export function placeReadout(tip: HTMLElement, fig: HTMLElement, point: HTMLElem
   const f = fig.getBoundingClientRect(), r = point.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const c = parseFloat(point.style.getPropertyValue('--uav-c')), mid = r.left + r.width * (Number.isFinite(c) ? c : 0.5);
   if (floats) {
-    // On the screen, a little in from its edge. Above the point only where that is inside the view's own box: above
-    // the box is the host's, a card's title over the view. Else below the point, and above it past the view's top
-    // only where below would run off the screen.
-    const above = r.top - h - 2, below = r.bottom + 2, edge = document.documentElement;
+    // On the screen, a little in from its edge, and inside the view's own box, as it is without a top layer (below):
+    // round the box is the host's, a card's title over the view or the next card under it. So above the point where
+    // that is inside the box, else below it where that is, else over the box's top. A plot's point is a column the
+    // plot's height, so there that is the plot's top, or under the plot where the box has room for it there.
+    const above = r.top - h - 2, below = r.bottom + 2, edge = document.documentElement, head = Math.max(4, f.top), foot = Math.min(f.bottom, edge.clientHeight - 4);
     tip.style.setProperty('left', centred(mid, w, 4, edge.clientWidth - 4) + 'px');
-    tip.style.setProperty('top', (above >= Math.max(4, f.top) || (above >= 4 && below + h > edge.clientHeight - 4) ? above : below) + 'px');
+    tip.style.setProperty('top', (above >= head ? above : below + h <= foot ? below : head) + 'px');
     return;
   }
   // Without a top layer: always inside the view, over its top where it is too small for above or below, because whatever

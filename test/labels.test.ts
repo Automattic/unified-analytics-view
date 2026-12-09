@@ -4,7 +4,7 @@ import type { TextNode } from '../packages/core/src/index.ts';
 import { moreSamples, samples } from '@unified-analytics/fixtures';
 import { run } from './helpers.ts';
 
-/* The rules every label gives way by (packages/core/src/labels.ts, docs/label-rules-plan.md): moved, cut, marked, and
+/* The rules every label gives way by (packages/core/src/labels.ts, reference, Decided 93): moved, cut, marked, and
  * given up only where even its marker has no room. */
 
 const name = (at: number, size: number, more: Partial<Along> = {}): Along => ({ at, size, anchor: 0.5, says: 'name', least: 30, mark: 10, ...more });

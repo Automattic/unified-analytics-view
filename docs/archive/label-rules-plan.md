@@ -1,8 +1,8 @@
 # Labels: one set of rules
 
-As of December 8, 2026. **Status: built on a branch for David to judge; nothing here is decided.** It answers David's note of December 8 on PR 69: a label is not given up for being long or for standing near an edge. It responds to its space as everything else does: it is cut, with its whole words on a tooltip, and where even that has no room it becomes a small marker. It goes only as a last resort. The rules must be universal enough to say what a label near an edge does, and where they do not, they are to be improved.
+As of December 9, 2026. **Status: built, and decided as built (reference, Decided 93, David, December 9, 2026).** It names things as they were then. It answers David's note of December 8 on PR 69: a label is not given up for being long or for standing near an edge. It responds to its space as everything else does: it is cut, with its whole words on a tooltip, and where even that has no room it becomes a small marker. It goes only as a last resort. The rules must be universal enough to say what a label near an edge does, and where they do not, they are to be improved.
 
-When David decides, the rules go into the reference as a Decided entry in section 19, and this plan moves to `docs/archive/`. It would settle Open 5 ("label collision: build or source") in part: build, by these rules.
+David decided it as built on December 9, 2026 (Decided 93), which settles Open 5 ("label collision: build or source"): build, by these rules.
 
 ## 1. What there was
 
@@ -68,7 +68,7 @@ A band's name centred under the last bar would run past the view. It is moved in
 - `packages/dom/src/chrome/label.ts`: `settleLine`, `settleStack`, `settleFree` write what core settles (`data-label`, `--uav-shift`, `--uav-cut`, `data-thin`), the marker's look, and `bindWhole`.
 - Every layout that measured its labels now settles them by these rules: a plot's and a grid's axes, the line ends, the point labels and notes, the rim, a Sankey's columns and a treemap's boxes. A reference line's words are cut to the plot.
 
-## 4. For David's eye
+## 4. For David's eye (each decided as built)
 
 - **The marker.** Built: an ellipsis, "…", in the label's own face and paint. It says "words were here", which a reader knows already, and needs no new token or glyph. The alternative is a small dot in the label's paint: quieter, but under a bar or beside a dot it reads as a mark of the data.
 - **Category names under narrow bars are cut or marked before they are thinned.** Before, every other name was given up whole. Now every bar keeps its name, cut to its band, or a marker under it, unless an even sample keeps more names read (section 2). That is what the rules say, and it is the largest change in the capture. The alternative keeps thinning for a category on an axis always, and leaves the marker to labels with no mark beneath them; it would say that a bar is its own marker.

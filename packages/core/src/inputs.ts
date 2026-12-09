@@ -14,6 +14,13 @@ const PARTS = {
   meta: 'what the answer is of, as { "compare": null, "notes": [] } at the least, with "range" where the query has one',
 } as const;
 
+/** What is said of a name the catalog does not carry, where the element checks its inputs and where resolve() does,
+ * so that a host and an author read the same words: what the catalog has, and the two ways a name comes to be missing.
+ * `field` is where it was asked: `query.metrics`, `query.by`, a board's `query.where`. */
+export function notInCatalog(kind: 'metric' | 'dimension', name: string, has: object, field: string): string {
+  return 'The catalog has no ' + kind + ' "' + name + '". It has: ' + (Object.keys(has).join(', ') || 'none') + '. Pass the catalog the query was run against, or correct the name in ' + field + '.';
+}
+
 /** Throw, with a message that names the fix, where the spec, the result or the catalog is not what a view reads.
  * `together` is how this surface sets a spec and its result at once, said where the two do not answer each other. */
 export function checkInputs(spec: Spec, result: Result, catalog: Catalog, together?: string): void {
@@ -29,8 +36,8 @@ export function checkInputs(spec: Spec, result: Result, catalog: Catalog, togeth
   }
   if (!isObject(catalog) || !isObject(catalog.metrics) || !isObject(catalog.dimensions)) throw new Error('The catalog needs "metrics" and "dimensions". Pass the catalog the query was run against.');
   const q = spec.query;
-  (q.metrics || []).forEach((m) => { if (!Object.hasOwn(catalog.metrics, m)) throw new Error('The catalog has no metric "' + m + '". It has: ' + (Object.keys(catalog.metrics).join(', ') || 'none') + '. Pass the catalog the query was run against.'); });
-  (q.by || []).forEach((d) => { if (!Object.hasOwn(catalog.dimensions, d)) throw new Error('The catalog has no dimension "' + d + '". It has: ' + (Object.keys(catalog.dimensions).join(', ') || 'none') + '. Pass the catalog the query was run against.'); });
+  (q.metrics || []).forEach((m) => { if (!Object.hasOwn(catalog.metrics, m)) throw new Error(notInCatalog('metric', m, catalog.metrics, 'query.metrics')); });
+  (q.by || []).forEach((d) => { if (!Object.hasOwn(catalog.dimensions, d)) throw new Error(notInCatalog('dimension', d, catalog.dimensions, 'query.by')); });
   // A spec set a task before its result is painted against the last one, as rows of dashes. Every row answers the same
   // query, so the first one tells. A result with no rows is a valid answer, and its totals still name the metrics.
   // Companions are not asked for: `metric@previous` is rightly missing where there is no prior period.

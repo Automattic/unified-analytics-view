@@ -73,8 +73,8 @@ export const SLACK = 0.5;
 /* What is picked (docs/focus-plan.md, step 8). Every need in the rules below is one of these, or a sum of them and of
  * the gutters a surface builds to (sizes.ts). Each was set by eye, for the part it is of, and is in em, the size of
  * the view's type. They are what a need has yet to be worked out from, and they are said here once, so that what is
- * picked can be counted. */
-const LEAST = {
+ * picked can be counted. The container's defaults read the ones it states again (container.ts), so each is one number. */
+export const LEAST = {
   /** A plot with its axes; with a legend under it; with a label on each point; with the whole key to its dots' sizes. */
   plot: { inline: 21, block: 9 }, plotLegend: { inline: 24, block: 13.5 }, plotPointLabels: { inline: 25.5, block: 13.5 }, plotSizeKey: { inline: 24, block: 12 },
   /** A plot wide enough for the date in the middle of its x axis. */

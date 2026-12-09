@@ -131,6 +131,13 @@ describe('the words a view says of its own are one table', () => {
     expect([formats().say('counted', { count: '3', dimension: 'Country' }, 3), formats().say('counted', { count: '1', dimension: 'Country' }, 1)]).toEqual(['3 countries', '1 country']);
     expect(formats('de', { counted: '{count} × {dimension}' }).say('counted', { count: '3', dimension: 'Land' }, 3)).toBe('3 × Land');
   });
+  it('a full stop after a name is not said twice where the name ends a sentence of its own', () => {
+    expect(formats().say('topSaid', { dimension: 'Major', name: 'Petroleum Eng.' })).toBe('The top major is Petroleum Eng.');
+    expect(formats().say('topSaid', { dimension: 'Show', name: 'Who?' })).toBe('The top show is Who?');
+    expect(formats().say('topSaid', { dimension: 'Major', name: 'Nursing' })).toBe('The top major is Nursing.');
+    // A name inside a sentence keeps what follows it.
+    expect(formats().say('topSaidAt', { dimension: 'Major', name: 'Petroleum Eng.', share: '12%' })).toBe('The top major is Petroleum Eng., at 12%.');
+  });
   it('a word a view does not say is refused, and so is one that is no template', () => {
     expect(errOf(() => formats('de', { nodata: 'x' } as never))).toMatch(/^The words have "nodata", which is not something a view says\. It says: up, down, .* Correct the name, or remove it\.$/);
     expect(errOf(() => formats('de', { noData: 3 } as never))).toMatch(/^The words give "noData" as 3\. Give a template, as English has it \("No data"\), or one for each plural form of a count, with "other" among them\.$/);

@@ -12,6 +12,7 @@
   "dependencies": {
     "@unified-analytics/core": "workspace:*",
     "@unified-analytics/fixtures": "workspace:*",
+    "@unified-analytics/geo": "workspace:*",
     "ajv": "^8.20.0"
   }
 }

@@ -42,6 +42,17 @@ describe('the dot-matrix face', () => {
     // A point advances by four cells, not six: the face sets it at the start of its own.
     expect(DOTS_CSS).toContain('.uav-glyph-run i[data-ch="."] { inline-size: calc(var(--uav-u) * 4); }');
   });
+  it('holds nothing past its screen where the number fits it: a glyph\'s box is its five cells by seven, and the last slot is a column short', () => {
+    // The face's em is eight rows and its advance six columns; a glyph is lit in five by seven. A box that kept the eighth row or
+    // the sixth column held more than the screen shows, and the bench's check read every number as cut by a cell.
+    const glyph = /\.uav-glyph-run i::before, \.uav-glyph-run i\[data-roll\]::after \{([^}]*)\}/.exec(DOTS_CSS)![1]!;
+    expect(glyph).toContain(`inline-size: calc(var(--uav-u) * ${SLOT - 1}); block-size: calc(var(--uav-u) * ${DOT_LINES.value}); overflow: clip;`);
+    expect(DOTS_CSS).not.toMatch(/:last-child \{ margin-inline-end: calc\(var\(--uav-u\) \* -1\); \}/);
+    // A unit's type is a line of the face's size: its box is the slot's height, and cuts it there.
+    expect(DOTS_CSS).toMatch(/\.uav-glyph-run sup \{ flex: none; align-self: stretch; display: flex; align-items: flex-end; contain: paint;/);
+    expect(DOTS_CSS).toContain(`.uav-glyph-run > :last-child { inline-size: calc(var(--uav-u) * ${SLOT - 1}); }`);
+    for (const [ch, [advance]] of Object.entries(NARROW)) expect(DOTS_CSS).toContain(`.uav-glyph-run i[data-ch="${ch}"]:last-child { inline-size: calc(var(--uav-u) * ${advance - 1}); }`);
+  });
   it('keeps a cell so much of the view\'s em, on a whole px, and is in the element\'s base sheet', () => {
     // 0.3 of the view's type, to the nearest px and never under one: 4 px at the default type, and at the bench's.
     expect(CELL).toBe(0.3);

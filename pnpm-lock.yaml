@@ -117,6 +117,9 @@ importers:
       '@unified-analytics/fixtures':
         specifier: workspace:*
         version: link:../fixtures
+      '@unified-analytics/geo':
+        specifier: workspace:*
+        version: link:../geo
       ajv:
         specifier: ^8.20.0
         version: 8.20.0

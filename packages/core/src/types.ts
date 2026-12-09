@@ -219,6 +219,10 @@ export interface ContainerRules {
   /** Whether a column's header is marked where it has a definition to say, as an abbreviation is: true where left
    * out. With false the header still says its definition when it is pointed at, and wears no mark of it. */
   definitions?: boolean;
+  /** Whether the host keeps a selection: true where left out. With false the view proposes none, by a click, a key or a
+   * drag along a plot, draws no frame while a mouse is dragged, and says of nothing whether it is selected. Pointing,
+   * focus and the readout are as they were. */
+  select?: boolean;
 }
 
 /* Plan: what a spec asks to have drawn, with no size. */

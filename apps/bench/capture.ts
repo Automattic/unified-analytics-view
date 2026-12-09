@@ -10,7 +10,8 @@
  *
  * `patterns=on` takes every view as a container that asks for a pattern beside each series' colour (`rules.patterns`).
  * `spec=<file>` takes a view that is no sample: a JSON file that is a spec, drawn on the fixtures' engine and catalog,
- * or { "spec", "result", "catalog", "name" } for one drawn on an answer and a catalog of its own. The path is from
+ * or { "spec", "result", "catalog", "name" } for one drawn on an answer and a catalog of its own, with "rules" for the
+ * container's rules a host would hand it and "shapes" for a map's boundary shapes, by the mark each is drawn as. The path is from
  * where the command was run. The capture is then of that view alone, and `check` holds it as it holds any.
  */
 import { execSync } from 'node:child_process';
@@ -73,8 +74,10 @@ async function take(page: Page, sample: string, theme: string, height: string): 
     const at = await frame.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY }; });
     for (const [part, { box: [x, y, w, h] }] of Object.entries(measure.parts)) {
       if (w < 1 || h < 1) continue;
-      mkdirSync(out + `parts/${part}`, { recursive: true });
-      record.parts[part] = `parts/${part}/${sample}-${name}.png`;
+      // A facet's part is named by its view's value too, which may hold what no file name can: it is encoded, so no two meet.
+      const folder = encodeURIComponent(part);
+      mkdirSync(out + `parts/${folder}`, { recursive: true });
+      record.parts[part] = `parts/${folder}/${sample}-${name}.png`;
       // A little room round the part, so its edge and what it meets show.
       await page.screenshot({ path: out + record.parts[part], fullPage: true, animations: 'disabled', clip: { x: at.x + x - 4, y: at.y + y - 4, width: w + 8, height: h + 8 } });
     }

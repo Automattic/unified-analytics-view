@@ -16,9 +16,10 @@ const PARTS = {
 
 /** What is said of a name the catalog does not carry, where the element checks its inputs and where resolve() does,
  * so that a host and an author read the same words: what the catalog has, and the two ways a name comes to be missing.
- * `field` is where it was asked: `query.metrics`, `query.by`, a board's `query.where`. */
-export function notInCatalog(kind: 'metric' | 'dimension', name: string, has: object, field: string): string {
-  return 'The catalog has no ' + kind + ' "' + name + '". It has: ' + (Object.keys(has).join(', ') || 'none') + '. Pass the catalog the query was run against, or correct the name in ' + field + '.';
+ * `field` is where it was asked: `query.metrics`, `query.by`, a board's `query.where`. `fix` is the first way, where
+ * no query has been run yet to have a catalog of its own, as a board's has not. */
+export function notInCatalog(kind: 'metric' | 'dimension', name: string, has: object, field: string, fix = 'Pass the catalog the query was run against'): string {
+  return 'The catalog has no ' + kind + ' "' + name + '". It has: ' + (Object.keys(has).join(', ') || 'none') + '. ' + fix + ', or correct the name in ' + field + '.';
 }
 
 /** Throw, with a message that names the fix, where the spec, the result or the catalog is not what a view reads.

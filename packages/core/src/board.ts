@@ -95,7 +95,7 @@ export function boardViews(board: Board, catalog: Catalog): BoardView[] {
   const shared = board.query || {}, mine = Object.keys(shared).find((k) => SHARED.indexOf(k) < 0);
   if (mine) throw new Error('A board\'s query holds what its views share: ' + SHARED.join(', ') + '. It has "' + mine + '", which is each view\'s own: move it into the views\' queries.');
   const all = shared.where || {}, lost = Object.keys(all).find((d) => !Object.hasOwn(catalog.dimensions, d));
-  if (lost) throw new Error(notInCatalog('dimension', lost, catalog.dimensions, 'the board\'s query.where'));
+  if (lost) throw new Error(notInCatalog('dimension', lost, catalog.dimensions, 'the board\'s query.where', 'Add it to the catalog passed in'));
   return board.views.map((view, i) => {
     if (!view || typeof view.title !== 'string' || !view.title) throw new Error('View ' + (i + 1) + ' of the board has no "title". A board\'s views are told apart by their titles, and a surface sets each over its view: give it one.');
     const twin = board.views.findIndex((v) => v && v.title === view.title);

@@ -1,5 +1,5 @@
 /* Labels: the words a view sets at a place in or about its marks. One set of rules says how every one of them gives
- * way where its room is short, whatever its layout and whatever it labels (reference, section 10.5 and Decided 93). A label is not
+ * way where its room is short, whatever its layout and whatever it labels (reference, section 10.5 and Decided 94). A label is not
  * given up for being long or for standing near an edge: it is moved, then cut, then marked, and it goes only where
  * even its marker has no room.
  *

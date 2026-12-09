@@ -1,8 +1,8 @@
 # Labels: one set of rules
 
-As of December 9, 2026. **Status: built, and decided as built (reference, Decided 93, David, December 9, 2026).** It names things as they were then. It answers David's note of December 8 on PR 69: a label is not given up for being long or for standing near an edge. It responds to its space as everything else does: it is cut, with its whole words on a tooltip, and where even that has no room it becomes a small marker. It goes only as a last resort. The rules must be universal enough to say what a label near an edge does, and where they do not, they are to be improved.
+As of December 9, 2026. **Status: built, and decided as built (reference, Decided 94, David, December 9, 2026).** It names things as they were then. It answers David's note of December 8 on PR 69: a label is not given up for being long or for standing near an edge. It responds to its space as everything else does: it is cut, with its whole words on a tooltip, and where even that has no room it becomes a small marker. It goes only as a last resort. The rules must be universal enough to say what a label near an edge does, and where they do not, they are to be improved.
 
-David decided it as built on December 9, 2026 (Decided 93), which settles Open 5 ("label collision: build or source"): build, by these rules.
+David decided it as built on December 9, 2026 (Decided 94), which settles Open 5 ("label collision: build or source"): build, by these rules.
 
 ## 1. What there was
 

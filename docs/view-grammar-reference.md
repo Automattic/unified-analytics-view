@@ -164,6 +164,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - It names one dimension of `by` and one of its values. The engine answers the pairs that come to that value and the pairs that leave it, and carries it back as `meta.through`.
 - Its totals are the value's own: the page views the page had. Each value's total in `totalsBy` is over the pairs of the answer, so the page's is what came to it on one side and what it led to on the other.
 - No session is needed, nor asked: each view of a page has the page it came from. So the two sides are joined at the value and nowhere else, and a flow through it never says who went both ways.
+- A page reached from itself has no ribbon. Those views are in both of its totals, so its node stands that much taller than its ribbons fill on each side. A facet of such a query is refused: it has two dimensions, and a facet would take one.
 - An answer that is not of its query's `through` is refused, as one not of its filter is. The view says it after its sentence: "Through page /pricing."
 - `link` draws the value in a column of its own between the two (section 7). Spacefast's query API has no internal referrer yet, as a breakdown or a filter, so its answers cannot ask it (`docs/api-proposal.md`).
 

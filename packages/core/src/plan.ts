@@ -316,6 +316,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   if (typeof f !== 'string' || !by.includes(f)) throw new Error('The spec\'s "facet" is ' + JSON.stringify(f) + ', and a facet is one of the query\'s dimensions: ' + (by.length ? by.map((d) => '"' + d + '"').join(' or ') : 'it has none in "by"') + '. ' + (by.length ? 'Name one of them' : 'Add the dimension to query.by and name it') + ', or remove "facet".');
   const dim = catalog.dimensions[f];
   if (!dim) throw new Error(notInCatalog('dimension', f, catalog.dimensions, 'query.by'));
+  if (rest.query?.through) throw new Error('The spec\'s "facet" is "' + f + '", and its query runs through ' + JSON.stringify(rest.query.through) + ': a flow through one value has its two dimensions, the source and the target, and a facet would take one. Remove "facet", or "through".');
   const spec = { ...rest, query: { ...rest.query, by: by.filter((d) => d !== f) } };
   (expand(spec, presets).layers || []).forEach((l, i) => Object.entries(l.encode || {}).forEach(([channel, held]) => {
     if (held === f) throw new Error('Layer ' + (i + 1) + ' encodes "' + f + '" on ' + channel + ', and "' + f + '" is the facet: each view holds one value of it. Take it off the layer, or remove "facet" and keep it there.');

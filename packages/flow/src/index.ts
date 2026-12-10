@@ -33,14 +33,13 @@ export const LINK_RULES: FitRule[] = [
 ];
 
 const round = (n: number) => Math.round(n * 100) / 100;
-/** A ribbon in a box 100 by 100: from `y0`, `w0` deep, on the left edge to `y1`, `w1` deep, on the right, all in ratios of the box. */
 /** A ribbon in a box 100 by 100: from `y0`, `w0` deep, at `x0` across to `y1`, `w1` deep, at `x1`, all in ratios of the box. */
 const ribbon = (x0: number, y0: number, w0: number, x1: number, y1: number, w1: number) => {
   const [a, b, c, d] = [y0, y0 + w0, y1, y1 + w1].map((y) => round(y * 100)), [l, r] = [x0, x1].map((x) => round(x * 100)), m = round((l + r) / 2);
   return 'M' + l + ',' + a + 'C' + m + ',' + a + ' ' + m + ',' + c + ' ' + r + ',' + c + 'L' + r + ',' + d + 'C' + m + ',' + d + ' ' + m + ',' + b + ' ' + l + ',' + b + 'Z';
 };
 
-/* A node: `v` is what it is as tall as, `out` its total as a source and `in` as a target, `i` its place in the engine's
+/* A node: `v` is what it is as tall as, the larger of `out`, its total as a source, and `in`, as a target; `i` its place in the engine's
  * order of its first column, `o` its place down the view, and `x` its column: 0, ½ for one in the middle, or 1. */
 interface Node { key: string; value: Row[string]; v: number; out: number; in: number; i: number; o: number; x: number; y: number; h: number }
 
@@ -85,8 +84,9 @@ export const linkMark: CustomMark = {
     const key = (r: Row) => pairs.get(r) + ':' + r[tgt];
     const flows = result.rows.map((r) => ({ r, s: from.get(String(r[src])), t: to.get(String(r[tgt])), v: r[m] as number, y0: 0, y1: 0 })).filter((f): f is typeof f & { s: Node; t: Node } => !!f.s && !!f.t && f.s !== f.t && f.v > 0);
     const used = new Map<string, number>(), take = (n: Node, side: string, w: number) => { const at = used.get(side + n.key) ?? 0; used.set(side + n.key, at + w); return n.y + at; };
-    // Each end is the row's share of its node's total on that side, of the depth that total takes.
-    const ends = (f: (typeof flows)[number]) => [f.v / f.s.out * f.s.out * unit, f.v / f.t.in * f.t.in * unit] as const;
+    // Each end is as deep as the row's value, on the scale every node is drawn to. A page reached from itself has no
+    // ribbon: those views are in both of its totals, so its node stands that much taller than its ribbons fill.
+    const ends = (f: (typeof flows)[number]) => [f.v * unit, f.v * unit] as const;
     for (const f of flows.slice().sort((a, b) => a.s.o - b.s.o || a.t.o - b.t.o)) f.y0 = take(f.s, 'out:', ends(f)[0]);
     for (const f of flows.slice().sort((a, b) => a.t.o - b.t.o || a.s.o - b.s.o)) f.y1 = take(f.t, 'in:', ends(f)[1]);
 

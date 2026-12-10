@@ -63,6 +63,7 @@
         },
         "through": {
           "type": "object",
+          "minProperties": 1, "maxProperties": 1,
           "additionalProperties": { "type": ["string", "number"] },
           "description": "The value the answer is a flow through, as the query asked it in query.through: its rows are the pairs whose source or target holds it, and its totals are that value's own. A view says it after its sentence, and an answer that is not of its query's is refused."
         }

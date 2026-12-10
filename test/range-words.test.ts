@@ -23,9 +23,9 @@ const cases: [string, Spec, Result, string][] = [
   ['an empty answer', { spec: 'view/0', query: { metrics: ['revenue'] } }, result([]), 'Revenue: nothing recorded.'],
   ['an empty answer, with marks', { spec: 'view/0', use: 'line', query: { metrics: ['revenue'], by: ['day'] } }, result([]), 'Revenue: nothing recorded.'],
   ['a total', { spec: 'view/0', query: { metrics: ['revenue'] } }, result([{ revenue: 300 }]), 'Revenue: $300.'],
-  ['a ranking', { spec: 'view/0', use: 'bar-list', query: { metrics: ['revenue'], by: ['sku'] } }, result(skus), 'Revenue: $300. The top sku is A.'],
+  ['a ranking', { spec: 'view/0', use: 'bar-list', query: { metrics: ['revenue'], by: ['sku'] } }, result(skus), 'Revenue: $300. The top SKU is A.'],
   ['a numeric dimension', { spec: 'view/0', layers: [{ mark: 'line', encode: { x: 'size', y: 'revenue' } }], query: { metrics: ['revenue'], by: ['size'] } }, result([{ size: 1, revenue: 200 }, { size: 2, revenue: 100 }]), 'Revenue: $300.'],
-  ['two metrics as points', { spec: 'view/0', layers: [{ mark: 'dot', encode: { x: 'revenue', y: 'orders' } }], query: { metrics: ['revenue', 'orders'], by: ['sku'] } }, result(skus), 'Revenue: $300. Orders: 30. The top sku is A.'],
+  ['two metrics as points', { spec: 'view/0', layers: [{ mark: 'dot', encode: { x: 'revenue', y: 'orders' } }], query: { metrics: ['revenue', 'orders'], by: ['sku'] } }, result(skus), 'Revenue: $300. Orders: 30. The top SKU is A.'],
   ['a split over time', { spec: 'view/0', layers: [{ mark: 'line', encode: { x: 'day', y: 'revenue', color: 'sku' } }], query: { metrics: ['revenue'], by: ['day', 'sku'] } }, result([{ day: '2026-10-01', sku: 'A', revenue: 200 }, { day: '2026-10-01', sku: 'B', revenue: 100 }], { totalsBy }), 'Revenue: $300.'],
   ['a grid', { spec: 'view/0', layers: [{ mark: 'cell', encode: { x: 'hour', y: 'sku', color: 'revenue' } }], query: { metrics: ['revenue'], by: ['hour', 'sku'] } }, result(pairs, { totalsBy }), 'Revenue: $300. The top hour is 9.'],
 ];
@@ -38,7 +38,7 @@ describe('a view with no range names none', () => {
   });
   it('and still names the one it has', () => {
     expect(said(cases[0]![1], result([], {}, '7d'))).toMatch(/^Revenue: nothing recorded in the last 7 days\./);
-    expect(said(cases[3]![1], result(skus, {}, '7d'))).toMatch(/^Revenue: \$300 in the last 7 days\. The top sku is A\./);
+    expect(said(cases[3]![1], result(skus, {}, '7d'))).toMatch(/^Revenue: \$300 in the last 7 days\. The top SKU is A\./);
   });
   it('one day is said as one, and an instant as now', () => {
     expect(said(cases[2]![1], result([{ revenue: 300 }], {}, '1d'))).toMatch(/^Revenue: \$300 in the last day\./);
@@ -60,6 +60,8 @@ describe('a view with no range names none', () => {
 describe('a count is pluralised as plural() does it', () => {
   it('in what a view says of the rows it has no place for', () => {
     expect([notShownNote(2, 'Country'), notShownNote(1, 'Country'), notShownNote(3, 'Page'), notShownNote(0, 'Page')]).toEqual(['2 countries not shown', '1 country not shown', '3 pages not shown', '']);
+    // A label ending in a hiss takes "-es", and a word in capitals keeps them.
+    expect([notShownNote(2, 'Status'), notShownNote(2, 'Sex'), notShownNote(2, 'Search'), notShownNote(2, 'SKU'), notShownNote(2, 'UTM source')]).toEqual(['2 statuses not shown', '2 sexes not shown', '2 searches not shown', '2 SKUs not shown', '2 UTM sources not shown']);
   });
 });
 
@@ -72,7 +74,7 @@ describe('the prose of rows with no figure, and of values with words of its own'
   });
   it('names a leader whole when it has words of its own in it', () => {
     const res = result([{ sku: 'About the team', revenue: 200 }]);
-    expect(tldrProse({ metrics: ['revenue'], by: ['sku'] }, res, false, catalog)).toBe('Revenue: $300. The top sku is About the team.');
+    expect(tldrProse({ metrics: ['revenue'], by: ['sku'] }, res, false, catalog)).toBe('Revenue: $300. The top SKU is About the team.');
   });
 });
 

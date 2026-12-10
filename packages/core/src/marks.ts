@@ -53,6 +53,10 @@ export function registerMark(name: string, mark: CustomMark): void {
   if (other) throw new Error('The mark registered as "' + name + '" has ' + (other.layout ? 'fit rules for the "' + other.layout + '" layout' : 'a fit rule, "' + other.id + '", of no layout') + ', and a custom mark\'s layout is its name. Make the mark under the name "' + name + '", as its package\'s maker lets you, or set "layout" to "' + name + '" in each of its rules.');
   REGISTERED.set(name, mark);
 }
+/** Take out the mark registered under a name, as whatever registered one for a while does: a tool handed shapes for one call. */
+export function unregisterMark(name: string): void {
+  REGISTERED.delete(name);
+}
 /** The marks registered, by name. */
 export function customMarks(): ReadonlyMap<string, CustomMark> {
   return REGISTERED;

@@ -19,6 +19,10 @@ describe('the fixture engine', () => {
     expect(rows.length).toBe(8);
     expect(rows[0]).toEqual({ page: '/', visitors: 2610, page_conversion: 2.1 });
     expect(totals).toEqual({ visitors: 10531, page_conversion: 2.6 });
+    // A trend is the engine's: it comes with page views and conversion rate, asked in either order.
+    const fit = (metrics: string[]) => Object.fromEntries(runQuery({ metrics, by: ['page'] }).rows.map((r) => [r.page, r['page_conversion@fit']]));
+    expect(Object.values(fit(['pageviews', 'page_conversion'])).every((v) => typeof v === 'number')).toBe(true);
+    expect(fit(['page_conversion', 'pageviews'])).toEqual(fit(['pageviews', 'page_conversion']));
     expect(() => runQuery({ metrics: ['page_conversion'], by: ['date.day'] })).toThrow('The fixture has "page_conversion" page by page, and not by anything else. Query it by page alone.');
   });
   it('bins a numeric dimension itself: each row has its bin\'s two ends, in order, and the bins divide the total', () => {
@@ -28,7 +32,7 @@ describe('the fixture engine', () => {
     expect(rows.reduce((s, r) => s + (r.pageviews as number), 0)).toBe(totals.pageviews);
     // A density is a share of the whole per second, so over the bins it comes to one.
     expect(rows.reduce((s, r) => s + (r['pageviews@density'] as number) * 0.5, 0)).toBeCloseTo(1, 3);
-    expect(() => runQuery({ metrics: ['pageviews'], by: ['load_time', 'device'] })).toThrow('The fixture bins a count by "load_time", alone or with "page_weight", and nothing more. Query a count by one of those.');
+    expect(() => runQuery({ metrics: ['pageviews'], by: ['load_time', 'channel'] })).toThrow('The fixture bins a count by "load_time", alone, with "page_weight" or with "device", and nothing more. Query a count by one of those.');
     expect(runQuery(histogram!.query, 'empty')).toMatchObject({ rows: [], meta: { empty: true } });
   });
   it('the catalog and the samples are valid', () => {
@@ -179,6 +183,15 @@ describe('a rule at a constant on x', () => {
     expect(err({ query: byDay, layers: [{ mark: 'line', encode: { x: 'date.day', y: 'visitors' } }, { mark: 'rule' }] }))
       .toBe('A rule is drawn at a number, and this one has none on x or on y. Encode one, for example { "y": 1000 }.');
   });
+  it('refuses a paint or a role it would not show: a rule at numbers is drawn as a reference, whatever it says', () => {
+    const fit = { mark: 'rule' as const, encode: { x: 0, y: 0, x2: 6000, y2: 6 } }, dots = quadrant!.layers![2]!;
+    const fix = ' A rule at numbers is a reference line, drawn dashed in the rule\'s paint. Remove it, or draw a line in a series\' colour with a "line" layer on the engine\'s values, for example a fit it returns as a companion field.';
+    expect(err({ ...quadrant!, layers: [{ ...fit, paint: 'series.2' }, dots] })).toBe('A rule at numbers takes no "paint", and this one has "series.2".' + fix);
+    expect(err({ ...quadrant!, layers: [{ ...fit, role: 'primary' }, dots] })).toBe('A rule at numbers has the role "reference", and this one has "primary".' + fix);
+    expect(err({ ...quadrant!, layers: [{ mark: 'rule', encode: { y: 3 }, paint: 'series.2' }, dots] })).toBe('A rule at numbers takes no "paint", and this one has "series.2".' + fix);
+    // Said as it is drawn, it is drawn.
+    expect(run({ ...quadrant!, layers: [{ ...fit, role: 'reference' }, dots] }, 700).ratio.nodes.find((n) => n.key === 'reference:rule')).toMatchObject({ kind: 'path', paint: 'rule', dash: '5 3' });
+  });
 });
 
 describe('a numeric dimension', () => {
@@ -191,6 +204,24 @@ describe('a numeric dimension', () => {
     bars.forEach((b, i) => { if (i) expect(b.x).toBeCloseTo(bars[i - 1].x + bars[i - 1].w, 12); });
     expect(bars[15].x + bars[15].w).toBe(1);
     expect(texts(ratio, 'x-axis')).toEqual(['0', '2', '4', '6', '8']);
+  });
+  it('writes its ticks as plain numbers where it has no unit, never cut short, so ticks a few apart do not read the same', () => {
+    // Bins of years: compact, 1960, 1980 and 2000 all read "2k".
+    const result = runQuery(histogram!.query), years = { ...result, rows: result.rows.map((r) => ({ ...r, load_time: 1950 + 4 * (r.load_time as number), 'load_time@end': 1950 + 4 * (r['load_time@end'] as number) })) };
+    const ticks = texts(run(histogram!, 346, null, 'typical', { result: years }).ratio, 'x-axis');
+    expect(ticks).toEqual(['1,950', '1,960', '1,970', '1,980']);
+    expect(new Set(ticks).size).toBe(ticks.length);
+  });
+  it('cuts a unit\'s ticks short only where every tick still reads as its own', () => {
+    const result = runQuery(histogram!.query), at = (lo: number, step: number) => ({ ...result, rows: result.rows.map((r) => ({ ...r, load_time: lo + step * (r.load_time as number), 'load_time@end': lo + step * (r['load_time@end'] as number) })) });
+    const counted = { ...catalog, dimensions: { ...catalog.dimensions, load_time: { ...catalog.dimensions.load_time!, unit: 'count' } } };
+    // Counts from 1,950 to 1,980: cut short, each would read "2k", so they are written in full.
+    const close = texts(run(histogram!, 346, null, 'typical', { result: at(1950, 4), catalog: counted }).ratio, 'x-axis');
+    expect(close).toEqual(['1,950', '1,960', '1,970', '1,980']);
+    // From 0 to 32,000 they are as short as they read.
+    const far = texts(run(histogram!, 346, null, 'typical', { result: at(0, 4000), catalog: counted }).ratio, 'x-axis');
+    expect(new Set(far).size).toBe(far.length);
+    expect(far.slice(1).every((t) => t.endsWith('k'))).toBe(true);
   });
   it('a density is an area along it, from the engine\'s companion field, a point at the middle of each bin', () => {
     const { ratio, result } = run(density!, 346), [area, line] = ratio.nodes.filter((n) => n.kind === 'path') as any[];

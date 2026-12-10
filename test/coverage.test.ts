@@ -32,7 +32,7 @@ describe('the sweep, for the samples beyond the first six', () => {
     it(name + ': resolves in every data state, and steps down to the number', () => {
       expect(view(spec), JSON.stringify(view.errors)).toBe(true);
       // A plot of points has no bare form: under the room its axes need it is the number alone (test/points.test.ts).
-      const points = ['scatter', 'bubble', 'quadrant', 'embedding', 'connected'].includes(name);
+      const points = ['scatter', 'bubble', 'quadrant', 'embedding', 'connected', 'fitted'].includes(name);
       const marks = run(spec, 700).plan.layout;
       for (const sc of scenarios) {
         expect(run(spec, 346, null, sc).plan.layout, sc).toBe(sc === 'empty' ? 'notice' : marks);
@@ -423,8 +423,9 @@ describe('a scale per unit', () => {
   });
   it('the second axis is the key to what is measured on it: it stays as long as the first, and in the bare plot its layers go with it', () => {
     const wide = run(dual, 346), narrow = shown(run(dual, 300)), marks = wide.ratio.nodes.filter((n) => n.layer === 'data' && n.part === 'plot');
-    // It went under 340 px once, and left the line in dollars to be read against the axis of visitors.
-    expect(narrow).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'y-axis-2', 'x-axis', 'labels'], rules: ['legend', 'mid-tick'] });
+    // It went under 340 px once, and left the line in dollars to be read against the axis of visitors. The legend stays
+    // too: the bars have no end for a label to stand at, so it has no shorter form to give way to.
+    expect(narrow).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'y-axis-2', 'x-axis', 'legend'], rules: ['mid-tick'] });
     expect(narrow.hidden).not.toContain('axis:2');
     // What is drawn on the second scale says so, and the rule that takes the axes takes it with them.
     expect([...new Set(marks.map((n) => n.key.split(':')[1] + ' ' + (n.axis ?? 1)))]).toEqual(['bar 1', 'line 2']);

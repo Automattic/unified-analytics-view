@@ -123,6 +123,21 @@ function checkLayers(layers: Layer[], q: Query, catalog: Catalog, result: Result
   if (unused) throw new Error('The query is by "' + unused + '", and no layer encodes it, so its rows would be drawn over each other. Encode it on color, for a colour and a legend entry each, or on detail, for a series each in one paint, or remove it from query.by.');
 }
 
+/** What each part of an answer is, said where one is missing or of the wrong kind. */
+const PARTS = {
+  rows: 'its rows, a list with one for each value of the query\'s dimensions',
+  totals: 'each metric\'s total over every row it stands for, or null where the engine has none',
+  meta: 'what it is of: its range, its comparison, its notes and the filter it applied',
+} as const;
+/** An answer has its three parts, each of its kind, before anything reads them: one without was a TypeError that named no fix. */
+function checkResult(result: Result): void {
+  if (result == null || typeof result !== 'object') throw new Error('There is no result. Pass the answer the engine returned for this spec\'s query, as { rows, totals, meta } (reference, section 5).');
+  for (const [part, what] of Object.entries(PARTS)) {
+    const has = (result as unknown as Record<string, unknown>)[part], kind = Array.isArray(has) ? 'a list' : typeof has === 'object' ? 'an object' : 'a ' + typeof has;
+    if (has != null && kind === (part === 'rows' ? 'a list' : 'an object')) continue;
+    throw new Error((has == null ? 'The result has no "' + part + '"' : 'The result\'s "' + part + '" is ' + kind) + '. An answer is { rows, totals, meta }: send "' + part + '" as ' + what + ' (reference, section 5).');
+  }
+}
 /** A filter in one form, so that two are compared by what they hold: its dimensions in order, a value as a list of one, a list in order. */
 const filterOf = (w: Where = {}) => JSON.stringify(Object.keys(w).sort().map((d) => { const h = w[d]!; return [d, Array.isArray(h) || typeof h !== 'object' ? [h].flat().map(String).sort() : { from: h.from ?? null, to: h.to ?? null }]; }));
 /** A query's filter is refused where it holds a dimension to nothing or to a run it has no order for, and where the
@@ -185,6 +200,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
     const d = (where === 'by' ? q.by! : Object.keys(q.where!)).find((x) => !takes!.includes(x))!;
     throw new Error('The metric "' + f + '" is not answered by "' + d + '": the catalog gives it by ' + (takes!.length ? orList(takes!) : 'no dimension') + '. ' + (takes!.length ? 'Ask it by one of those, or take' : 'Take') + ' "' + d + '" out of query.' + where + '.');
   }
+  checkResult(result);
   checkWhere(q, result, catalog);
   const m = q.metrics[0]!, M = catalog.metrics[m]!, by = (q.by || [])[0], dropped: string[] = [];
   let layers = (spec.layers || []).slice();
@@ -286,6 +302,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   (expand(spec, presets).layers || []).forEach((l, i) => Object.entries(l.encode || {}).forEach(([channel, held]) => {
     if (held === f) throw new Error('Layer ' + (i + 1) + ' encodes "' + f + '" on ' + channel + ', and "' + f + '" is the facet: each view holds one value of it. Take it off the layer, or remove "facet" and keep it there.');
   }));
+  checkResult(result);
   // The engine's total for a value: its row of totalsBy where the query has a second dimension, and its own row where it has none.
   const whole = result.totalsBy && result.totalsBy[f], values = [...new Set((whole || result.rows).map((r) => String(r[f])))], F = formats(rules.locale, rules.words);
   if (!values.length) return [{ key: '', label: dim.label, spec, result }];

@@ -105,7 +105,7 @@ Of a metric:
 | `rangeTotal` | `sum`, or `sum of daily` where a range total adds up daily counts and must say so |
 | `instant` | A metric with no range and no period before: people present now |
 | `definition` | What the number counts, in a sentence or two. Shown when the number is pointed at |
-| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain` |
+| `domain`, `target`, `bands` | What it is read against: least and most, a goal, and where the range divides. A gauge needs `domain`. A colour ramp runs between the ends of `domain` where the catalog states it, and about zero, as far each way as the end farther from it, where they cross it (Decided 33). Where it states none the ramp runs between the least and the most of the values, so a stated `domain` keeps one value far from the rest from stretching the ramp. A key to sizes reaches the end farther from zero |
 | `by` | The dimensions it can be answered by. A query that asks it by another, in `by` or in `where`, is refused before it is run. Left out, it is asked by any |
 
 Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); `unit`, for a `number`, which is what it is measured in, as a metric's is: its bins and the ticks along it are written in it ("90%–100%"), and plain numbers where it is left out; and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.
@@ -221,6 +221,8 @@ A spec says what to show and nothing of how. It has no lever over what a contain
 
 **The channels that split.** A dimension on `color` splits a layer into a series for each value, each in a series colour, six at most, with a legend. A dimension on `detail` splits it the same way and paints none apart: every series is in the layer's own paint, with no legend and no limit. A layer is split once. The query's second dimension goes to `color`, to `detail`, to `facet` or to the other axis.
 
+A split `bar` keeps a slot in each band for every series, so where each band has a row of one series alone, its bar is narrow and off its centre. Stacked (`"stack": "zero"`), each takes the whole band. That is how one value is picked out today: the engine returns a field that says which row it is, the layer is split by it on `color` and stacked, and the legend says what the colour means. A colour the catalog gives one value of a dimension is Open 11.
+
 **Paint tokens an author may name:** `series.1` to `series.6`, `compare`, `rule`, `ink`, `ink.muted`, `delta`, `delta.good` and `delta.bad`. A layer with no `paint` takes `series.1`, or `compare` for a `previous` series. The ramps (`seq.1` to `seq.10`, `div.1` to `div.9`) are the colour scale's: a metric on `color` is quantized to one, diverging where its values cross zero (Decided 33).
 
 **A description** (Decided 62). A view's sentence is derived, since its data is live. What its author can say that the data cannot is what the view is for: "How many people came, day by day." It says nothing the data would make false: no number, no date, no "up". A facet says it once.
@@ -271,7 +273,7 @@ Not built: a second line of words, a label that is moved clear of the line it st
   "layers": [{ "mark": "bar", "encode": { "x": "page", "y": "visitors", "color": "page_conversion" } }] }
 ```
 
-**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Bars of several layers sit side by side. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
+**Several metrics on one plot.** Each is a layer, and they are told apart as the series of a split are: a series colour for each metric, an entry in the legend, a label where each line ends. Where the plot is narrow the legend gives way to those labels only if every entry has a line end: with bars or dots among them it stays until they are drawn in one paint. Bars of several layers sit side by side in a plot, each in a slot of its band. A bar with two ends (`y2`) takes no slot: it floats across its whole band, over what else is there, as a box stands over its whiskers. So floating bars of several layers lie over one another, and do not sit side by side. In a list bars of several layers do not yet sit side by side: each bar layer that runs from zero is drawn in its row's one track, in layer order, so a later one covers an earlier one wherever it is as long. Nothing refuses it, and `explain` and the agent's check say so, with the rows where the earlier bar is hidden; how such layers should stand is open. Metrics of one unit share the y axis, metrics of two units get an axis each, and three units is an error.
 
 **A facet** (Decided 26 and 45). `facet` names a dimension in the query's `by`, and the spec is a view for each of its values, in the engine's order. With the facet as the only dimension each view is a number: an instrument panel.
 
@@ -323,9 +325,9 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | Mark | What comes with it |
 |---|---|
 | `line` | Joins neighbouring rows, so x is ordered. Over a binned number it is drawn as steps. With a metric on x and on y it joins the points in the engine's order. With a `rank` on y, first place is at the top |
-| `area` | Fills to zero, or between two ends (`y2`). With `paint: "direction"` it is cut where its ends cross, and each piece is a gain or a loss. Stacked about the middle it has no value axis |
+| `area` | Fills to zero, or between two ends (`y2`). Unless it is stacked it is a tint of its paint, so split on `color` with no `stack` the areas lie over one another (the sample `overlap`). With `paint: "direction"` it is cut where its ends cross, and each piece is a gain or a loss. Stacked about the middle it has no value axis |
 | `bar` | Has a baseline, so its scale holds zero. With two ends it floats. In rows, stacked, it is divided by the query's second dimension, and with nothing on `x` it is the metric's `domain` behind the row's marks. With a metric on `size`, in a plot of shares, its column is as wide as its share |
-| `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points |
+| `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points: a reference the author knows before the data, as a Q-Q plot's line of equality. A trend through the points is the data's, so it is the engine's, a companion on each row that a `line` joins (the sample `fitted`) |
 | `text` | A row's label, a column of values, or a label on a point, on a grid's pair or on a map's region |
 | `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
 | `tick` | A short stroke across its band at a value. In a plot of points, with a metric on x and nothing on y, a stroke at the foot for each row: a rug |
@@ -405,7 +407,7 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 
 A `metric` is one of the catalog's, or a companion the engine returns with one. A `companion` is one returned with a dimension (`source@kind`). A `number` is a constant.
 
-The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
+The table says what one channel may hold. What a mark asks of several together is refused where the mark is drawn: a second end that needs a first, a `label` on a rule for each row, and a `paint`, or a `role` but `reference`, on a rule at numbers or at values of x, which is drawn as a reference line whatever it says. Two forms are refused by the plan: a `paint` beside a dimension on `color`, since a mark has one paint, and `series: "previous"` on a layer that encodes no metric. A layer of the period before, where the answer has none, is left out and reported (`plan.dropped`).
 
 ### Limits, and why each holds
 
@@ -440,7 +442,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 | `radial` | Anything on `angle` | `arc`s about one centre, a `unit`'s seats, and the plot's `line`, `area` and `dot` bent about it |
 | a custom mark's name | A layer with that mark | What the mark draws, and the plot's `text` at its places |
 
-**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional.
+**A table is rows of `text` layers.** Each `text` with a metric on `text` is a column of values, and one with the dimension is the row's label. With more than one column the columns get headers, from the metrics' labels. A bar is optional. Where a row has no room for every column, the first column of values stays and the rest are given up from the last, in the order the layers are written: the column that matters most is written first. A layer's `role` does not rank a column.
 
 ```json
 "layers": [
@@ -451,7 +453,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 ]
 ```
 
-**A row divided by the query's second dimension.** A `bar` with `stack` in rows takes that dimension on `color`. A row's text reads the engine's total for the row. With `stack: "diverge"` and two series it is a population pyramid, and with five a Likert chart.
+**A row divided by the query's second dimension.** A `bar` with `stack` in rows takes that dimension on `color`. A row's text reads the engine's total for the row. With `stack: "zero"` each row's bar is divided along it from zero (the sample `divided`). With `stack: "diverge"` and two series it is a population pyramid, and with five a Likert chart.
 
 ```json
 { "query": { "metrics": ["visitors"], "by": ["age", "sex"] },
@@ -548,7 +550,7 @@ A tile map is the same mark with other shapes. A spec may not say which shapes t
 | What a glyph is worth | Stays as long as the glyphs, which give way to their plainer preset |
 | A row's column headers | Stay as long as two columns do |
 
-**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric.
+**The tldr value** is the primary metric's total from the engine, a delta where the query compares, and a note: the range total's caveat ("Sum of daily counts") over a time dimension, the leader ("Top: /pricing") over a categorical one, its share where the view is of shares ("Search 41%"), and "right now" for an instant metric. Where two values tie for the most there is no leader, and the note and the sentence name none.
 
 Where it appears is the container's decision:
 
@@ -800,6 +802,8 @@ view.addEventListener('ua-select', (e) => { view.selected = select(view.selected
 
 On a board the fold is `boardSelect`, and the host sets on each view what `boardViews` says it is to mark.
 
+A host that keeps no selection says so in its rules, with `select: false` (Decided 91). The view then proposes nothing, by a click, a key or a drag along a plot, draws no frame while a mouse is dragged, and says of no atom whether it is selected. Pointing, focus, the readout and `ua-activate` are as they were.
+
 | `how` | Click or tap | Keys | What `select` makes of it |
 |---|---|---|---|
 | `pick` | plain | Enter, Space | Each dimension is held to the datum's value alone. Where it already was, the datum is let go |
@@ -963,7 +967,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 52. The prototype is gone, and nothing is held to it.
 53. The tldr prose is the number block in words, and then the filter: one shape for every view. It stays derived. What a view shows beyond its number is for whoever reads the result to say.
 54. The library ships the common charts and no more: thirteen presets. A form that is less common is written as its layers and kept as a sample.
-55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side.
+55. Nothing a layer says is dropped without a word. `paint`, `series` and `stack` are in the table of what each mark reads, a band is one layer, and bars of several layers sit side by side. Corrected (David, 2026-12-08): side by side holds for bars with one end. A bar with two ends takes no slot and floats across its band, so floating bars of several layers lie over one another, as section 6 says. The code always did so, and this sentence led a recreation away from floating bars.
 56. The scene has a schema, `scene/0`, a draft.
 57. The agent surface is `packages/agent`, which wraps core and adds no rule: `describe()`, `check()`, and an MCP server over stdio that also draws a spec. A spec, a query and a layer refuse a field they do not take.
 58. What the fit rules pick is said once: forty numbers, in `LEAST`.
@@ -999,6 +1003,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 88. A series' legend entry is a thing to choose (David, 2026-12-04, who asked for the legends version 4 has; the form is a first one, for him to judge). In a plot or a list split into series painted apart, an entry of the legend, or the name at a line's end that stands in for it, is held by the pointer or the keys, and its series is then Highlighted wherever it is drawn, with the rest of the plot Dimmed. Activated, it proposes the filter the series is on `ua-select`, and the host keeps it (section 13). It adds nothing to a spec, a scene or the tokens: the states are the ones every atom has, and the looks are the ones they had. It is not version 4's legend, which hides a series: that is Open 25. An entry for a metric is not chosen.
 89. What is held looks one way everywhere (David, 2026-12-07, on PR 54). The pointer over a mark, the keys on it, and either on its entry in a legend all bring the datum out by setting the rest back: its marks are Highlighted and every other mark is Dimmed, in every layout and custom mark, with a short transition. The hairline round the pointer's mark is gone: he found the shift of opacity the better look, and the two had been drawn apart, an outline where a row was held and a dimming where a series was. Focus keeps its outline, which a keyboard needs, and wears the dimming with it. Left as they were, for him to judge: a list's row keeps its tint, and a place with no paint of its own is still ringed (section 13).
 90. A token keeps its meaning, and a radius is relative (David, 2026-12-07, reviewing the Figma sync). Three rules for `packages/tokens`, and they amend Decided 65, which left a radius in px. A semantic token is in one ramp in light and in dark: the step may differ and the ramp may not, so `color.success-text` is `green.700` and `green.900`, where it had been the first series' chartreuse in light. An alias never borrows a token of another meaning: a text's token is no surface's, a surface's no text's, and a ring's neither, so where no token of the right meaning exists the alias is a primitive. The readout's words (`label-inverse`) and its two surfaces are neutral steps, the ones `color.background`, `color.foreground` and `color.muted-foreground` resolve to, and `color.ring` likewise: none of them moved a pixel. A radius is in rem in the tokens, on a rem of 16px, which is what Figma's px assume; `radius.full` is the one left in px, being no length but "as round as it goes". The element may name no rem (Decided 82), so what a radius falls back to with no theme is so much of the view's em. `test/tokens-generate.test.ts` holds the first two rules, with the pairs that were already Spacefast's own listed there by name.
+91. A host may keep no selection (David, 2026-12-08, for Spacefast's Stats drawer, whose views cannot yet ask with one filter). `rules.select: false` says the container keeps none: the view then offers none, so a click, Enter or Space proposes nothing on `ua-select`, a drag along a plot of time or bins draws no frame and proposes no run, an atom carries no `aria-selected`, a `selected` the host sets all the same marks nothing, and a legend entry wears no hand cursor. Pointing, focus, the readout and `ua-activate` are as they were. It is a container's rule and never a spec's, as `patterns` and `definitions` are. Left out, or true, a view offers selection as section 13 says. `test/dom-smoke.test.ts` and `test/dom-a11y.test.ts` hold it.
 92. A bare plot keeps half the view (David, 2026-12-07). Beside the number a plot with no axes had what the number left it, and a long number left a plot too small to read: 42 px of a view 170 px wide. He asked for a rule that holds the plot to a share of its container, and named a half to start with. It is a fit rule and nothing on a spec: `beside`, of the plot's layout, whose need is the content's own, as the number's rules' are (Decided 79). What becomes of the plot where it would have less is a first version, for his eye: it stands under the number, the whole width, and the number takes its own forms again, as over a plot with axes; in a box too short for the two the view is its number alone (`under`), the note having gone first. The other ways are the same rule with other data, which a container can say today: the plot given up at once, which leaves a number of five characters under two em of widths between its axes and its number alone, or another share. A third, the number set smaller beside the plot, wants a face the number has not got. It takes one line of what Open 19 lists: the number beside a bare plot is still its stylesheet's to set, but its room is a rule's.
 
 ### Open

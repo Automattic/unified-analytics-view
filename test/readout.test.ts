@@ -51,6 +51,15 @@ describe('a companion the spec reads out', () => {
     expect(written('/a300400', seventh, q, catalog, plan.layers)).toBe(true);
     expect(written('/a300400', seventh, q, catalog, plan.layers, undefined, plan.readout)).toBe(false);
   });
+  it('is written in a row\'s cell as it is said: in its metric\'s unit where the catalog has no entry for it', () => {
+    // A rank with no entry of its own is in its metric's unit (Decided 35), and was drawn bare ("2") while it was said "rank $2".
+    const dollars = { ...catalog, metrics: { ...catalog.metrics, pageviews: { ...catalog.metrics.pageviews!, unit: 'usd' } } };
+    const spec: Spec = { ...dumbbell, layers: [{ mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews@rank' }, align: 'end' }] };
+    const q = expand(spec).query, result = runQuery(q), plan = resolve(spec, result, dollars), scene = buildScene(plan, q, result, dollars);
+    const cell = scene.nodes.find((n) => n.kind === 'text' && n.row === result.rows[1]!.page && (n as { text: string }).text !== result.rows[1]!.page) as { text: string };
+    expect(cell.text).toBe('$2');
+    expect(readout(result.rows[1]!, q, dollars, plan.layers)).toMatch(/, rank \$2$/);
+  });
   it('is in what a view says of why it is as it is', () => {
     const entry = explain(ranked, runQuery(ranked.query), catalog).entries.find((e) => e.from === 'readout');
     expect(entry?.what).toBe('read out: pageviews@rank');

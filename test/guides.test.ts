@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FIT_RULES, GUIDES, customMarks, guidesOf, queried, type FitRule, type Layer } from '@unified-analytics/core';
+import { FIT_RULES, GUIDES, customMarks, guidesOf, queried, type FitRule, type Layer, type Spec } from '@unified-analytics/core';
 import { catalog } from '@unified-analytics/fixtures';       // registers the `geo`, `link` and `partition` marks
+import { run, shown } from './helpers.ts';
 
 /* A guide is read off a scale, so a view has one because of what its layers encode (packages/core/src/guides.ts). */
 describe('the guides a view has', () => {
@@ -70,5 +71,24 @@ describe('a key leaves no sooner than the marks it keys', () => {
 
   it('in the custom marks registered: the same', () => {
     expect(windows([...customMarks().values()].flatMap((m) => m.rules))).toEqual([]);
+  });
+});
+
+/* The legend's shorter form in a plot is a label at each line's end. A series or a metric drawn by a mark with no end
+ * (a dot, a bar) has no label there, so its key would leave while its marks stay. */
+describe('a legend gives way to labels at line ends', () => {
+  const at = (spec: Spec, w: number) => shown(run(spec, w)).parts;
+  const q = { metrics: ['visitors', 'signups'], by: ['date.day'], range: '28d' };
+  const lines: Spec = { spec: 'view/0', query: q, layers: [{ mark: 'line', encode: { x: 'date.day', y: 'visitors' } }, { mark: 'line', encode: { x: 'date.day', y: 'signups' } }] };
+  it('where every entry has a line end to be labelled at', () => {
+    expect(at(lines, 300)).toContain('labels');
+    expect(at(lines, 300)).not.toContain('legend');
+  });
+  it('and not where an entry is drawn by a dot: the legend stays until the marks are drawn in one paint', () => {
+    const dotted: Spec = { ...lines, layers: [lines.layers![0]!, { mark: 'dot', encode: { x: 'date.day', y: 'signups' } }] };
+    expect(at(dotted, 400)).toContain('legend');
+    expect(at(dotted, 300)).toContain('legend');
+    expect(at(dotted, 300)).not.toContain('labels');
+    expect(shown(run(dotted, 250)).set).toMatchObject({ split: 'plain' });
   });
 });

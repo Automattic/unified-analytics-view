@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIT_RULES, GUIDES, customMarks, guidesOf, type FitRule, type Layer, type Spec } from '@unified-analytics/core';
+import { FIT_RULES, GUIDES, customMarks, guidesOf, queried, type FitRule, type Layer, type Spec } from '@unified-analytics/core';
 import { catalog } from '@unified-analytics/fixtures';       // registers the `geo`, `link` and `partition` marks
 import { run, shown } from './helpers.ts';
 
@@ -49,8 +49,9 @@ describe('a key leaves no sooner than the marks it keys', () => {
       // So does one that has the marks drawn without the encoding: dots of one size, series in one paint.
       const settled = (k: string) => { const g = keyOf(k)!; return r.hide.includes(g.marks ?? '') || (!!g.plain && r.set?.[g.plain[0]] === g.plain[1]); };
       if (!keys.length || shorter || r.fallback || r.hide.some((p) => DATA.includes(p)) || keys.every(settled)) return [];
+      // A rule whose need is the content's own takes them at no room that can be said in em, so it sets no bound here.
       // What takes the marks these key: the rules that hide a part of marks, or for a glyph's worth the rule its glyphs give way under.
-      const glyphs = keys.includes('unit-key'), takes = own.filter((m) => (glyphs ? m.mark === 'unit' : !m.mark && (m.fallback || m.hide.some((p) => DATA.includes(p)))));
+      const glyphs = keys.includes('unit-key'), takes = own.filter((m) => queried(m) && (glyphs ? m.mark === 'unit' : !m.mark && (m.fallback || m.hide.some((p) => DATA.includes(p)))));
       const least = { inline: Math.min(...takes.map((m) => m.needs.inline ?? 0), Infinity), block: Math.min(...takes.map((m) => m.needs.block ?? 0), Infinity) };
       const stay = { inline: takes.length ? least.inline : 0, block: takes.length ? least.block : 0 };
       return (r.needs.inline ?? 0) > stay.inline || (r.needs.block ?? 0) > stay.block ? [layout + ' ' + r.id + ': ' + keys.join(', ') + ' under ' + size(r.needs) + ', marks to ' + size(stay)] : [];

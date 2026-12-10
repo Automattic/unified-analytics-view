@@ -17,10 +17,11 @@ const whole = (length: string) => `round(${length}, 1px)`;
 export const PIXELS_CSS = `
 .uav-line { inset-block-start: ${whole(FROM_TOP)}; }
 .uav-grid .uav-line { block-size: 1px; }
-:is(.uav-y-axis, .uav-y-axis-2) span { inset-block-start: ${whole(FROM_TOP)}; translate: 0 ${whole(ANCHOR.middle)}; }
-.uav-x-axis span { inset-inline-start: ${whole('calc(var(--uav-x) * 100%)')}; translate: ${whole(ANCHOR.middle)}; }
-.uav-x-axis [data-anchor="start"] { translate: ${ANCHOR.start}; }
-.uav-x-axis [data-anchor="end"] { translate: ${ANCHOR.end}; }
+/* A label is moved by what the measured pass settled (--uav-shift, chrome/label.ts), on a whole px with the rest. */
+:is(.uav-y-axis, .uav-y-axis-2) span { inset-block-start: ${whole(FROM_TOP)}; translate: 0 ${whole(`calc(${ANCHOR.middle} + var(--uav-shift, 0px))`)}; }
+.uav-x-axis span { inset-inline-start: ${whole('calc(var(--uav-x) * 100%)')}; translate: ${whole(`calc(${ANCHOR.middle} + var(--uav-shift, 0px))`)}; }
+.uav-x-axis [data-anchor="start"] { translate: ${whole('var(--uav-shift, 0px)')}; }
+.uav-x-axis [data-anchor="end"] { translate: ${whole(`calc(${ANCHOR.end} + var(--uav-shift, 0px))`)}; }
 :is(.uav-plot, .uav-y-axis, .uav-y-axis-2, .uav-x-axis, .uav-labels) { translate: var(--uav-nx, 0px) var(--uav-ny, 0px); }`;
 
 /** Set a view's plot on whole device px of the screen: the plot and its axes are moved together, which changes no

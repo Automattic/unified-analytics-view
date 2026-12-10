@@ -725,7 +725,31 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
 - a filter, straight after the layout.
 
-`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels thinned or cut short. The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+`UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels moved, cut short, marked or given up (section 10.5). The agent's `check()` is the same reading with no browser, at the rooms it is handed.
+
+### 10.5 How a label gives way
+
+**Decided 94.** Built December 8, 2026, and decided as built. What building it found, and what is left, is in `docs/archive/label-rules-plan.md`.
+
+A label is not given up for being long or for standing near an edge. Every label in or about the marks gives way by one set of rules, `packages/core/src/labels.ts`, whatever its layout and whatever it labels, and goes down its steps no further than its room makes it:
+
+1. **Whole,** at its own place.
+2. **Moved,** inward from the view's edge or aside from a neighbour, and never off its point. Its room is the view, not its part.
+3. **Cut,** along its line, with an ellipsis, never under its first three characters. Where two names meet, each has at least half the room between their points and whatever the other does not need.
+4. **Marked:** an ellipsis alone, in its face and paint, where not even three characters fit. It is the same atom, with every state the label has.
+5. **Given up,** only where its marker has no room either.
+
+A crowded line keeps as many names read as it can: a marker stands in only where it costs no other name. Where an even sample of a line's names, whole, would keep more of them read than marking does, or a marker would be given up, the sample stands, so a line is never marked in some places and empty in others. Names that stand free and a stack are marked all or none the same way.
+
+What a label says decides how far it may go, and every label's node says it (`says`):
+
+| `says` | What it is | Its steps |
+|---|---|---|
+| `tick` | One of a sample along an ordered axis: a time's or a quantity's values, a scale's round numbers | Whole, moved, given up |
+| `name` | The one place something is named: a category, a series at its line's end, a place, a node, a box, a note, a reference line's words | Whole, moved, cut, marked, given up |
+| `value` | A figure on its mark, which stands in for it | Whole, moved, given up |
+
+A figure is never cut, since a cut figure reads as another: a name with no letter in it is whole, moved or marked. Where labels stand one over another a label is a line tall, so it is whole, moved or marked. A label cut or marked is said whole on a tooltip where the pointer is over it, and wherever its datum is named. The number, a list's columns and a legend keep the rules they have (sections 8 and 10.2).
 
 ---
 
@@ -1006,6 +1030,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 91. A host may keep no selection (David, 2026-12-08, for Spacefast's Stats drawer, whose views cannot yet ask with one filter). `rules.select: false` says the container keeps none: the view then offers none, so a click, Enter or Space proposes nothing on `ua-select`, a drag along a plot of time or bins draws no frame and proposes no run, an atom carries no `aria-selected`, a `selected` the host sets all the same marks nothing, and a legend entry wears no hand cursor. Pointing, focus, the readout and `ua-activate` are as they were. It is a container's rule and never a spec's, as `patterns` and `definitions` are. Left out, or true, a view offers selection as section 13 says. `test/dom-smoke.test.ts` and `test/dom-a11y.test.ts` hold it.
 92. A bare plot keeps half the view (David, 2026-12-07). Beside the number a plot with no axes had what the number left it, and a long number left a plot too small to read: 42 px of a view 170 px wide. He asked for a rule that holds the plot to a share of its container, and named a half to start with. It is a fit rule and nothing on a spec: `beside`, of the plot's layout, whose need is the content's own, as the number's rules' are (Decided 79). What becomes of the plot where it would have less is a first version, for his eye: it stands under the number, the whole width, and the number takes its own forms again, as over a plot with axes; in a box too short for the two the view is its number alone (`under`), the note having gone first. The other ways are the same rule with other data, which a container can say today: the plot given up at once, which leaves a number of five characters under two em of widths between its axes and its number alone, or another share. A third, the number set smaller beside the plot, wants a face the number has not got. It takes one line of what Open 19 lists: the number beside a bare plot is still its stylesheet's to set, but its room is a rule's.
 93. A year is a time (David, 2026-12-09, choosing it over a unit on a number dimension, having asked on 2026-12-08 for a year form so that numbers are said with no gaps). A time dimension's value may be a year, `2026`, as a string or as a number, and it is said as the locale says a year: "2026", "2026年" (section 4). Its grain is read off the value, as every grain is until the API says one (Decided 75), so a four-digit value of a time dimension is a year where it was refused. A month and a year are the Gregorian ones, so each is said in the locale's own calendar only where its months and years fall where those do (Thai's Buddhist era, Taiwan's), and in the Gregorian calendar otherwise; a day is said in the locale's own. A year held as a `number` dimension, which places a row by its value and may be cut into bins, is a plain number. The other course was a unit, `year`, on a `number` dimension, which reads as a length ("34 years") and is a catalog unit the API's owners are asked for.
+94. Labels give way by one set of rules (David, 2026-12-09, reviewing PR 72; 92 is PR 66's and 93 PR 70's). A label is not given up for being long or for standing near an edge. Every label in or about the marks goes down the steps of section 10.5 no further than its room makes it: whole, moved inward and never off its point, cut with an ellipsis to no fewer than three characters, marked by an ellipsis alone, and given up last. What a label says (`says` on its node: `tick`, `name` or `value`) decides how far it may go: only a name is cut or marked, a figure is never cut, and a label in a stack is not cut across its line. A crowded line keeps as many names read as it can, so a marker stands in only where it costs no other name, and a line, a free set and a stack are marked all or none; where marking and an even sample keep as many read, marking stands. A label cut or marked is said whole on a tooltip where the pointer is over it. Each look was decided as built: the marker is "…" in the label's own face and paint, a category's names under narrow bars are cut and marked before they are thinned, and the names round a rim that its fit rule leaves out are marked. The rules are `packages/core/src/labels.ts`, held by `test/labels.test.ts` and `test/dom-labels.test.ts`. A cut or marked form of the Figma `Plot label` set is owed, as is a way to a label's whole words from the keyboard where it names no datum.
 
 ### Open
 
@@ -1013,7 +1038,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 2. Settled: Decided 20.
 3. How a preset pins a hand-tuned form for a size.
 4. Settled: Decided 23.
-5. Label collision: build or source.
+5. Label collision: build or source. Built as a first form to judge (section 10.5, December 8, 2026): one set of rules for every label, in core, which a surface hands what it measured. Recommendation: build, by those rules. Still his: the marker's look, whether a category's names under narrow bars are cut and marked before they are thinned, and which way a tie between marking and a sample goes (`docs/archive/label-rules-plan.md`, section 4). Settled by Decided 94: build, by those rules, with each look as built.
 6. A bar list when narrow, and what a collapsed ranking should show.
 7. Settled: Decided 80.
 8. Settled: Decided 72.

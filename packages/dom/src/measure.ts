@@ -32,21 +32,9 @@ export function fitBeside(scene: Parameters<typeof fitTo>[0], marks: string[], r
   return held.length ? { held, number: fit.parts.includes('prose') ? null : formOf(fit) } : null;
 }
 
-/** A label's extent along its axis, and its rank: a ranked label is given up before an unranked one. */
+/** A label's extent along its axis, and its rank: a ranked label is given up before an unranked one. Core's `thin` gives up the ones that would meet. */
 export interface Span { lo: number; hi: number; rank?: number }
-
-/** Which labels to give up so that no two stand closer than `gap`. Unranked labels are placed first, and among
- * equals the two ends, then the rest in order. One that would meet a label already placed goes. */
-export function thin(spans: Span[], gap = 6): boolean[] {
-  const last = spans.length - 1, kept: Span[] = [];
-  const order = spans.map((_, i) => i).sort((a, b) => (spans[a]!.rank || 0) - (spans[b]!.rank || 0) || Number(a % last !== 0) - Number(b % last !== 0) || a - b);
-  const gone = spans.map(() => false);
-  for (const i of order) {
-    const s = spans[i]!;
-    if (kept.some((k) => s.lo < k.hi + gap && k.lo < s.hi + gap)) gone[i] = true; else kept.push(s);
-  }
-  return gone;
-}
+export { apart, thin } from '@unified-analytics/core';
 
 /** What a label the measured pass may give up goes through, but the crosshair's chips (keys.ts) and a treemap's names, which keep loops of their own: the labels `selector` finds under `root` that have a
  * box (a fit rule may have hidden some), handed to `gone`, which says of each whether it goes, and may set where the
@@ -54,17 +42,6 @@ export function thin(spans: Span[], gap = 6): boolean[] {
 export function thinLabels(root: ParentNode, selector: string, gone: (labels: HTMLElement[]) => boolean[]): void {
   const labels = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => el.getClientRects().length);
   if (labels.length) gone(labels).forEach((g, i) => labels[i]!.toggleAttribute('data-thin', g));
-}
-
-/** Where to set labels so that each stands at least `line` from the next: every one as near its own place as that
- * allows, pushed down from the highest and then back up from the bottom of the room. Null for
- * one there is no room for; the lowest go first. */
-export function apart(ys: number[], line: number, room: number): (number | null)[] {
-  const order = ys.map((_, i) => i).sort((a, b) => ys[a]! - ys[b]!).slice(0, Math.max(0, Math.floor(room / line) + 1));
-  const at: (number | null)[] = ys.map(() => null);
-  order.reduce((least, i) => { at[i] = Math.max(ys[i]!, least); return at[i]! + line; }, -Infinity);
-  order.reverse().reduce((most, i) => { at[i] = Math.min(at[i]!, most); return at[i]! - line; }, room);
-  return at;
 }
 
 /** Read the ruler: one painted number per entry of core's NUMBER_FITS. The value's extent is taken from where its line

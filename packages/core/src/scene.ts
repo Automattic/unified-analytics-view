@@ -876,7 +876,7 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   if (lost >= 0) throw new Error('Layer ' + (lost + 1) + ' is a "' + layers[lost]!.mark + '" in rows with "' + split + '" on detail, which would lay one over another in each row, all in one paint. Use "dot" or "tick" for a mark at each value' + (layers[lost]!.mark === 'bar' ? ', or encode "' + split + '" on color and give the bar "stack"' : '') + ', or remove "detail".');
   const whole = new Map(items.flatMap((i) => i.pairs.map((r) => [r, i.row] as const)));
   const spans = new Map(tracked.filter((l) => divides(l) && l.stack).map((l) => { const f = l.encode!.x as string; return [l, stacked(shown, series, split!, (r) => own.get(r)!, f, l.stack, l.stack === 'normalize' ? (r) => (whole.get(r)![f] as number) || Infinity : () => 1)] as const; }));
-  const vals = edges.concat(tracked.flatMap((l) => (spans.has(l) ? [...spans.get(l)!.values()].flat() : divides(l) ? shown.flatMap((r) => on(l, r) as number[]) : rows.flatMap((r) => on(l, r) as number[])))), beside = trackBeside(layers) || layers.some((l) => l.mark === 'bar' && isMetric(catalog, l.encode && l.encode.color));
+  const vals = edges.concat(tracked.flatMap((l) => (spans.has(l) ? [...spans.get(l)!.values()].flat() : divides(l) ? shown.flatMap((r) => on(l, r) as number[]) : rows.flatMap((r) => on(l, r) as number[])))), beside = trackBeside(layers) || layers.some((l) => l.mark === 'bar' && !ranged(l) && l.series !== 'previous' && isMetric(catalog, l.encode && l.encode.color));
   const [lo, hi] = common(result, 'track', holdingZero(vals)), v = (n: number) => (n - lo) / (hi - lo);
   const ids = layerKeys(layers), cols = columnsOf(catalog, layers), say = sayOf(catalog, F);
   // A column after the first is ranked by its place, so the last goes first. One column of values needs no header: the view's title says what it is.
@@ -891,15 +891,18 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   });
   // One metric paints the bars and dots of a list, as it does a plot's: each is a step of the ramp, by its row's value,
   // and the ramp is the key. A row's bar is the plot's, turned (reference, Decided 44 and 47).
-  const tints = layers.map((l) => l.encode && l.encode.color).filter((f): f is string => isMetric(catalog, f)), tint = tints[0];
+  // A range is drawn in bands and a previous period in the compare paint, so neither is shaded, and neither has a ramp made for it.
+  const shaded = (l: Layer) => !ranged(l) && l.series !== 'previous' && isMetric(catalog, l.encode && l.encode.color);
+  const tints = layers.filter(shaded).map((l) => l.encode!.color as string), tint = tints[0];
   if (new Set(tints).size > 1) throw new Error('These layers put ' + new Set(tints).size + ' metrics on color (' + [...new Set(tints)].join(', ') + '), and a list has one colour scale. Put one of them on color, and show the other as a text layer.');
   if (tint && painted) throw new Error('"' + tint + '" is on color, which paints each mark by its value, and these rows are also divided by "' + split + '", whose series are told apart by colour. Keep one: take "' + tint + '" off color, or show it as a text layer.');
-  const ramp = tint ? seqScale(rows.map((r) => r[tint]).filter((n): n is number => typeof n === 'number'), metricOf(catalog, tint)!, result, F) : null;
+  const byPair = layers.some((l) => shaded(l) && divides(l));
+  const ramp = tint ? seqScale((byPair ? shown : rows).map((r) => r[tint]).filter((n): n is number => typeof n === 'number'), metricOf(catalog, tint)!, result, F) : null;
   const tinted = layers.findIndex((l) => l.encode!.color === tint && !!l.paint);
   if (ramp && tinted >= 0) throw new Error('Layer ' + (tinted + 1) + ' has "' + tint + '" on color and the paint "' + layers[tinted]!.paint + '", and a mark has one paint. Remove "paint" to paint each mark by its value, or take "' + tint + '" off color.');
   // A mark with a field on color is painted by it, row by row: rows that share a value share a series colour, in the
   // order the values first come. The row's own dimension there is a colour for each row. A metric there is a step of the ramp.
-  const shade = (l: Layer, r: Row) => { const c = l.encode!.color; return typeof c !== 'string' ? undefined : c === tint ? ramp!.paint(r[c] as number | null | undefined) : 'series.' + ([...new Set(rows.map((x) => x[c]))].indexOf(r[c]) % SERIES + 1); };
+  const shade = (l: Layer, r: Row) => { const c = l.encode!.color; return typeof c !== 'string' ? undefined : shaded(l) ? ramp!.paint(r[c] as number | null | undefined) : isMetric(catalog, c) ? undefined : 'series.' + ([...new Set(rows.map((x) => x[c]))].indexOf(r[c]) % SERIES + 1); };
   items.forEach(({ k, row: r, pairs }) => {
     // The row itself: what a painter keys, and what is chosen and named when the row is.
     nodes.push({ key: 'row:' + k, part: 'rows', kind: 'row', row: k, paint: 'ink', layer: 'data' });
@@ -914,8 +917,8 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
           if (str(p, split!) !== s) return;
           const ends = span ? span.get(p) : on(l, p), d = { id: ids[li]!, role: roleOf(l), say, k, row: p, series: s, v, beside };
           if (!ends || ends[0] == null) return;
-          const drawn = inTrack(l, span ? { ...d, paint: told ? 'series.' + (j + 1) : 'series.1', at: ends[0], to: ends[1]! } : { ...d, paint: paintOf(l, catalog, result) || shade(l, r) || 'series.1', at: ends[0], mass: true });
-          if (span) for (const n of drawn) n.legend = true;                 // a stacked piece is in its series' colour, which the legend is the key to
+          const drawn = inTrack(l, span ? { ...d, paint: told ? 'series.' + (j + 1) : 'series.1', at: ends[0], to: ends[1]! } : { ...d, paint: paintOf(l, catalog, result) || shade(l, shaded(l) ? p : r) || 'series.1', at: ends[0], mass: true });
+          if (span || shaded(l)) for (const n of drawn) n.legend = true;    // a stacked piece is in its series' colour, and a shaded dot a step of the ramp: each has its key
           nodes.push(...drawn);
         }));
       } else if (draw) {
@@ -923,7 +926,7 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
         if (at == null || (two && to == null)) return;                  // a row with nothing to mark has no mark
         const drawn = inTrack(l, { id: ids[li]!, role: roleOf(l), say, paint: paintOf(l, catalog, result) || shade(l, r) || (l.series === 'previous' ? 'compare' : 'series.1'), k, row: r, at, ...(two && { to: to! }), v, beside, worth: worths.get(l),
           ...(l.mark === 'bar' && two && l.paint === 'direction' && { polarity: metricOf(catalog, fieldOn(l))?.polarity }) });
-        if (ramp && l.encode!.color === tint) for (const n of drawn) n.legend = true;   // a step of the ramp, which the ramp is the key to
+        if (shaded(l)) for (const n of drawn) n.legend = true;   // a step of the ramp, which the ramp is the key to
         nodes.push(...drawn);
       } else if (l.mark === 'text') {
         const cell = cellOf(catalog, F, l, r);

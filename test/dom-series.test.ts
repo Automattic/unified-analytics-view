@@ -92,7 +92,7 @@ describe('the cartesian layout\'s guides', () => {
     // What a legend keyed is the first series' colour, and a tint of it where the mark was a tint. A mark's pattern goes with its colour.
     expect(SPLIT_PLAIN).toEqual({
       '[data-legend]:not([data-tone])': '--uav-paint: var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) !important; --uav-pattern-fill: none !important; --uav-pattern-dash: none !important;',
-      '[data-legend][data-tone]': '--uav-paint: var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) 14%, transparent)) !important;',
+      '[data-legend][data-tone]': '--uav-paint: color-mix(in srgb, var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) 20%, transparent)) 70%, transparent) !important;',
     });
   });
   it('keeps the second axis as long as the first, and takes what is drawn on it when the axes go', () => {

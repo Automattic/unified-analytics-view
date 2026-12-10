@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nodePaint } from '@unified-analytics/dom';
+import { WASH, nodePaint } from '@unified-analytics/dom';
 import { buildScene, resolve, type Catalog, type Layer, type Result, type Spec } from '@unified-analytics/core';
 
 /* What the sidebar test case asked of the grammar: a metric's unit in every place its value is said, a mark painted
@@ -64,8 +64,15 @@ describe('a tint, and text in a series colour', () => {
     expect(plot).toEqual([['context:area', 'soft'], ['primary:line', undefined]]);
     expect(scene(visitors('bar-list', 'source'), flat).scene.nodes.filter((n) => n.kind === 'rect').every((n) => n.tone === 'soft')).toBe(true);
   });
-  it('a tint is the paint\'s soft colour, whole, and the paint at its opacity where the tokens have none', () => {
-    expect(nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', opacity: 0.2 })).toBe('var(--ua-charts-color-series-2-soft, color-mix(in srgb, var(--ua-charts-color-series-2, var(--uav-series-2, #5aa61b)) 20%, transparent))');
+  it('a tint is the paint\'s soft colour, seen through, and the paint at its opacity where the tokens have none', () => {
+    // The theme's tint is mixed toward transparent: an opaque one would hide what it lies on, a second band of a fan or the bars under a band.
+    // With no token, the paint is at the node's own opacity, 20%, once the two shares are taken together.
+    expect(nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', opacity: 0.2 })).toBe('color-mix(in srgb, var(--ua-charts-color-series-2-soft, color-mix(in srgb, var(--ua-charts-color-series-2, var(--uav-series-2, #5aa61b)) 28.57%, transparent)) 70%, transparent)');
+    // What shows of the paint is the two shares together: the node's own opacity, and no more than WASH of any tint.
+    const shown = (opacity?: number) => nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', ...(opacity != null && { opacity }) }).match(/[\d.]+(?=%)/g)!.map(Number).reduce((a, b) => a * b / 100);
+    expect(shown(0.14)).toBeCloseTo(14, 1);
+    expect(shown(0.35)).toBeCloseTo(35, 1);
+    expect(shown()).toBeCloseTo(WASH * 100, 1);
     expect(nodePaint({ paint: 'series.2', kind: 'rect', opacity: 0.4 })).toBe('var(--ua-charts-color-series-2, var(--uav-series-2, #5aa61b))');
   });
   it('text in a series colour takes the step for text, and other text its own paint', () => {

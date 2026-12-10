@@ -53,7 +53,13 @@ describe('color in rows', () => {
   const bars = (color: string) => scene(list(color), result).scene.nodes.filter((n) => n.kind === 'rect').map((n) => n.paint);
   it('the rows\' own dimension is a colour for each row', () => expect(bars('source')).toEqual(['series.1', 'series.2', 'series.3']));
   it('a companion of it paints the rows that share a value alike', () => expect(bars('source@kind')).toEqual(['series.1', 'series.2', 'series.1']));
-  it('anything else is an error that names the fix', () => expect(() => scene(list('visitors'), result)).toThrow(/Encode "source" on color, or remove it/));
+  it('a metric paints each row a step of the ramp by its value, and the ramp is the key (Decided 97)', () => {
+    const drawn = scene(list('visitors'), result).scene;
+    expect(drawn.nodes.filter((n) => n.kind === 'rect' && n.part === 'rows').map((n) => n.paint)).toEqual(['seq.10', 'seq.1', 'seq.1']);
+    expect(drawn.nodes.filter((n) => n.kind === 'rect' && n.part === 'rows').every((n) => n.legend && n.tone == null)).toBe(true);
+    expect(drawn.parts).toContain('ramp');
+  });
+  it('anything else is an error that names the fix', () => expect(() => scene({ ...list('date.day'), query: { metrics: ['visitors'], by: ['source', 'date.day'], range: '3d' } }, result)).toThrow(/Encode "source" or one of the query's metrics on color, or remove it/));
 });
 
 describe('a tint, and text in a series colour', () => {

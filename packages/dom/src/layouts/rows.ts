@@ -7,6 +7,7 @@ import { IN_BOX, NUMBER_ALONE, em, type LayoutPainter } from '../layout.ts';
 import { TRACK_CSS, TRACK_FIT, trackMark } from './track.ts';
 import { paintPaths } from './points.ts';
 import { paintUnitKey } from '../chrome/unit.ts';
+import { paintRamp } from '../chrome/ramp.ts';
 
 /* A dimension on y: a row for each of its values. The body is one grid, with a track for the label, which gives way,
  * and one for each column of values, sized by its content. The headers and every row are subgrids of it, so a column
@@ -66,6 +67,9 @@ const css = `
 .uav[data-definitions] .uav-columns > [title] { text-decoration: underline dotted; text-underline-offset: 0.2em; }
 :is(.uav-row, .uav-columns) > [data-rank] { max-inline-size: max(0px, ${short}); padding-inline: min(${em(PAD)}, max(0px, ${short})); }
 .uav[data-layout="rows"] :is(.uav-legend, .uav-legend-top) { grid-column: 1 / -1; grid-row: 3; }
+/* The ramp of a list whose bars or dots a metric paints (chrome/ramp.ts): a line of its own under the rows, as a divided list's legend is. */
+.uav[data-layout="rows"] .uav-ramp { grid-column: 1 / -1; grid-row: 3; padding-inline: ${em(PAD)}; }
+.uav[data-layout="rows"] .uav-ramp:empty { display: none; }
 /* What runs down a list from row to row (core's \`track\` part): the plot's lines and areas, drawn by the plot's painter
  * in one SVG laid over the tracks of all the rows and turned on its side. A place along a plot's x is then a place down
  * the rows, and a value up its y a value along the track. The SVG is as tall as the rows with half a gap above each and
@@ -160,8 +164,9 @@ export const rows: LayoutPainter = {
     turned.setAttribute('transform', 'matrix(0 1 -1 0 100 0)'); prop(track, '--uav-n', scene.rows?.length ?? 0);
     paintPaths(turned, scene.nodes.filter((n): n is PathNode => n.part === 'track' && n.kind === 'path'));
     paintUnitKey(body, scene);
-    // The key to a divided row's series, and the one line that stands in for it.
+    // The key to a divided row's series, and the one line that stands in for it; or the ramp, where a metric paints the marks.
     paintLegend(body, scene);
+    paintRamp(body, scene);
   },
 
   // The columns' rooms at the width a character has here. The tracks stay as painted: they count the columns, and

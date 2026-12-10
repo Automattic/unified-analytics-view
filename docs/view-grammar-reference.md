@@ -268,6 +268,8 @@ Not built: a second line of words, a label that is moved clear of the line it st
 
 **Colour by a metric in a plot** (Decided 47). A `bar` or a `dot` takes a metric on `color`, as a `cell` does. Each mark is a step of the ramp, and the ramp stands under the plot as its key. One metric paints a plot, and not beside colours that tell series or metrics apart. A `line` and an `area` take none: one path has one paint.
 
+**Colour by a metric in a list** (Decided 97). A row's `bar` or `dot` takes a metric on `color` as a plot's does, since a row's marks are the plot's, turned (Decided 44): each is a step of the ramp, by its row's value, and the ramp stands under the rows as its key, and goes with them. A bar painted so is read by its colour, so it stands beside its label in its whole paint, where a bar from zero is otherwise a tint behind it. One metric paints a list, and not beside a divided row's series.
+
 ```json
 { "query": { "metrics": ["visitors", "page_conversion"], "by": ["page"] },
   "layers": [{ "mark": "bar", "encode": { "x": "page", "y": "visitors", "color": "page_conversion" } }] }
@@ -381,10 +383,10 @@ What a mark reads depends on the layout it is drawn in. This table is the whole 
 | `cartesian` | `tick` | `x` dimension, metric; `y` metric; `detail` dimension | `align`, `paint` |
 | `cartesian` | `text` | `x` dimension, metric; **`y`** metric; **`text`** dimension, metric, companion; `detail` dimension |  |
 | `cartesian` | `unit` | `x` dimension; **`y`** metric | `paint` |
-| `rows` | `bar` | `y` dimension; `x` metric, number; `x2` metric, number; `color` dimension, companion | `paint`, `series`, `stack` |
+| `rows` | `bar` | `y` dimension; `x` metric, number; `x2` metric, number; `color` dimension, metric, companion | `paint`, `series`, `stack` |
 | `rows` | `rule` | `y` dimension; **`x`** metric, number; `x2` metric, number | `paint`, `series` |
 | `rows` | `tick` | `y` dimension; **`x`** metric, number; `detail` dimension | `align`, `paint` |
-| `rows` | `dot` | `y` dimension; **`x`** metric, number; `color` dimension, companion; `detail` dimension | `paint`, `series` |
+| `rows` | `dot` | `y` dimension; **`x`** metric, number; `color` dimension, metric, companion; `detail` dimension | `paint`, `series` |
 | `rows` | `unit` | `y` dimension; **`x`** metric; `color` dimension, companion | `paint` |
 | `rows` | `text` | `y` dimension; **`text`** dimension, metric, companion | `align`, `series` |
 | `rows` | `line` | `y` dimension; **`x`** metric | `paint`, `series` |
@@ -1001,6 +1003,8 @@ Each entry is the decision, in a sentence or two, with the section that says the
 89. What is held looks one way everywhere (David, 2026-12-07, on PR 54). The pointer over a mark, the keys on it, and either on its entry in a legend all bring the datum out by setting the rest back: its marks are Highlighted and every other mark is Dimmed, in every layout and custom mark, with a short transition. The hairline round the pointer's mark is gone: he found the shift of opacity the better look, and the two had been drawn apart, an outline where a row was held and a dimming where a series was. Focus keeps its outline, which a keyboard needs, and wears the dimming with it. Left as they were, for him to judge: a list's row keeps its tint, and a place with no paint of its own is still ringed (section 13).
 90. A token keeps its meaning, and a radius is relative (David, 2026-12-07, reviewing the Figma sync). Three rules for `packages/tokens`, and they amend Decided 65, which left a radius in px. A semantic token is in one ramp in light and in dark: the step may differ and the ramp may not, so `color.success-text` is `green.700` and `green.900`, where it had been the first series' chartreuse in light. An alias never borrows a token of another meaning: a text's token is no surface's, a surface's no text's, and a ring's neither, so where no token of the right meaning exists the alias is a primitive. The readout's words (`label-inverse`) and its two surfaces are neutral steps, the ones `color.background`, `color.foreground` and `color.muted-foreground` resolve to, and `color.ring` likewise: none of them moved a pixel. A radius is in rem in the tokens, on a rem of 16px, which is what Figma's px assume; `radius.full` is the one left in px, being no length but "as round as it goes". The element may name no rem (Decided 82), so what a radius falls back to with no theme is so much of the view's em. `test/tokens-generate.test.ts` holds the first two rules, with the pairs that were already Spacefast's own listed there by name.
 91. A host may keep no selection (David, 2026-12-08, for Spacefast's Stats drawer, whose views cannot yet ask with one filter). `rules.select: false` says the container keeps none: the view then offers none, so a click, Enter or Space proposes nothing on `ua-select`, a drag along a plot of time or bins draws no frame and proposes no run, an atom carries no `aria-selected`, a `selected` the host sets all the same marks nothing, and a legend entry wears no hand cursor. Pointing, focus, the readout and `ua-activate` are as they were. It is a container's rule and never a spec's, as `patterns` and `definitions` are. Left out, or true, a view offers selection as section 13 says. `test/dom-smoke.test.ts` and `test/dom-a11y.test.ts` hold it.
+
+97. A metric on `color` paints a list's bars and dots off the ramp, as it does a plot's (David, 2026-12-10, from Spacefast's Stats drill-down, whose "How far people read" shades each row by its share). A row's marks are the plot's, turned (Decided 44), so the rule of Decided 47 is carried across and is no new idea: the ramp is the key, under the rows, and the rule that takes the rows takes it too. A bar so painted stands beside its label in its whole paint, since a tint behind the label would leave the ramp's steps too close to tell apart; that is a first look, for him to judge. One metric paints a list, and not beside a divided row's series (section 6).
 
 ### Open
 

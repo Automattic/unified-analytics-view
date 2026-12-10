@@ -1,4 +1,4 @@
-import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
+import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, RAMP_BLOCK, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
 import type { Layout } from './types.ts';
 
 /* Fit rules: one declaration per part. Each names a container, the room the part
@@ -99,12 +99,12 @@ const LEAST = {
   glyphs: { inline: 21, block: 12 },
 };
 /** What stands over or under a list's rows takes of the view's height, in em, where that is the same whatever it
- * holds: the headers, the legend's one line, the key to a unit's glyphs. The track lies over the rows and takes none.
+ * holds: the headers, the legend's one line, the key to a unit's glyphs, the ramp. The track lies over the rows and takes none.
  * A part that is not here is as tall as its content, as a legend that wraps is, and the rows' room is then the surface's to say. */
-const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, track: 0 };
+const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, ramp: RAMP_BLOCK, track: 0 };
 /** Every part of a plot's body, and of a list's: what a rule takes where the view is its number alone. */
 const PLOT = ['plot', 'points', 'point-labels', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'legend', 'ramp', 'size', 'unit-key'];
-const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'unit-key'];
+const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'ramp', 'unit-key'];
 /** A legend's ladder, said once, for the layouts whose legend has nothing but its own one line to give way to: a list
  * divided into series, a band and a circle. It is whole while the view has its width, and its height where a rule can
  * say one (`whole`): a list's wraps, and the height it is given is picked. A band's and a circle's is a line for each

@@ -2,8 +2,8 @@ import { SERIES, isDim, isMetric, layerKeys, registerMark, registerPreset, roleO
 import type { CustomMark, FitRule, Part, PathNode, RectNode, Row, SceneNode, TextNode } from '@unified-analytics/core';
 
 /* The `link` mark: a ribbon from a value of one dimension to a value of another, as a custom mark (core's marks.ts).
- * One layer of it, alone, is a Sankey of one step, or of two through a value that is both a source and a target: the
- * page a flow runs through, with where its visitors came from and where they went next. This is its half for core: a scene in ratios and its place in
+ * One layer of it, alone, is a Sankey of one step, or of two through the value a query's `through` names: the page a
+ * flow runs through, with where its visitors came from and where they went next. This is its half for core: a scene in ratios and its place in
  * pixels, with no DOM. The painter is in dom.ts.
  *
  *   { "mark": "link", "encode": { "x": <the source dimension>, "y": <the target dimension>, "size": <a metric> } }
@@ -62,13 +62,14 @@ export const linkMark: CustomMark = {
     if (sources > SERIES) throw new Error(tooManySeries('Running from "' + src + '"', sources, 'sources'));
 
     // Each column in the engine's order. A value with no total, or one of zero, has no node: there is nothing to be as tall as.
-    // A value that is a target and a source too is one node, in a column of its own between the two: the page a flow
-    // runs through, with where its visitors came from on its left and where they went next on its right. As tall as the
-    // larger of its two totals, each of which is the engine's; the ribbons on each side take their share of that side's.
+    // The value a flow runs through (query.through, Decided 98) is one node, in a column of its own between the two: the
+    // page, with where its visitors came from on its left and where they went next on its right. As tall as the larger
+    // of its two totals, each the engine's; the ribbons on each side take their share of that side's. Any other value
+    // on both sides, a page that led to it and that it led to, is a node on each.
     const totals = [src, tgt].map((d) => { const rows = result.totalsBy![d]!, keys = rowKeys(rows, d); return rows.map((r, i) => ({ key: keys.get(r)!, value: r[d], v: r[m] as number, i })).filter((n) => n.v > 0); });
-    const asTarget = new Map(totals[1]!.map((n) => [n.key, n.v]));
+    const centre = Object.values(query.through || {})[0], asTarget = new Map(totals[1]!.map((n) => [n.key, n.v]));
     const node = (n: (typeof totals)[number][number], x: number, out: number, into: number): Node => ({ ...n, v: Math.max(out, into), out, in: into, o: 0, x, y: 0, h: 0 });
-    const middle = totals[0]!.filter((n) => asTarget.has(n.key)).map((n) => node(n, 0.5, n.v, asTarget.get(n.key)!)), through = new Set(middle.map((n) => n.key));
+    const middle = centre == null ? [] : totals[0]!.filter((n) => String(n.value) === String(centre) && asTarget.has(n.key)).map((n) => node(n, 0.5, n.v, asTarget.get(n.key)!)), through = new Set(middle.map((n) => n.key));
     const cols = [totals[0]!.filter((n) => !through.has(n.key)).map((n) => node(n, 0, n.v, 0)), middle, totals[1]!.filter((n) => !through.has(n.key)).map((n) => node(n, 1, 0, n.v))].filter((c, j) => j !== 1 || c.length);
     cols.flat().forEach((n, o) => { n.o = o; });
     // The plot is as tall as the engine's total, so with a `limit` a column stops short of the foot by what the values

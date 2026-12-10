@@ -93,6 +93,7 @@ export const catalog: Catalog = {
     question:    { label: 'Statement',   type: 'categorical' },
     answer:      { label: 'Answer',      type: 'categorical' },
     quantile:    { label: 'Quantile',    type: 'categorical' },
+    came_from:   { label: 'Came from',   type: 'categorical' },
   },
 };
 
@@ -371,7 +372,32 @@ function filtered(q: Query, scenario: Scenario): Result {
   return { rows: kept.filter((r) => by.every((d) => totalsBy[d]!.some((o) => o[d] === r[d]))), totals, totalsBy, meta };
 }
 
+/* Page views by where each came from, a page of this site, another site or a channel, and the page it was of, over 28
+ * days: a referrer and its page, as every page view has them. No session is needed, and none joins one pair to the
+ * next, so the pairs through a page say where its visitors came from and where they went next, and never who went
+ * both ways. The fixture answers them a page at a time, through one (Decided 98). */
+const FLOW: [string, string, number][] = [
+  ['Search', '/pricing', 420], ['/', '/pricing', 310], ['/blog/launch', '/pricing', 180], ['Direct', '/pricing', 140], ['news.ycombinator.com', '/pricing', 90],
+  ['/pricing', '/signup', 260], ['/pricing', '/docs/getting-started', 170], ['/pricing', '/', 80], ['/pricing', '/contact', 40],
+  ['Search', '/docs/getting-started', 380], ['/', '/docs/getting-started', 150], ['/docs', '/docs/getting-started', 120],
+  ['/docs/getting-started', '/docs/api', 230], ['/docs/getting-started', '/signup', 45],
+];
+/** A flow through one page: the pairs of came_from and page whose source or target is it, largest first, with each value's
+ * total over them, and the page's own total, the page views it had. */
+function flowThrough(q: Query, scenario: Scenario): Result {
+  const [d, value] = Object.entries(q.through || {})[0] ?? [], by = q.by || [];
+  if ([...by].sort().join() !== 'came_from,page' || q.metrics.join() !== 'pageviews' || (d !== 'page' && d !== 'came_from')) throw new Error('The fixture has a flow of "pageviews" by came_from and page, through one page, and nothing else of it. Query it so, with "through".');
+  if (q.compare || (q.where && Object.keys(q.where).length) || q.limit) throw new Error('The fixture has a flow through a page with no period before it, no filter and no limit. Remove "compare", "where" and "limit".');
+  const meta: Result['meta'] = { range: q.range || '28d', compare: null, notes: [], through: { [d]: value! } };
+  const scale = Math.min(28, parseInt(q.range || '') || 28) / 28;
+  const rows = scenario === 'empty' ? [] : FLOW.filter(([f, t]) => f === value || t === value).map(([f, t, n]): Row => ({ came_from: f, page: t, pageviews: Math.round(n * scale) })).sort((a, b) => (b.pageviews as number) - (a.pageviews as number));
+  if (scenario === 'empty') meta.empty = true;
+  const along = (dim: string) => [...new Set(rows.map((r) => r[dim] as string))].map((v): Row => ({ [dim]: v, pageviews: rows.filter((r) => r[dim] === v).reduce((s, r) => s + (r.pageviews as number), 0) })).sort((a, b) => (b.pageviews as number) - (a.pageviews as number));
+  return { rows: rows.map((r) => ({ [by[0]!]: r[by[0]!], [by[1]!]: r[by[1]!], pageviews: r.pageviews })), totals: { pageviews: rows.filter((r) => r.page === value).reduce((s, r) => s + (r.pageviews as number), 0) }, totalsBy: { [by[0]!]: along(by[0]!), [by[1]!]: along(by[1]!) }, meta };
+}
+
 export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
+  if (q.through || (q.by || []).includes('came_from')) return flowThrough(q, scenario);
   if (q.where && Object.keys(q.where).length) return filtered(q, scenario);
   const metrics = q.metrics || [], dims = q.by || [], by = dims[0] || null;
   metrics.forEach((m) => { if (!catalog.metrics[m]) throw new Error('Unknown metric "' + m + '". The catalog has: ' + Object.keys(catalog.metrics).join(', ') + '.'); });
@@ -723,6 +749,7 @@ export const moreSamples: Record<string, { label: string; spec: Spec }> = {
             layers: [{ mark: 'text', encode: { y: 'load_stem', text: 'load_stem' } }, { mark: 'text', encode: { y: 'load_stem', text: 'load_stem@leaves' } }] } },
   // The `link` mark (step 8 of docs/archive/uncommon-coverage-plan.md). Swept, with its golden scenes, in test/flow.test.ts.
   sankey:  { label: 'Sankey: visitors from channel to the section they land in', spec: { spec: 'view/0', title: 'Where visitors land', use: 'sankey', query: { metrics: ['visitors'], by: ['channel', 'landing'], range: '28d' } } },
+  through: { label: 'Sankey through a page: where its visitors came from, and where they went next', spec: { spec: 'view/0', title: 'Through the pricing page', use: 'sankey', query: { metrics: ['pageviews'], by: ['came_from', 'page'], range: '28d', through: { page: '/pricing' } } } },
   // What a line and an area take beyond the trend (docs/archive/uncommon-coverage-plan.md, step 3). Each is swept, and has its
   // golden scenes, in test/coverage.test.ts, and what each one is is in test/uncommon.test.ts.
   connected: { label: 'Connected scatterplot: visitors against sign-ups, joined day by day', spec: { spec: 'view/0', title: 'Visitors and sign-ups, day by day', layers: [{ mark: 'line', encode: { x: 'visitors', y: 'signups' } }, { mark: 'dot', encode: { x: 'visitors', y: 'signups' } }], query: { metrics: ['visitors', 'signups'], by: ['date.day'], range: '28d' } } },

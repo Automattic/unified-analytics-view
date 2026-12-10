@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, declutter, customMarks, customPresets, expand, resolve, type Catalog, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
+import { PRESETS, declutter, customMarks, customPresets, expand, explain, resolve, type Catalog, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
 import { compileFitRules } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, scenarios } from '@unified-analytics/fixtures';
 import { LINK_RULES } from '@unified-analytics/flow';
@@ -63,6 +63,34 @@ describe('golden scenes', () => {
   it('sankey', () => expect(run(sankey, 346).ratio).toMatchSnapshot());
   // With room, at the least room its names have, and under it, where it is the grid.
   it('sankey, at each room', () => expect(([[346, null], [320, null], [250, null]] as [number, number | null][]).map(([w, h]) => { const r = run(sankey, w, h); return [w, h, r.plan.layout, r.gave, shown(r)]; })).toMatchSnapshot());
+  it('through a page', () => expect(run(moreSamples.through!.spec, 346).ratio).toMatchSnapshot());
+});
+
+describe('the fixture: page views through a page (Decided 98)', () => {
+  const spec = moreSamples.through!.spec, { ratio, result, plan } = run(spec, 500);
+  it('answers the pairs that come to the page or leave it, and says so; its total is the page\'s own', () => {
+    expect(result.meta.through).toEqual({ page: '/pricing' });
+    expect(result.rows.every((r) => r.came_from === '/pricing' || r.page === '/pricing')).toBe(true);
+    expect(result.totals.pageviews).toBe(result.totalsBy!.page!.find((r) => r.page === '/pricing')!.pageviews);
+  });
+  it('draws the page between where its visitors came from and where they went next, and a page on both sides as a node on each', () => {
+    expect(rects(ratio).filter((n) => n.x === 0.5).map((n) => n.key)).toEqual(['node:page:/pricing']);
+    // The home page led to it and it led back there: two nodes, one at each side, and no loop through the middle.
+    expect(rects(ratio).filter((n) => n.key.endsWith(':/')).map((n) => [n.key, n.x])).toEqual([['node:came_from:/', 0], ['node:page:/', 1]]);
+  });
+  it('says what it runs through after its sentence, and why in explain', () => {
+    expect(plan.text).toMatch(/ Through page \/pricing\.$/);
+    expect(explain(spec, result, catalog).entries.find((e) => e.from === 'query.through')!.what).toBe('a flow through page /pricing');
+  });
+  it('is refused where the answer is not of it, or it names no dimension of by, and the error names the fix', () => {
+    const at = (s: Spec, r: Result = result) => err(() => resolve(s, r, catalog));
+    expect(at(spec, { ...result, meta: { ...result.meta, through: undefined } })).toMatch(/^The query runs through \{"page":"\/pricing"\}, and the answer says it is of every pair, with no "through" in its meta\..*make query\.through the same\.$/);
+    expect(at({ ...spec, query: { ...spec.query, through: { channel: 'Search' } } })).toMatch(/one of the two dimensions in query\.by, the source and the target\. Name "came_from" or "page" there\.$/);
+    expect(at({ ...spec, query: { ...spec.query, through: { page: '/pricing', came_from: '/' } } })).toMatch(/a flow runs through one value of one dimension\./);
+  });
+  it('a Sankey with no "through" has no middle, whatever values its two sides share', () => {
+    expect(rects(run(sankey, 500).ratio).every((n) => n.x === 0 || n.x === 1)).toBe(true);
+  });
 });
 
 describe('the fixture: visitors from channel to landing', () => {
@@ -164,7 +192,7 @@ describe('link: two columns of nodes and a ribbon for each row', () => {
   });
 });
 
-describe('link through a page: a value that is a target and a source too is a column of its own', () => {
+describe('link through a page: the value query.through names is a column of its own (Decided 98)', () => {
   // Where a page's visitors came from, and where they went next, from referrer pairs alone: no session is needed.
   const through: Catalog = { metrics: { pageviews: { label: 'Page views', unit: 'count', polarity: 'up' } },
     dimensions: { came_from: { label: 'Came from', type: 'categorical' }, page: { label: 'Page', type: 'categorical' } } };
@@ -172,8 +200,8 @@ describe('link through a page: a value that is a target and a source too is a co
   const result: Result = { rows: pairs.map(([came_from, page, pageviews]) => ({ came_from, page, pageviews })), totals: { pageviews: 165 },
     totalsBy: { came_from: [['Search', 50], ['/', 30], ['/blog', 20], ['/pricing', 65]].map(([came_from, pageviews]) => ({ came_from, pageviews })),
       page: [['/pricing', 100], ['/signup', 40], ['/docs', 25]].map(([page, pageviews]) => ({ page, pageviews })) },
-    meta: { range: '28d', compare: null, notes: [] } };
-  const spec: Spec = { query: { metrics: ['pageviews'], by: ['came_from', 'page'], range: '28d' }, layers: [{ mark: 'link', encode: { x: 'came_from', y: 'page', size: 'pageviews' } }] };
+    meta: { range: '28d', compare: null, notes: [], through: { page: '/pricing' } } };
+  const spec: Spec = { query: { metrics: ['pageviews'], by: ['came_from', 'page'], range: '28d', through: { page: '/pricing' } }, layers: [{ mark: 'link', encode: { x: 'came_from', y: 'page', size: 'pageviews' } }] };
   const { ratio } = run(spec, 500, null, 'typical', { result, catalog: through });
   const at = (key: string) => rects(ratio).find((n) => n.key === key)!;
   it('stands between the two, one node, as tall as the larger of its totals as a target and as a source', () => {

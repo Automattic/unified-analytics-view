@@ -36,9 +36,10 @@ exports[`golden scenes > layers, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -274,9 +275,10 @@ exports[`golden scenes > trend, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],

@@ -594,9 +594,10 @@ exports[`golden scenes > box, at each room 1`] = `
       ],
       "rules": [
         "axes",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -1969,9 +1970,10 @@ exports[`golden scenes > candlestick, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -3579,9 +3581,10 @@ exports[`golden scenes > errors, at each room 1`] = `
       ],
       "rules": [
         "axes",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -4175,9 +4178,10 @@ exports[`golden scenes > fan, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -4973,9 +4977,10 @@ exports[`golden scenes > fans, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],

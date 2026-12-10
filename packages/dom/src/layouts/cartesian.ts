@@ -1,4 +1,4 @@
-import { BARE_PAD, PLOT_TOP, POINT_INSET, X_AXIS_BLOCK, type LineNode, type PathNode, type RectNode, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { BARE_PAD, NUMBER_GAP, PLOT_TOP, POINT_INSET, X_AXIS_BLOCK, type LineNode, type PathNode, type RectNode, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { ensure, ensureSvg, keyed, prop, text } from '../dom.ts';
 import { paintAxes, thinAxis } from '../chrome/axes.ts';
 import { SPLIT_PLAIN, paintLegend } from '../chrome/legend.ts';
@@ -104,6 +104,14 @@ export const cartesian: LayoutPainter = {
       '.uav-number:not([data-fit]) :is(.uav-full, [data-rank])': 'display: none;',
       '.uav-number:not([data-fit]) .uav-short': 'display: inline;',
     },
+    // Where the bare plot would have less than its share of the view beside the number, it stands under it, the whole
+    // width, as a plot with axes does. The number is then set by its own rules, which the measured pass writes.
+    beside: {
+      '': 'grid-template: "number" auto "body" minmax(0, 1fr) / minmax(0, 1fr);',
+      '.uav-number': `align-self: auto; margin: 0; margin-block-end: ${NUMBER_GAP}em;`,
+    },
+    // And in a box with no room for the two, the number alone.
+    under: NUMBER_ALONE,
     // `show` compiles to a block, and the labels are a grid, as the axes are.
     legend: { '.uav-labels': 'display: grid;' }, 'legend-area': { '.uav-labels': 'display: grid;' },
     // With the axes go the legend and the labels, and with those the colours they were the key to.

@@ -4137,9 +4137,10 @@ exports[`golden scenes > units, at each room 1`] = `
       ],
       "rules": [
         "axes",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],
@@ -6687,9 +6688,10 @@ exports[`golden scenes > wilkinson, at each room 1`] = `
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],

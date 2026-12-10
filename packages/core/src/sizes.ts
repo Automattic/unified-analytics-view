@@ -50,8 +50,6 @@ export const SCREEN_LEAST = 2 * SLOT - 1;
 export const PULSE_ROOM = 1.5, NUMBER_GAP = 1.2;
 /** What a point scale keeps inside each end of the plot. */
 export const POINT_INSET = 0.15;
-/** The height of a notice, where the view has room for it. */
-export const NOTICE_HEIGHT = 9;
 /** A dot's radius: by its size step, or the one size of a dot that has none. */
 export const radius = (size?: number) => (size ? 0.15 + 0.1875 * size : 0.225);
 

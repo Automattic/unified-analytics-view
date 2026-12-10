@@ -4,7 +4,7 @@
  *
  * An entry is a template: `{name}` is filled with what the view has for it, already in the container's locale. A name
  * may ask for an English form of what fills it, which a translation simply does not ask for: `{dimension:lower}` in
- * lower case, and `{dimension:plural}` in lower case and, of any count but one, the plural. An entry that depends on
+ * lower case, but for a word in capitals, and `{dimension:plural}` so and, of any count but one, the plural. An entry that depends on
  * a count gives a form for each plural category the language has (Intl.PluralRules), and `other` for the rest.
  *
  * ponytail: the clauses of the sentence come in English's order, each from its own template. A language that orders
@@ -26,7 +26,8 @@ export const WORDS = {
   nth: { one: '{n}st', two: '{n}nd', few: '{n}rd', other: '{n}th' },
   // The number's note, the key to a unit's glyphs, and what stands in for marks with nothing to draw.
   sumOfDaily: 'Sum of daily counts', target: 'Target {value}', top: 'Top: {name}', eachIs: 'Each is {value}',
-  nothingYet: '{metric}: nothing yet', nothingInPeriod: '{metric}: nothing in this period yet',
+  // A notice says what it has none of and over what range: a list its dimension's values, any other view its metric.
+  nothingYet: '{metric}: nothing yet', nothingOver: '{metric}: nothing recorded{over}', noneListed: 'No {dimension:plural}{over}',
   // The sentence: a metric's clause, what follows it of its change and its target, then what closes it.
   said: '{metric}: {value}{over}', saidNow: '{metric}: {value} right now.', over: ' in the {range}', overNow: ' right now', noFigure: 'no figure',
   saidUp: ', up {change} on the previous period', saidDown: ', down {change} on the previous period',
@@ -54,8 +55,11 @@ export const WORDS = {
 /** The table's entries by name. */
 export type Words = Record<keyof typeof WORDS, Word>;
 
-/** More than one of a dimension's values, by its label, in English: "pages", "countries". */
-export const plural = (label: string) => label.replace(/([^aeiou])y$/, '$1ie') + 's';
+/** More than one of a dimension's values, by its label, in English: "pages", "countries", "statuses". */
+export const plural = (label: string) => label.replace(/(s|x|z|ch|sh)$/i, '$1e').replace(/([^aeiou])y$/, '$1ie') + 's';
+/** A label in lower case, as English says it inside a sentence: "search term". A word in capitals, an initialism
+ * such as "SKU" or "UTM", keeps them. */
+export const lower = (label: string) => label.replace(/\p{L}[\p{L}\p{N}]*/gu, (w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
 /** A label for `n` of a thing, in English: itself for one, its plural for any other number. */
 export const many = (n: number, label: string) => (n === 1 ? label : plural(label));
 

@@ -58,7 +58,7 @@ group('check: a spec read with no browser', () => {
     }
   });
   it('says what would change a rule\'s verdict: the room, which is the surface\'s to give', () => {
-    const c = check({ ...on(trend), rooms: [{ inline: 250 }] });
+    const c = check({ ...on(trend), rooms: [{ inline: 270 }] });
     expect(c.ok && c.views[0]!.rooms[0]).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(c.ok && c.views[0]!.rooms[0]!.because.find((b) => b.part === 'x-axis')).toMatchObject({ what: 'hidden', rule: 'axes', lever: 'give the view 280 px wide' });
     // A room may say the size of its type, and a need of the view follows it: 280 px at the default is 210 at a 10 px label.

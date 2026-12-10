@@ -1,5 +1,5 @@
 import { CONTAINER_RULES } from './container.ts';
-import { SLACK, fitTo, needAt, type FitRule, type Room, type Rooms } from './fit.ts';
+import { SLACK, arranged, fitTo, needAt, type FitRule, type Room, type Rooms } from './fit.ts';
 import { EM, type NumberSizes } from './sizes.ts';
 import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
@@ -160,7 +160,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
       return { layout: plan.layout, entries: out };
     }
     // The number's own rules: each sets it in a shorter form and takes no part, and the last has the sentence stand for the whole view.
-    if (r.of) {
+    if (r.of && !arranged(r)) {
       const prose = !!r.show?.includes('prose');
       if (prose) for (const p of [...parts, ...placed]) gone.add(p);
       out.push({ ...(!prose && { part: 'number' }), what: prose ? 'shown as its sentence' : FORMS[r.of]!, from: 'query.metrics[0]', why: said(r), rule: r.id, lever });
@@ -173,6 +173,8 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
         why: 'rule "' + r.id + '" needs ' + px(first) + ' px tall of the room the rows have for the first and ' + px(r.each * em) + ' px for each one after, and it has ' + (rooms.rows ? Math.round(rooms.rows.block ?? 0) + ' px' : 'what the view\'s ' + Math.round(room.block ?? 0) + ' px leave it') });
       continue;
     }
+    // The marks' share beside the number: the rule sets the number over them, and takes no part unless it says so.
+    if (r.of === 'beside' && r.set?.arrange === 'over') out.push({ part: 'number', what: 'set over its marks', from: 'query.metrics[0]', why: said(r) + ': beside the number the marks would have less than ' + Math.round((r.share ?? 0) * 100) + '% of it', rule: r.id, lever });
     let acted = false;
     // What a rule does to a part without taking it: a key in its shorter form, by a switch, and a rim thinned to its unranked names.
     const less = new Map<string, string>([...Object.entries(r.set ?? {}).flatMap(([k, v]): [string, string][] => (SHORTER[k + ': ' + v] ? [SHORTER[k + ': ' + v]!] : [])), ...r.hide.flatMap((t): [string, string][] => (THINNED[t] ? [THINNED[t]!] : []))]);

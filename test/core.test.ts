@@ -139,7 +139,7 @@ describe('fitting the container (reference section 10.1)', () => {
     expect(shown(full)).toEqual({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {}, hidden: ['x-tick.mid'], rules: ['mid-tick'] });
     expect(shown(run(trend, 380)).rules).toEqual([]);
 
-    expect(at('trend', 250)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
+    expect(at('trend', 270)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(at('trend', 120).parts).toEqual(['number']);
   });
   it('the comparison drops on legibility, not width alone: the rule is on the plot, which a surface measures', () => {
@@ -150,7 +150,7 @@ describe('fitting the container (reference section 10.1)', () => {
     expect(at('trend', 250).hidden).not.toContain('role:comparison');
   });
   it('bars with a target become a bar sparkline', () => {
-    expect(at('layers', 250, null, { inline: 162, block: 46 })).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' }, hidden: expect.arrayContaining(['role:reference']) });
+    expect(at('layers', 270, null, { inline: 162, block: 46 })).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' }, hidden: expect.arrayContaining(['role:reference']) });
   });
   it('a share bar gives up its legend before its marks', () => {
     expect(at('mix', 346)).toMatchObject({ parts: ['band', 'legend'], set: {} });

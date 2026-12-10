@@ -1,12 +1,12 @@
 export { compileFitRules, type FitExtras } from './compile.ts';
-export { nodePaint, paintVar } from './dom.ts';
+export { WASH, nodePaint, paintVar } from './dom.ts';
 export { FOCUS, HOVER, TOKENS, token } from './tokens.ts';
 export { AXES_HEIGHT, DRAWN, FROM_TOP, IN_BOX, em, holdShape, lineOf, type LayoutPainter } from './layout.ts';
 export { langOf, spoken, SURFACE_CSS, UaView, check, defineUaView, surfaceSheet, type Inputs } from './view.ts';
 export { attr, ensure, ensureSvg, hits, keyed, prop, svg, text } from './dom.ts';
 export { registerPainter } from './layouts/index.ts';
 export { measurePoints, paintLabels } from './layouts/points.ts';
-export { ANCHOR, FILL, LABEL, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, paintHatch, paintAxes, paintLegend, paintRamp, paintSize, paintUnitKey, say, thinAxis, type Anchor } from './chrome/index.ts';
+export { ANCHOR, FILL, LABEL, MARK, RAMP_STRIP, SIZE_MOST, SPLIT_PLAIN, cut, settleFree, settleLine, settleStack, paintHatch, paintAxes, paintLegend, paintRamp, paintSize, paintUnitKey, say, thinAxis, type Anchor } from './chrome/index.ts';
 export { chooseItem, hideReadout, placeReadout, readout, readoutOf, roveItems } from './keys.ts';
 export { ARROWS, IS, STATE, emphasise, heldBy, hold, hovers, pressed, rove, type Emphasis, type How, type Roving } from './rove.ts';
 export { readNumber, thinLabels } from './measure.ts';

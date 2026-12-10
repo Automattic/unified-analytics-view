@@ -2,6 +2,7 @@ import { CONTAINER_RULES } from './container.ts';
 import { fitTo, gaveWay, type Fit, type Rooms } from './fit.ts';
 import { guidesOf } from './guides.ts';
 import { formats, orList, rangeOf, timeOf } from './format.ts';
+import { notInCatalog } from './inputs.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, presetNames, usesPrevious } from './presets.ts';
 import { checkReads } from './reads.ts';
@@ -192,7 +193,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   if (!q.metrics || !q.metrics.length) throw new Error('A view needs query.metrics, for example ["visitors"].');
   // A name the catalog does not carry is refused here, once, before anything reads its definition.
   for (const [kind, where, names, has] of [['metric', 'metrics', q.metrics, catalog.metrics], ['dimension', 'by', q.by || [], catalog.dimensions], ['dimension', 'where', Object.keys(q.where || {}), catalog.dimensions]] as const) for (const f of names)
-    if (!Object.hasOwn(has, f)) throw new Error('The catalog has no ' + kind + ' "' + f + '". It has: ' + (Object.keys(has).join(', ') || 'none') + '. Add it to the catalog passed in, or correct the name in query.' + where + '.');
+    if (!Object.hasOwn(has, f)) throw new Error(notInCatalog(kind, f, has, 'query.' + where));
   // A metric the catalog gives by some dimensions only cannot be answered by another, and is refused before anything is drawn.
   for (const f of q.metrics) {
     const takes = catalog.metrics[f]!.by, where = takes && (['by', 'where'] as const).find((w) => (w === 'by' ? q.by || [] : Object.keys(q.where || {})).some((d) => !takes.includes(d)));
@@ -208,7 +209,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   checkLayers(layers, q, catalog, result);
   const readout = checkReadout(spec0.readout, q, catalog, result);
   // A time no view can read is refused here, once, before anything is built or painted. fmtTime's error names the forms.
-  for (const d of q.by || []) if (catalog.dimensions[d]?.type === 'time') for (const r of result.rows) if (r[d] != null) timeOf(String(r[d]));
+  for (const d of q.by || []) if (catalog.dimensions[d]?.type === 'time') for (const r of result.rows) if (r[d] != null) timeOf(r[d] as string | number);
   if (result.meta.range) rangeOf(result.meta.range);                   // and a range the prose cannot say, the same way
   if (layers.some(usesPrevious) && (q.compare !== 'previous' || result.totals[m + '@previous'] == null)) {
     const why = q.compare === 'previous' ? ' (no prior data)' : ' (the query has no "compare")';
@@ -297,7 +298,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   const { facet: f, description: _description, ...rest } = spec0, by = (rest.query && rest.query.by) || [];
   if (typeof f !== 'string' || !by.includes(f)) throw new Error('The spec\'s "facet" is ' + JSON.stringify(f) + ', and a facet is one of the query\'s dimensions: ' + (by.length ? by.map((d) => '"' + d + '"').join(' or ') : 'it has none in "by"') + '. ' + (by.length ? 'Name one of them' : 'Add the dimension to query.by and name it') + ', or remove "facet".');
   const dim = catalog.dimensions[f];
-  if (!dim) throw new Error('The catalog has no dimension "' + f + '". It has: ' + (Object.keys(catalog.dimensions).join(', ') || 'none') + '. Add it to the catalog passed in, or correct the name in query.by.');
+  if (!dim) throw new Error(notInCatalog('dimension', f, catalog.dimensions, 'query.by'));
   const spec = { ...rest, query: { ...rest.query, by: by.filter((d) => d !== f) } };
   (expand(spec, presets).layers || []).forEach((l, i) => Object.entries(l.encode || {}).forEach(([channel, held]) => {
     if (held === f) throw new Error('Layer ' + (i + 1) + ' encodes "' + f + '" on ' + channel + ', and "' + f + '" is the facet: each view holds one value of it. Take it off the layer, or remove "facet" and keep it there.');

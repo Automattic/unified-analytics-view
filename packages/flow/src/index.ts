@@ -84,7 +84,7 @@ export const linkMark: CustomMark = {
     cols.forEach((c, side) => {
       const ranks = c.slice().sort((a, b) => b.v - a.v);
       nodes.push(...c.map((n): TextNode => ({ key: 'label:' + dims[side] + ':' + n.key, part: 'labels', kind: 'text', text: F.dimension(n.value, catalog.dimensions[dims[side]!]!), x: side, y: 1 - (n.y + n.h / 2),
-        anchor: side ? 'end' : 'start', baseline: 'middle', font: 'tick', paint: 'ink', layer: 'guide', rank: ranks.indexOf(n) + 1 })));
+        anchor: side ? 'end' : 'start', baseline: 'middle', font: 'tick', paint: 'ink', layer: 'guide', rank: ranks.indexOf(n) + 1, says: 'name' })));
     });
     // A plan's guides are on or off together, and the labels are this mark's.
     const parts: Part[] = guides.ramp || guides.size ? ['plot', 'labels'] : ['plot'];

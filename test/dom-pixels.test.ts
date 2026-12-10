@@ -8,10 +8,11 @@ describe('guides on whole px', () => {
     expect(BASE_CSS).toContain(PIXELS_CSS);
     expect(PIXELS_CSS).toContain('.uav-line { inset-block-start: round(calc((1 - var(--uav-t)) * 100%), 1px); }');
     expect(PIXELS_CSS).toContain('.uav-grid .uav-line { block-size: 1px; }');
-    expect(PIXELS_CSS).toContain(':is(.uav-y-axis, .uav-y-axis-2) span { inset-block-start: round(calc((1 - var(--uav-t)) * 100%), 1px); translate: 0 round(-50%, 1px); }');
-    expect(PIXELS_CSS).toContain('.uav-x-axis span { inset-inline-start: round(calc(var(--uav-x) * 100%), 1px); translate: round(-50%, 1px); }');
-    // A label that stands from its start or to its end still does.
-    expect(PIXELS_CSS).toContain('.uav-x-axis [data-anchor="end"] { translate: -100%; }');
+    expect(PIXELS_CSS).toContain(':is(.uav-y-axis, .uav-y-axis-2) span { inset-block-start: round(calc((1 - var(--uav-t)) * 100%), 1px); translate: 0 round(calc(-50% + var(--uav-shift, 0px)), 1px); }');
+    expect(PIXELS_CSS).toContain('.uav-x-axis span { inset-inline-start: round(calc(var(--uav-x) * 100%), 1px); translate: round(calc(-50% + var(--uav-shift, 0px)), 1px); }');
+    // A label that stands from its start or to its end still does, moved by what the measured pass settled (chrome/label.ts).
+    expect(PIXELS_CSS).toContain('.uav-x-axis [data-anchor="start"] { translate: round(var(--uav-shift, 0px), 1px); }');
+    expect(PIXELS_CSS).toContain('.uav-x-axis [data-anchor="end"] { translate: round(calc(-100% + var(--uav-shift, 0px)), 1px); }');
   });
   it('moves the plot and its axes together, by what the element finds is left over', () => {
     expect(PIXELS_CSS).toContain(':is(.uav-plot, .uav-y-axis, .uav-y-axis-2, .uav-x-axis, .uav-labels) { translate: var(--uav-nx, 0px) var(--uav-ny, 0px); }');

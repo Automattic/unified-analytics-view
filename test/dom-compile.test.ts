@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTAINER_RULES, FIT_RULES, queried, type FitRule, type Spec } from '@unified-analytics/core';
+import { CONTAINER_RULES, FIT_RULES, arranged, queried, type FitRule, type Spec } from '@unified-analytics/core';
 import { UaView, check as checked, compileFitRules, defineUaView } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { GEO_RULES } from '@unified-analytics/geo';
@@ -80,15 +80,30 @@ describe('compileFitRules', () => {
     const css = compileFitRules(FIT_RULES);
     const needs = ASKED.reduce((n, r) => n + Object.keys(r.needs).length, 0);
     expect(css.match(/@container /g)).toHaveLength(needs);
-    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(ASKED.map((r) => '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */'));
+    expect(css.match(/\/\* (\w+ [\w-]+) \*\//g)!.filter((c, i, a) => c !== a[i - 1])).toEqual(FIT_RULES.filter((r) => queried(r) || arranged(r)).map((r) => '/* ' + (r.layout ?? r.mark) + ' ' + r.id + ' */'));
     for (const r of ASKED) for (const part of r.show ?? []) expect(css).toContain('.uav-' + part + ' { display: block; }');
   });
   // A need that is the content's own is no number of em, and no query holds one: the number's rules are applied by the
   // measured pass, which hands core what the ruler read, and a list's whole rows by the list's own stylesheet.
+  // A rule of the number with its marks is the content's too, and yet takes parts and sets switches as a layout's rule
+  // does. No query can ask it, so it answers to a word: the figure names the rules that hold, as the pass reads them off fitTo().
+  it('compiles a rule of the number with its marks to answer to the figure\'s word that it holds, and to no query', () => {
+    const own = FIT_RULES.filter(arranged), css = compileFitRules(own, { cartesian: { beside: { '': 'grid-template: none;', '.uav-number': 'margin: 0;' } } });
+    expect(own.map((r) => r.id)).toEqual(['beside', 'under']);
+    expect(css).not.toContain('@container');
+    expect(css.split('\n')).toEqual([
+      '/* cartesian beside */',
+      '.uav[data-layout="cartesian"][data-held~="beside"] { --uav-arrange: over; grid-template: none; }',
+      '.uav[data-layout="cartesian"][data-held~="beside"] .uav-number { margin: 0; }',
+      '/* cartesian under */',
+      expect.stringMatching(/^\.uav\[data-layout="cartesian"\]\[data-held~="under"\] :is\(\.uav-plot, .*\) \{ display: none; \}$/),
+      '.uav[data-layout="cartesian"][data-held~="under"] .uav-number { display: block; }',
+    ]);
+  });
   it('passes over a rule whose need is the content\'s own: the number\'s, and a list\'s whole rows', () => {
     const own = FIT_RULES.filter((r) => !queried(r));
-    expect(own.map((r) => r.id)).toEqual(['value', 'short', 'delta', 'note', 'number', 'whole-rows']);
-    expect(compileFitRules(own)).toBe('');
+    expect(own.map((r) => r.id)).toEqual(['beside', 'under', 'value', 'short', 'delta', 'note', 'number', 'whole-rows']);
+    expect(compileFitRules(own.filter((r) => !arranged(r)))).toBe('');
     expect(compileFitRules(FIT_RULES)).not.toMatch(/uav-rows \(|data-layout="none"|uav-prose/);
   });
 

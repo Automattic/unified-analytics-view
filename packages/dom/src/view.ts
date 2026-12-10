@@ -1,17 +1,18 @@
-import { CONTAINER_RULES, DELTA_FULL, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
 import { CHROME_CSS, swatch } from './chrome/index.ts';
 import { SWATCH } from './chrome/swatch.ts';
 import { X_AXIS_FACE } from './chrome/axes.ts';
+import { bindWhole } from './chrome/label.ts';
 import { attr, ensure, keyed, paintVar, text } from './dom.ts';
 import { DOTS_CSS } from './dots.ts';
 import { PIXELS_CSS, pixels } from './pixels.ts';
 import { paintTable } from './table.ts';
 import { KEYS_CSS, Keys, hideReadout, keepsSelection, readoutOf } from './keys.ts';
 import { LAYOUTS, painterOf, registered } from './layouts/index.ts';
-import { fitNumber, readNumber } from './measure.ts';
+import { fitBeside, fitNumber, readNumber } from './measure.ts';
 import { rowsRoom } from './layouts/rows.ts';
 import { MOTION_CSS, begin, register, settle, still } from './motion.ts';
 import { FACES, FOCUS, HUES_CSS, token } from './tokens.ts';
@@ -264,6 +265,8 @@ export class UaView extends Base {
   #room: HTMLElement; #ruler: HTMLElement[]; #seen = '';
   // The fit rules the view was last painted with: the number's own among them are read at each room (#measure).
   #fits: FitRule[] = [];
+  // And what they are asked of where the number stands with its marks: the scene, and the marks its layers hold.
+  #drawn: { scene: Parameters<typeof fitBeside>[0]; marks: string[] } | null = null;
   #keys: Keys;
   #fallback: UaView | null = null;
   // The grid of a facet's views, while the spec has a facet.
@@ -296,6 +299,7 @@ export class UaView extends Base {
     this.#body = ensure(this.#fig, 'div', 'uav-body');
     this.#table = ensure(this.#fig, 'table', 'uav-table');
     this.#keys = new Keys(this, this.#fig, this.#body);
+    bindWhole(this.#body);
     // A figure kept as a tab stop only because the keyboard was on it (#scrolls) gives the stop up as focus leaves it.
     this.#fig.addEventListener('focusout', (e) => { if (e.target === this.#fig) queueMicrotask(() => this.#scrolls()); });
     this.#error = ensure(this.#root as unknown as Element, 'p', 'uav-error');
@@ -357,7 +361,7 @@ export class UaView extends Base {
     return { ...e, entries: [...e.entries.slice(0, at), ...(marked ? [marked] : []), ...e.entries.slice(at), ...this.#measured(e)] };
   }
 
-  /* What the measured pass decided, read off what it wrote: labels given up or cut short. The number's form and the
+  /* What the measured pass decided, read off what it wrote: labels moved, cut short, marked or given up. The number's form and the
    * prose rung are its fit rules', and core's explain() has said them. Beside its marks the number is its layout's
    * to set, and the pass only sees that it has not outgrown the room: that one is said here. */
   #measured(e: Explanation): Because[] {
@@ -370,9 +374,13 @@ export class UaView extends Base {
       if (!el?.getClientRects().length) continue;
       const within = [...parts.values()].filter((q): q is HTMLElement => !!q && q !== el && el.contains(q));
       const labels = [...el.querySelectorAll<HTMLElement>('span, b, text')].filter((n) => n.getClientRects().length && !within.some((q) => q.contains(n))), thin = labels.filter((n) => n.hasAttribute('data-thin')).length;
-      const cut = labels.filter((n) => getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
-      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: they would meet the labels beside them' });
-      if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given' });
+      const marked = labels.filter((n) => n.dataset.label === 'mark').length, moved = labels.filter((n) => n.dataset.label === 'moved').length;
+      const cut = labels.filter((n) => n.dataset.label !== 'mark' && getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
+      // The steps of every label's rules (core's labels.ts), as far as each went: moved, cut, marked, given up.
+      if (moved) out.push({ part: p, what: moved + ' labels moved', from: from(p), why: 'measured: at their own place they would run past the view or meet the labels beside them, so they stand off it, over their point' });
+      if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given, and are said whole where the pointer is over them' });
+      if (marked) out.push({ part: p, what: marked + ' labels marked', from: from(p), why: 'measured: not even their first three characters have room, so a marker stands in for each, and says it whole where the pointer is over it' });
+      if (thin) out.push({ part: p, what: thin + ' of ' + labels.length + ' labels given up', from: from(p), why: 'measured: a tick or a value with no room beside its neighbours, or a name with no room even for its marker, or that an even sample of a crowded line left out' });
     }
     return out;
   }
@@ -482,7 +490,7 @@ export class UaView extends Base {
       const plan = resolve(spec, result, catalog, rules);
       const scene = buildScene(plan, spec.query, result, catalog), fig = this.#fig;
 
-      painting = true; this.#fits = fits;
+      painting = true; this.#fits = fits; this.#drawn = { scene, marks: plan.layers.map((l) => l.mark) };
       this.#root.adoptedStyleSheets = [sheet(doc, allStyles()), sheet(doc, FALLBACK_CSS), fit];
       fig.dataset.layout = scene.layout; fig.dataset.parts = scene.parts.join(' '); fig.dataset.has = hasOf(scene).join(' ');
       fig.dataset.marks = [...new Set(plan.layers.map((l) => l.mark))].join(' ');
@@ -617,13 +625,22 @@ export class UaView extends Base {
     const fig = this.#fig, number = this.#number, body = this.#body;
     // Whether the number shows, and where, is the stylesheet's to say, and under the prose it has no box to read.
     // ponytail: so a view that is prose is laid out twice in a run. Keep both in the flow, hidden, if that ever costs.
-    fig.removeAttribute('data-fit');
+    fig.removeAttribute('data-fit'); fig.removeAttribute('data-held');
     const note = number.querySelector<HTMLElement>(':scope > .uav-f-tick');
     if (note) note.hidden = false;
     let fit: string | null = null, prose = false;
     if (number.getClientRects().length) {
       const beside = body.getClientRects().length > 0 && body.offsetTop < number.offsetTop + number.offsetHeight;
-      if (beside) {
+      // The room and the ruler are read in the page's px, and a type size in the element's own: under a transform the
+      // two differ, and a need in em is asked in the px the room is in.
+      const scale = this.#room.offsetWidth ? box.width / this.#room.offsetWidth : 1;
+      // Beside the marks, whether they keep their share of the view is a rule's to say, and what becomes of them where
+      // they do not (core's `arranged`): the figure names the rules that hold, and the stylesheet compiled from them
+      // answers. The number is then no longer beside its marks, and takes the form its own rules say.
+      const held = beside && this.#drawn ? fitBeside(this.#drawn.scene, this.#drawn.marks, { view: room, number: sizes, em: (parseFloat(getComputedStyle(fig).fontSize) || EM) * scale }, this.#fits) : null;
+      // The plot has moved, so it is set on whole px again where it now stands.
+      if (held) { fig.setAttribute('data-held', held.held.join(' ')); fit = held.number; prose = fit == null; pixels(fig); }
+      else if (beside) {
         // Beside the marks the layout's own rules set the number, so it is measured as it stands. A note that
         // makes it taller than the box is given up before the number is, as fitNumber does for a number alone.
         // It is read as the room is, in the page's px: offsetWidth is in the element's own, and under a transform the two differ.

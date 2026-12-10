@@ -17,7 +17,7 @@ import { UNIT_CSS } from './unit.ts';
 export const CHROME_CSS = LABEL_CSS + SWATCH_CSS + AXES_CSS + LEGEND_CSS + RAMP_CSS + SIZE_CSS + TIP_CSS + RULE_CSS + '\n' + UNIT_CSS + PATTERN_CSS;
 
 export { paintAxes, thinAxis } from './axes.ts';
-export { ANCHOR, LABEL, cut, type Anchor } from './label.ts';
+export { ANCHOR, LABEL, MARK, cut, settleFree, settleLine, settleStack, type Anchor } from './label.ts';
 export { paintLegend } from './legend.ts';
 export { FILL, paintHatch } from './pattern.ts';
 export { RAMP_STRIP, paintRamp } from './ramp.ts';

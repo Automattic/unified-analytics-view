@@ -95,7 +95,7 @@ Some marks are drawn in a tint of their paint, and not in the paint itself:
 - a Sankey's links: 35%;
 - the box of a treemap's parent, where it has two levels: 14%.
 
-A series and a sequential step have a tint token, `-soft` after the name (`--ua-charts-color-series-1-soft`). Where the theme sets it, the tint is that colour, whole, at any of those shares. Where it does not, the tint is the paint at that share over what is behind it. So a key that matches an area is `var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1) 14%, transparent))`.
+A series and a sequential step have a tint token, `-soft` after the name (`--ua-charts-color-series-1-soft`). Where the theme sets it, the tint is that colour seen through, at 70% whatever the share, so that what lies under it shows (reference, Decided 96). Where it does not, the tint is the paint at that share over what is behind it. So a key that matches an area is `color-mix(in srgb, var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1) 20%, transparent)) 70%, transparent)`.
 
 **A `-soft` colour stays a tint.** A list's names stand on it, so it keeps text contrast with `--ua-charts-color-label`, 4.5 to 1. Set to the full colour, it puts the names on saturated bars: one recreation's host did, and its names fell under that contrast in light and in dark.
 

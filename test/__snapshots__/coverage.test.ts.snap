@@ -7453,8 +7453,8 @@ exports[`golden scenes > difference 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,53.2L100,75.3",
-      "dash": "2 4",
+      "d": "M100,75.3Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -7464,18 +7464,13 @@ exports[`golden scenes > difference 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.468,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.247,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [
@@ -9607,8 +9602,8 @@ exports[`golden scenes > dual 1`] = `
     },
     {
       "axis": 2,
-      "d": "M94.739,53.2L98.318,75.3",
-      "dash": "2 4",
+      "d": "M98.318,75.3Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -9618,18 +9613,13 @@ exports[`golden scenes > dual 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9473872584108806,
-          "y": 0.468,
-        },
-        {
           "row": "2026-10-05",
           "x": 0.983178239083751,
           "y": 0.247,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
     {
       "key": "swatch:visitors",
@@ -11468,8 +11458,8 @@ exports[`golden scenes > filtered 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,45.2L100,68.4",
-      "dash": "2 4",
+      "d": "M100,68.4Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -11479,18 +11469,13 @@ exports[`golden scenes > filtered 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.548,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.316,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [
@@ -14006,8 +13991,8 @@ exports[`golden scenes > launch 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,48.333L100,70.833",
-      "dash": "2 4",
+      "d": "M100,70.833Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -14017,18 +14002,13 @@ exports[`golden scenes > launch 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.5166666666666667,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.2916666666666667,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -15240,8 +15220,8 @@ exports[`golden scenes > noted 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,48.333L100,70.833",
-      "dash": "2 4",
+      "d": "M100,70.833Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -15251,18 +15231,13 @@ exports[`golden scenes > noted 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.5166666666666667,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.2916666666666667,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
     {
       "key": "primary:dot:2026-09-16",
@@ -15703,8 +15678,8 @@ exports[`golden scenes > notes 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,48.333L100,70.833",
-      "dash": "2 4",
+      "d": "M100,70.833Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -15714,18 +15689,13 @@ exports[`golden scenes > notes 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.5166666666666667,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.2916666666666667,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
     {
       "key": "primary:dot:2026-09-08",
@@ -19445,8 +19415,8 @@ exports[`golden scenes > series 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,48.333L100,71.333",
-      "dash": "2 4",
+      "d": "M100,71.333Z",
+      "dash": null,
       "key": "primary:line:Desktop:partial",
       "kind": "path",
       "layer": "data",
@@ -19457,11 +19427,6 @@ exports[`golden scenes > series 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.5166666666666667,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.2866666666666667,
@@ -19469,7 +19434,7 @@ exports[`golden scenes > series 1`] = `
       ],
       "role": "primary",
       "series": "Desktop",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -19623,8 +19588,8 @@ exports[`golden scenes > series 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,56.333L100,74.333",
-      "dash": "2 4",
+      "d": "M100,74.333Z",
+      "dash": null,
       "key": "primary:line:Mobile:partial",
       "kind": "path",
       "layer": "data",
@@ -19635,11 +19600,6 @@ exports[`golden scenes > series 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.43666666666666665,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.25666666666666665,
@@ -19647,7 +19607,7 @@ exports[`golden scenes > series 1`] = `
       ],
       "role": "primary",
       "series": "Mobile",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -19801,8 +19761,8 @@ exports[`golden scenes > series 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,92L100,96",
-      "dash": "2 4",
+      "d": "M100,96Z",
+      "dash": null,
       "key": "primary:line:Tablet:partial",
       "kind": "path",
       "layer": "data",
@@ -19813,11 +19773,6 @@ exports[`golden scenes > series 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.08,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.04,
@@ -19825,7 +19780,7 @@ exports[`golden scenes > series 1`] = `
       ],
       "role": "primary",
       "series": "Tablet",
-      "width": 2,
+      "width": 8,
     },
     {
       "anchor": "start",
@@ -20986,8 +20941,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,46.5L100,75.5",
-      "dash": "2 4",
+      "d": "M100,75.5Z",
+      "dash": null,
       "key": "primary:line:US:partial",
       "kind": "path",
       "layer": "data",
@@ -20997,11 +20952,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.535,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.245,
@@ -21009,7 +20959,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "US",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -21163,8 +21113,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,82L100,88",
-      "dash": "2 4",
+      "d": "M100,88Z",
+      "dash": null,
       "key": "primary:line:IN:partial",
       "kind": "path",
       "layer": "data",
@@ -21174,11 +21124,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.18,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.12,
@@ -21186,7 +21131,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "IN",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -21340,8 +21285,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,87L100,93.5",
-      "dash": "2 4",
+      "d": "M100,93.5Z",
+      "dash": null,
       "key": "primary:line:GB:partial",
       "kind": "path",
       "layer": "data",
@@ -21351,11 +21296,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.13,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.065,
@@ -21363,7 +21303,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "GB",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -21517,8 +21457,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,86.5L100,93",
-      "dash": "2 4",
+      "d": "M100,93Z",
+      "dash": null,
       "key": "primary:line:DE:partial",
       "kind": "path",
       "layer": "data",
@@ -21528,11 +21468,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.135,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.07,
@@ -21540,7 +21475,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "DE",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -21694,8 +21629,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,89L100,94",
-      "dash": "2 4",
+      "d": "M100,94Z",
+      "dash": null,
       "key": "primary:line:BR:partial",
       "kind": "path",
       "layer": "data",
@@ -21705,11 +21640,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.11,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.06,
@@ -21717,7 +21647,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "BR",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -21871,8 +21801,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,93L100,93.5",
-      "dash": "2 4",
+      "d": "M100,93.5Z",
+      "dash": null,
       "key": "primary:line:CA:partial",
       "kind": "path",
       "layer": "data",
@@ -21882,11 +21812,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.07,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.065,
@@ -21894,7 +21819,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "CA",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22048,8 +21973,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,92.5L100,95.5",
-      "dash": "2 4",
+      "d": "M100,95.5Z",
+      "dash": null,
       "key": "primary:line:FR:partial",
       "kind": "path",
       "layer": "data",
@@ -22059,11 +21984,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.075,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.045,
@@ -22071,7 +21991,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "FR",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22225,8 +22145,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,93.5L100,96.5",
-      "dash": "2 4",
+      "d": "M100,96.5Z",
+      "dash": null,
       "key": "primary:line:AU:partial",
       "kind": "path",
       "layer": "data",
@@ -22236,11 +22156,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.065,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.035,
@@ -22248,7 +22163,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "AU",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22402,8 +22317,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,94L100,96",
-      "dash": "2 4",
+      "d": "M100,96Z",
+      "dash": null,
       "key": "primary:line:JP:partial",
       "kind": "path",
       "layer": "data",
@@ -22413,11 +22328,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.06,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.04,
@@ -22425,7 +22335,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "JP",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22579,8 +22489,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,95L100,96.5",
-      "dash": "2 4",
+      "d": "M100,96.5Z",
+      "dash": null,
       "key": "primary:line:ES:partial",
       "kind": "path",
       "layer": "data",
@@ -22590,11 +22500,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.05,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.035,
@@ -22602,7 +22507,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "ES",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22756,8 +22661,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,96L100,97",
-      "dash": "2 4",
+      "d": "M100,97Z",
+      "dash": null,
       "key": "primary:line:MX:partial",
       "kind": "path",
       "layer": "data",
@@ -22767,11 +22672,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.04,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.03,
@@ -22779,7 +22679,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "MX",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -22933,8 +22833,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,97L100,97.5",
-      "dash": "2 4",
+      "d": "M100,97.5Z",
+      "dash": null,
       "key": "primary:line:ID:partial",
       "kind": "path",
       "layer": "data",
@@ -22944,11 +22844,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.03,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.025,
@@ -22956,7 +22851,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "ID",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -23110,8 +23005,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,96.5L100,98",
-      "dash": "2 4",
+      "d": "M100,98Z",
+      "dash": null,
       "key": "primary:line:NG:partial",
       "kind": "path",
       "layer": "data",
@@ -23121,11 +23016,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.035,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.02,
@@ -23133,7 +23023,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "NG",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -23287,8 +23177,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,97.5L100,99",
-      "dash": "2 4",
+      "d": "M100,99Z",
+      "dash": null,
       "key": "primary:line:ZA:partial",
       "kind": "path",
       "layer": "data",
@@ -23298,11 +23188,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.025,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.01,
@@ -23310,7 +23195,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "ZA",
-      "width": 2,
+      "width": 8,
     },
     {
       "curve": "monotone",
@@ -23464,8 +23349,8 @@ exports[`golden scenes > spaghetti 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,99L100,99",
-      "dash": "2 4",
+      "d": "M100,99Z",
+      "dash": null,
       "key": "primary:line:SE:partial",
       "kind": "path",
       "layer": "data",
@@ -23475,11 +23360,6 @@ exports[`golden scenes > spaghetti 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.01,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.01,
@@ -23487,7 +23367,7 @@ exports[`golden scenes > spaghetti 1`] = `
       ],
       "role": "primary",
       "series": "SE",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [
@@ -23898,8 +23778,8 @@ exports[`golden scenes > sparkline 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,48.333L100,70.833",
-      "dash": "2 4",
+      "d": "M100,70.833Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -23909,18 +23789,13 @@ exports[`golden scenes > sparkline 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.5166666666666667,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.2916666666666667,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [

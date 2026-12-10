@@ -4077,8 +4077,8 @@ exports[`golden scenes > fan 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,29.5L100,24.833",
-      "dash": "2 4",
+      "d": "M100,24.833Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -4088,18 +4088,13 @@ exports[`golden scenes > fan 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.705,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.7516666666666667,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [
@@ -4876,8 +4871,8 @@ exports[`golden scenes > fans 1`] = `
       "width": 2,
     },
     {
-      "d": "M96.296,47.125L100,43.625",
-      "dash": "2 4",
+      "d": "M100,43.625Z",
+      "dash": null,
       "key": "primary:line:partial",
       "kind": "path",
       "layer": "data",
@@ -4887,18 +4882,13 @@ exports[`golden scenes > fans 1`] = `
       "part": "plot",
       "points": [
         {
-          "row": "2026-10-04",
-          "x": 0.9629629629629629,
-          "y": 0.52875,
-        },
-        {
           "row": "2026-10-05",
           "x": 1,
           "y": 0.56375,
         },
       ],
       "role": "primary",
-      "width": 2,
+      "width": 8,
     },
   ],
   "parts": [

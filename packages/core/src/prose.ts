@@ -13,7 +13,7 @@ export function emptyNote(metric: MetricDef, F: Formats = formats()): string {
  * in the last 28 days", since a dimension's label is a noun; any other view its metric, "Revenue: nothing recorded in
  * the last 28 days", the sentence's clause. Neither says "yet" of a range that has ended. */
 export function emptyNotice(metric: MetricDef, result: Result, listed: DimensionDef | undefined, F: Formats = formats()): string {
-  return listed ? F.say('noneListed', { dimension: listed.label, over: over(result, F) }, 0) : F.say('nothingInPeriod', { metric: metric.label, over: over(result, F) });
+  return listed ? F.say('noneListed', { dimension: listed.label, over: over(result, F) }, 0) : F.say('nothingOver', { metric: metric.label, over: over(result, F) });
 }
 /** The range an answer is over, after what it is said of: " in the last 28 days". Empty where the answer names none, as
  * a query may: the sentence reads without it, and no period is made up. A range it cannot say is refused in resolve(). */

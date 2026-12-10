@@ -772,7 +772,7 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 
 | State | What a view does | Status |
 |---|---|---|
-| Empty period | A notice in place of the marks: one line, as tall as a list's row and set where a row's name starts. A list says what it has none of, "No pages in the last 28 days", and any other view its metric, "Page views: nothing recorded in the last 28 days". A zero where it is the number alone | Proven |
+| Empty period | A notice in place of the marks: one line, as tall as a list's row and set in by a cell's padding, as a list's names are. A list says what it has none of, "No pages in the last 28 days", and any other view its metric, "Page views: nothing recorded in the last 28 days". A zero where it is the number alone | Proven |
 | No prior period | The comparison layer is left out and reported, and the delta reads "No prior period" | Proven |
 | Partial bucket | A dashed tail on a line, a faded bar, left out of the area | Proven |
 | Instant metric | The number, with "right now" | Proven |

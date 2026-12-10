@@ -7,9 +7,8 @@ import { radial } from './radial.ts';
 import { matrix } from './matrix.ts';
 import { PAD, rows } from './rows.ts';
 
-// The empty state: one quiet line, as tall as a list's row and set where a row's name would start, so it takes no more
-// room than one row would and lines up with the lists beside it. A view handed a box keeps the box, and the line stands
-// in the middle of it.
+// The empty state: one quiet line, as tall as a list's row and set in by a cell's padding, as a list's names are, so it
+// takes no more room than one row would. A view handed a box keeps the box, and the line stands in the middle of it.
 const notice: LayoutPainter = {
   layout: 'notice',
   css: `

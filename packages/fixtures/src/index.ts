@@ -746,6 +746,9 @@ export const moreSamples: Record<string, { label: string; spec: Spec }> = {
   // A scatter's trend is the engine's: a companion on each row, which a `line` joins. A `rule` of four numbers, as the Q-Q plot's, is a reference an author knows beforehand, and not the data's.
   fitted:  { label: 'Scatter with its trend: conversion rate against page views by page, and the engine\'s straight line through them', spec: { spec: 'view/0', title: 'Page views against conversion', query: { metrics: ['pageviews', 'page_conversion'], by: ['page'], range: '28d' },
             layers: [{ mark: 'dot', encode: { x: 'pageviews', y: 'page_conversion' } }, { mark: 'line', encode: { x: 'pageviews', y: 'page_conversion@fit' } }] } },
+  // A list whose bars a metric shades, a step of the ramp for each row, as a plot's bars are: the ramp is the key.
+  shaded:  { label: 'Shaded list: page views by page, each bar shaded by the page\'s conversion rate', spec: { spec: 'view/0', title: 'Page views and conversion by page', query: { metrics: ['pageviews', 'page_conversion'], by: ['page'], range: '28d' },
+            layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews', color: 'page_conversion' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }] } },
   // Distributions laid over one another: an area for each device, each a tint, and its line over it.
   overlap: { label: 'Overlapping distributions: page views by load time, an area for each device', spec: { spec: 'view/0', title: 'Load time by device', query: { metrics: ['pageviews'], by: ['load_time', 'device'], range: '28d' },
             layers: [{ mark: 'area', encode: { x: 'load_time', y: 'pageviews', color: 'device' }, role: 'context' }, { mark: 'line', encode: { x: 'load_time', y: 'pageviews', color: 'device' } }] } },

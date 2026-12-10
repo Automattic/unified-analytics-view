@@ -53,7 +53,36 @@ describe('color in rows', () => {
   const bars = (color: string) => scene(list(color), result).scene.nodes.filter((n) => n.kind === 'rect').map((n) => n.paint);
   it('the rows\' own dimension is a colour for each row', () => expect(bars('source')).toEqual(['series.1', 'series.2', 'series.3']));
   it('a companion of it paints the rows that share a value alike', () => expect(bars('source@kind')).toEqual(['series.1', 'series.2', 'series.1']));
-  it('anything else is an error that names the fix', () => expect(() => scene(list('visitors'), result)).toThrow(/Encode "source" on color, or remove it/));
+  it('a metric paints each row a step of the ramp by its value, and the ramp is the key (Decided 97)', () => {
+    const drawn = scene(list('visitors'), result).scene;
+    expect(drawn.nodes.filter((n) => n.kind === 'rect' && n.part === 'rows').map((n) => n.paint)).toEqual(['seq.10', 'seq.1', 'seq.1']);
+    expect(drawn.nodes.filter((n) => n.kind === 'rect' && n.part === 'rows').every((n) => n.legend && n.tone == null)).toBe(true);
+    expect(drawn.parts).toContain('ramp');
+  });
+  it('a dot by detail is a step for its own pair\'s value, and the ramp is of the pairs', () => {
+    const long: Result = { rows: [['Search', '2026-10-01', 1], ['Search', '2026-10-02', 9], ['Direct', '2026-10-01', 5], ['Direct', '2026-10-02', 5]].map(([source, day, visitors]) => ({ source, 'date.day': day, visitors })),
+      totals: { visitors: 20 }, totalsBy: { source: [{ source: 'Search', visitors: 10 }, { source: 'Direct', visitors: 10 }] }, meta: { range: '3d', compare: null, notes: [] } };
+    const spec: Spec = { query: { metrics: ['visitors'], by: ['source', 'date.day'], range: '3d' }, layers: [{ mark: 'dot', encode: { y: 'source', x: 'visitors', color: 'visitors', detail: 'date.day' } }, { mark: 'text', encode: { y: 'source', text: 'source' } }] as Layer[] };
+    const dots = scene(spec, long).scene.nodes.filter((n) => n.part === 'rows' && n.kind !== 'row' && n.kind !== 'text');
+    expect(dots.map((n) => n.paint)).toEqual(['seq.1', 'seq.10', 'seq.6', 'seq.6']);
+    expect(dots.every((n) => n.legend)).toBe(true);
+  });
+  it('a previous period keeps the compare paint, under a current bar shaded by its value', () => {
+    const before: Result = { ...result, rows: result.rows.map((r) => ({ ...r, 'visitors@previous': (r.visitors as number) / 2 })), totals: { visitors: 58, 'visitors@previous': 29 }, meta: { ...result.meta, compare: 'previous' } };
+    const spec: Spec = { query: { metrics: ['visitors'], by: ['source'], range: '3d', compare: 'previous' }, layers: [{ mark: 'bar', encode: { y: 'source', x: 'visitors', color: 'visitors' }, series: 'previous' }, { mark: 'bar', encode: { y: 'source', x: 'visitors', color: 'visitors' } }] as Layer[] };
+    const paints = scene(spec, before).scene.nodes.filter((n) => n.kind === 'rect' && n.row === 'Search').map((n) => [n.key.split(':')[0], n.paint]);
+    expect(paints).toEqual([['comparison', 'compare'], ['primary', 'seq.10']]);
+  });
+  it('a range\'s bands are no marks a ramp could key', () => {
+    const ranged: Spec = { query: { metrics: ['visitors'], by: ['source'], range: '3d' }, layers: [{ mark: 'bar', encode: { y: 'source', color: 'visitors' } }, { mark: 'tick', encode: { y: 'source', x: 'visitors' } }] as Layer[] };
+    expect(scene(ranged, result).scene.parts).not.toContain('ramp');
+  });
+  it('anything else is an error that names the fix', () => {
+    const by = { query: { metrics: ['visitors'], by: ['source', 'date.day'], range: '3d' } };
+    expect(() => scene({ ...list('date.day'), ...by }, result)).toThrow(/Encode "source" or one of the query's metrics on color, or remove it/);
+    // A tick takes no metric on color in a list, so the fix does not name one.
+    expect(() => scene({ ...by, layers: [{ mark: 'tick', encode: { y: 'source', x: 'visitors', color: 'date.day' } }] as Layer[] }, result)).toThrow(/for rows that go together\. Encode "source" on color, or remove it\.$/);
+  });
 });
 
 describe('a tint, and text in a series colour', () => {

@@ -149,6 +149,14 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('paints the page a flow runs through in the middle, named across its node with a halo', async () => {
+    const spec = moreSamples.through!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
+    const middle = root.querySelector<HTMLElement>('.uav-labels > span[data-anchor="middle"]')!;
+    expect([middle.textContent, middle.hasAttribute('data-halo')]).toEqual(['/pricing', true]);
+    expect([...root.querySelectorAll<HTMLElement>('.uav-nodes > i')].filter((el) => el.style.getPropertyValue('--uav-x') === '0.5')).toHaveLength(1);
+    view.remove();
+  });
+
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

@@ -5,6 +5,7 @@ import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
 import { alongTime, facets, layoutOf, resolve } from './plan.ts';
+import { formats } from './format.ts';
 import { filterSaid } from './prose.ts';
 import { buildScene, layerKeys, measuresOf } from './scene.ts';
 import { baseOf } from './types.ts';
@@ -93,6 +94,8 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   }
   const only = filterSaid(result.meta.where, catalog);
   if (only) out.push({ what: 'filtered to ' + only, from: 'query.where', why: 'the engine answered for the rows where this holds, so every number and mark here is of those alone', lever: 'remove it from "where" to draw the whole' });
+  const [through, value] = Object.entries(result.meta.through || {})[0] ?? [];
+  if (through != null) out.push({ what: 'a flow through ' + catalog.dimensions[through]!.label.toLowerCase() + ' ' + formats().dimension(value!, catalog.dimensions[through]!), from: 'query.through', why: 'the engine answered for the pairs whose source or target is this value, so its totals are that value\'s own, and it is drawn in a column of its own between where it was reached from and where it led', lever: 'remove "through" to draw every pair' });
   if (plan.readout) out.push({ what: 'read out: ' + plan.readout.join(', '), from: 'readout', why: 'the spec names what a row says beside its metric\'s value, in the readout and the table, whether or not a mark draws it', lever: 'take a field out of "readout" to leave it unsaid' });
   // Layers of the period before need it in the query and in the result.
   layers.forEach((l, i) => {

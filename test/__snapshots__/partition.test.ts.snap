@@ -47,6 +47,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink.muted",
       "part": "plot",
       "rank": 0,
+      "says": "name",
       "text": "Marketing",
     },
     {
@@ -75,6 +76,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 3,
+      "says": "name",
       "text": "/",
     },
     {
@@ -103,6 +105,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 4,
+      "says": "name",
       "text": "/pricing",
     },
     {
@@ -131,6 +134,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 14,
+      "says": "name",
       "text": "/about",
     },
     {
@@ -159,6 +163,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 16,
+      "says": "name",
       "text": "/customers",
     },
     {
@@ -187,6 +192,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 15,
+      "says": "name",
       "text": "/contact",
     },
     {
@@ -210,6 +216,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink.muted",
       "part": "plot",
       "rank": 1,
+      "says": "name",
       "text": "Blog",
     },
     {
@@ -238,6 +245,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 5,
+      "says": "name",
       "text": "/blog/launch-notes",
     },
     {
@@ -266,6 +274,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 9,
+      "says": "name",
       "text": "/blog/analytics-without-cookies",
     },
     {
@@ -294,6 +303,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 11,
+      "says": "name",
       "text": "/blog/a-year-in-numbers",
     },
     {
@@ -322,6 +332,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 13,
+      "says": "name",
       "text": "/blog",
     },
     {
@@ -350,6 +361,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 17,
+      "says": "name",
       "text": "/blog/hiring",
     },
     {
@@ -373,6 +385,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink.muted",
       "part": "plot",
       "rank": 2,
+      "says": "name",
       "text": "Docs",
     },
     {
@@ -401,6 +414,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 6,
+      "says": "name",
       "text": "/docs/getting-started",
     },
     {
@@ -429,6 +443,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 10,
+      "says": "name",
       "text": "/docs/api",
     },
     {
@@ -457,6 +472,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 12,
+      "says": "name",
       "text": "/docs/install",
     },
     {
@@ -485,6 +501,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 18,
+      "says": "name",
       "text": "/docs/faq",
     },
     {
@@ -508,6 +525,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink.muted",
       "part": "plot",
       "rank": 7,
+      "says": "name",
       "text": "Changelog",
     },
     {
@@ -536,6 +554,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 8,
+      "says": "name",
       "text": "/changelog",
     },
     {
@@ -564,6 +583,7 @@ exports[`golden scenes > painted by a second metric 1`] = `
       "paint": "ink",
       "part": "plot",
       "rank": 19,
+      "says": "name",
       "text": "/changelog/2026",
     },
     {
@@ -751,6 +771,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 0,
+      "says": "name",
       "text": "Search",
     },
     {
@@ -774,6 +795,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 1,
+      "says": "name",
       "text": "Direct",
     },
     {
@@ -797,6 +819,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 2,
+      "says": "name",
       "text": "Social",
     },
     {
@@ -820,6 +843,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 3,
+      "says": "name",
       "text": "AI assistants",
     },
     {
@@ -843,6 +867,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 4,
+      "says": "name",
       "text": "Email",
     },
     {
@@ -866,6 +891,7 @@ exports[`golden scenes > tiles 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 5,
+      "says": "name",
       "text": "Other",
     },
   ],
@@ -979,6 +1005,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "series.1",
       "part": "plot",
       "rank": 0,
+      "says": "name",
       "text": "Marketing",
     },
     {
@@ -1006,6 +1033,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 3,
+      "says": "name",
       "text": "/",
     },
     {
@@ -1033,6 +1061,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 4,
+      "says": "name",
       "text": "/pricing",
     },
     {
@@ -1060,6 +1089,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 14,
+      "says": "name",
       "text": "/about",
     },
     {
@@ -1087,6 +1117,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 16,
+      "says": "name",
       "text": "/customers",
     },
     {
@@ -1114,6 +1145,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 15,
+      "says": "name",
       "text": "/contact",
     },
     {
@@ -1139,6 +1171,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "series.2",
       "part": "plot",
       "rank": 1,
+      "says": "name",
       "text": "Blog",
     },
     {
@@ -1166,6 +1199,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 5,
+      "says": "name",
       "text": "/blog/launch-notes",
     },
     {
@@ -1193,6 +1227,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 9,
+      "says": "name",
       "text": "/blog/analytics-without-cookies",
     },
     {
@@ -1220,6 +1255,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 11,
+      "says": "name",
       "text": "/blog/a-year-in-numbers",
     },
     {
@@ -1247,6 +1283,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 13,
+      "says": "name",
       "text": "/blog",
     },
     {
@@ -1274,6 +1311,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 17,
+      "says": "name",
       "text": "/blog/hiring",
     },
     {
@@ -1299,6 +1337,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "series.3",
       "part": "plot",
       "rank": 2,
+      "says": "name",
       "text": "Docs",
     },
     {
@@ -1326,6 +1365,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 6,
+      "says": "name",
       "text": "/docs/getting-started",
     },
     {
@@ -1353,6 +1393,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 10,
+      "says": "name",
       "text": "/docs/api",
     },
     {
@@ -1380,6 +1421,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 12,
+      "says": "name",
       "text": "/docs/install",
     },
     {
@@ -1407,6 +1449,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 18,
+      "says": "name",
       "text": "/docs/faq",
     },
     {
@@ -1432,6 +1475,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "series.4",
       "part": "plot",
       "rank": 7,
+      "says": "name",
       "text": "Changelog",
     },
     {
@@ -1459,6 +1503,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 8,
+      "says": "name",
       "text": "/changelog",
     },
     {
@@ -1486,6 +1531,7 @@ exports[`golden scenes > treemap in ratios 1`] = `
       "paint": "background",
       "part": "plot",
       "rank": 19,
+      "says": "name",
       "text": "/changelog/2026",
     },
   ],

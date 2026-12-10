@@ -19,7 +19,7 @@ describe('right to left', () => {
     expect(matrix.css).toMatch(/\.uav\[data-layout="matrix"\] \.uav-body \{[^}]*direction: ltr; \}/);
     // So what is placed in them may be moved by a physical translate, and is placed from the start, which is the left.
     expect(cartesian.css).toContain('.uav-bars i { position: absolute; inset-inline-start: calc(var(--uav-x) * 100%);');
-    expect(AXES_CSS).toContain('.uav-x-axis [data-anchor="end"] { translate: -100%; }');
+    expect(AXES_CSS).toContain('.uav-x-axis [data-anchor="end"] { translate: calc(-100% + var(--uav-shift, 0px)); }');
   });
   it('lets a label in the frame run the way its own words do: on either axis, at a line\'s end, in the plot and under the crosshair', () => {
     expect(AXES_CSS).toContain(':is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) > span { unicode-bidi: plaintext; }');

@@ -638,6 +638,14 @@
               "minItems": 2,
               "maxItems": 2,
               "description": "In a grid, the two dimension values the text stands at: the one on x, then the one on y."
+            },
+            "says": {
+              "enum": [
+                "tick",
+                "name",
+                "value"
+              ],
+              "description": "What a label in or about the marks says, which is how far it may give way: a tick of a sample along an ordered axis is whole, moved or given up; a name is whole, moved, cut, marked, and given up last; a value said on its mark is whole, moved or given up."
             }
           }
         },

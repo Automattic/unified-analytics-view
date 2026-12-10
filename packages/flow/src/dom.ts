@@ -5,12 +5,13 @@ import { LABEL, NODE } from './index.ts';
 /* The `link` mark's half for the DOM: the painter of its layout, for registerPainter().
  *
  * The part is as tall as a plot with axes is, and fills a box it is handed. The ribbons are one stretched SVG between
- * the two columns, as a plot's lines are, and a ribbon is a fill, so stretching costs it nothing. The nodes are HTML at
+ * the columns, as a plot's lines are, and a ribbon is a fill, so stretching costs it nothing. The nodes are HTML at
  * the part's two edges, placed by ratios and a fixed width across. The labels lie over the part, each inside its column.
  *
  *   .uav-plot
  *     svg[data-hits]         a ribbon for each row of the result that has one: the list a reader steps through
- *     .uav-nodes             a node for each value, the sources at the left edge and the targets at the right
+ *     .uav-nodes             a node for each value, the sources at the left edge and the targets at the right, and
+ *                            one that is both in the middle
  *   .uav-labels              a name for each node
  *
  * The keyboard is the element's own (keys.ts), on the list of ribbons: one tab stop, and every arrow steps along the
@@ -35,7 +36,9 @@ const css = `
 .uav[data-layout="link"] .uav-labels { grid-area: plot; display: grid; direction: ltr; pointer-events: none; }
 .uav[data-layout="link"] .uav-labels span { inset-block-start: clamp(0.7em, var(--uav-y) * 100%, 100% - 0.7em); translate: 0 calc(-50% + var(--uav-shift, 0px));
   ${PLOT_LABEL} ${cut('45%')} padding-inline: ${em(NODE + LABEL)}; }
-.uav[data-layout="link"] .uav-labels span[data-anchor="end"] { justify-self: end; }`;
+.uav[data-layout="link"] .uav-labels span[data-anchor="end"] { justify-self: end; }
+/* The page a flow runs through is named across its node, in the middle column, over the ribbons' ends. */
+.uav[data-layout="link"] .uav-labels span[data-anchor="middle"] { justify-self: center; padding-inline: 0; }`;
 
 export const linkPainter: LayoutPainter = {
   layout: 'link',
@@ -63,7 +66,7 @@ export const linkPainter: LayoutPainter = {
     const nodes = ensure(plot, 'div', 'uav-nodes'), labels = ensure(body, 'div', 'uav-labels');
     for (const el of [nodes, labels]) el.setAttribute('aria-hidden', 'true');
     keyed(nodes, scene.nodes.filter((n): n is RectNode => n.part === 'plot' && n.kind === 'rect'), () => 'i', (el, n) => { prop(el, '--uav-x', n.x); prop(el, '--uav-y', 1 - (n.y! + n.h!)); prop(el, '--uav-h', n.h); });
-    keyed(labels, scene.nodes.filter((n): n is TextNode => n.part === 'labels' && n.kind === 'text'), () => 'span', (el, n) => { text(el, n); prop(el, '--uav-y', 1 - n.y!); el.setAttribute('data-anchor', n.anchor); });
+    keyed(labels, scene.nodes.filter((n): n is TextNode => n.part === 'labels' && n.kind === 'text'), () => 'span', (el, n) => { text(el, n); prop(el, '--uav-y', 1 - n.y!); el.setAttribute('data-anchor', n.anchor); el.toggleAttribute('data-halo', !!n.halo); });
   },
 };
 

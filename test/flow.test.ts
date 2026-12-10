@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, declutter, customMarks, customPresets, expand, resolve, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
+import { PRESETS, declutter, customMarks, customPresets, expand, resolve, type Catalog, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
 import { compileFitRules } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, scenarios } from '@unified-analytics/fixtures';
 import { LINK_RULES } from '@unified-analytics/flow';
@@ -161,6 +161,38 @@ describe('link: two columns of nodes and a ribbon for each row', () => {
       ['Home', 1, 'end', 1], ['Blog', 1, 'end', 2], ['Docs', 1, 'end', 3], ['Pricing', 1, 'end', 4], ['Changelog', 1, 'end', 5]]);
     // A column's labels a line of 14 apart about their middles, by rank.
     expect(declutter([10, 20, 34, 40].map((at, i) => ({ x: 0, w: 1, y: at - 7, h: 14, rank: [2, 1, 3, 4][i] })), 0)).toEqual([true, false, false, true]);
+  });
+});
+
+describe('link through a page: a value that is a target and a source too is a column of its own', () => {
+  // Where a page's visitors came from, and where they went next, from referrer pairs alone: no session is needed.
+  const through: Catalog = { metrics: { pageviews: { label: 'Page views', unit: 'count', polarity: 'up' } },
+    dimensions: { came_from: { label: 'Came from', type: 'categorical' }, page: { label: 'Page', type: 'categorical' } } };
+  const pairs = [['Search', '/pricing', 50], ['/', '/pricing', 30], ['/blog', '/pricing', 20], ['/pricing', '/signup', 40], ['/pricing', '/docs', 25]];
+  const result: Result = { rows: pairs.map(([came_from, page, pageviews]) => ({ came_from, page, pageviews })), totals: { pageviews: 165 },
+    totalsBy: { came_from: [['Search', 50], ['/', 30], ['/blog', 20], ['/pricing', 65]].map(([came_from, pageviews]) => ({ came_from, pageviews })),
+      page: [['/pricing', 100], ['/signup', 40], ['/docs', 25]].map(([page, pageviews]) => ({ page, pageviews })) },
+    meta: { range: '28d', compare: null, notes: [] } };
+  const spec: Spec = { query: { metrics: ['pageviews'], by: ['came_from', 'page'], range: '28d' }, layers: [{ mark: 'link', encode: { x: 'came_from', y: 'page', size: 'pageviews' } }] };
+  const { ratio } = run(spec, 500, null, 'typical', { result, catalog: through });
+  const at = (key: string) => rects(ratio).find((n) => n.key === key)!;
+  it('stands between the two, one node, as tall as the larger of its totals as a target and as a source', () => {
+    expect(rects(ratio).map((n) => [n.key, n.x])).toEqual([['node:came_from:Search', 0], ['node:came_from:/', 0], ['node:came_from:/blog', 0], ['node:page:/pricing', 0.5], ['node:page:/signup', 1], ['node:page:/docs', 1]]);
+    expect(at('node:page:/pricing').h! / at('node:came_from:Search').h!).toBeCloseTo(100 / 50, 9);
+  });
+  it('the ribbons in run to its left side and fill it, and the ribbons out leave its right side, each a share of its total there', () => {
+    const into = ribbons(ratio).filter((n) => n.row!.endsWith(':/pricing')), out = ribbons(ratio).filter((n) => !n.row!.endsWith(':/pricing'));
+    expect(into.every((n) => /^M0,/.test(n.d!) && / 50,[\d.]+L50,/.test(n.d!))).toBe(true);
+    expect(out.every((n) => /^M50,/.test(n.d!) && / 100,[\d.]+L100,/.test(n.d!))).toBe(true);
+    // The deeper end of each, at the middle: the ribbons in come to the node's depth, and the ribbons out to 65 of its 100.
+    // An end at the middle is from `a` to `b` there: the last two points of a ribbon in, the first and last of one out.
+    const across = (n: PathNode) => { const [, a, b] = n.d!.match(n.d!.startsWith('M50,') ? /^M50,([\d.]+)C.* 50,([\d.]+)Z$/ : / 50,([\d.]+)L50,([\d.]+)/)!; return Math.abs(+b! - +a!); };
+    const h = at('node:page:/pricing').h! * 100, sum = (ns: PathNode[]) => ns.reduce((s, n) => s + across(n), 0);
+    expect(sum(into)).toBeCloseTo(h, 0);
+    expect(sum(out)).toBeCloseTo(h * 0.65, 0);
+  });
+  it('names the page over its node, centred, and the others at their columns\' edges', () => {
+    expect(labels(ratio).map((n) => [n.key, n.anchor])).toEqual([['label:came_from:Search', 'start'], ['label:came_from:/', 'start'], ['label:came_from:/blog', 'start'], ['label:page:/pricing', 'middle'], ['label:page:/signup', 'end'], ['label:page:/docs', 'end']]);
   });
 });
 

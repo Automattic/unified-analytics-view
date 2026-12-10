@@ -2,7 +2,8 @@ import { SERIES, isDim, isMetric, layerKeys, registerMark, registerPreset, roleO
 import type { CustomMark, FitRule, Part, PathNode, RectNode, Row, SceneNode, TextNode } from '@unified-analytics/core';
 
 /* The `link` mark: a ribbon from a value of one dimension to a value of another, as a custom mark (core's marks.ts).
- * One layer of it, alone, is a Sankey of one step. This is its half for core: a scene in ratios and its place in
+ * One layer of it, alone, is a Sankey of one step, or of two through a value that is both a source and a target: the
+ * page a flow runs through, with where its visitors came from and where they went next. This is its half for core: a scene in ratios and its place in
  * pixels, with no DOM. The painter is in dom.ts.
  *
  *   { "mark": "link", "encode": { "x": <the source dimension>, "y": <the target dimension>, "size": <a metric> } }
@@ -33,9 +34,15 @@ export const LINK_RULES: FitRule[] = [
 
 const round = (n: number) => Math.round(n * 100) / 100;
 /** A ribbon in a box 100 by 100: from `y0`, `w0` deep, on the left edge to `y1`, `w1` deep, on the right, all in ratios of the box. */
-const ribbon = (y0: number, w0: number, y1: number, w1: number) => { const [a, b, c, d] = [y0, y0 + w0, y1, y1 + w1].map((y) => round(y * 100)); return 'M0,' + a + 'C50,' + a + ' 50,' + c + ' 100,' + c + 'L100,' + d + 'C50,' + d + ' 50,' + b + ' 0,' + b + 'Z'; };
+/** A ribbon in a box 100 by 100: from `y0`, `w0` deep, at `x0` across to `y1`, `w1` deep, at `x1`, all in ratios of the box. */
+const ribbon = (x0: number, y0: number, w0: number, x1: number, y1: number, w1: number) => {
+  const [a, b, c, d] = [y0, y0 + w0, y1, y1 + w1].map((y) => round(y * 100)), [l, r] = [x0, x1].map((x) => round(x * 100)), m = round((l + r) / 2);
+  return 'M' + l + ',' + a + 'C' + m + ',' + a + ' ' + m + ',' + c + ' ' + r + ',' + c + 'L' + r + ',' + d + 'C' + m + ',' + d + ' ' + m + ',' + b + ' ' + l + ',' + b + 'Z';
+};
 
-interface Node { key: string; value: Row[string]; v: number; i: number; y: number; h: number }
+/* A node: `v` is what it is as tall as, `out` its total as a source and `in` as a target, `i` its place in the engine's
+ * order of its first column, `o` its place down the view, and `x` its column: 0, ½ for one in the middle, or 1. */
+interface Node { key: string; value: Row[string]; v: number; out: number; in: number; i: number; o: number; x: number; y: number; h: number }
 
 export const linkMark: CustomMark = {
   rules: LINK_RULES,
@@ -55,36 +62,47 @@ export const linkMark: CustomMark = {
     if (sources > SERIES) throw new Error(tooManySeries('Running from "' + src + '"', sources, 'sources'));
 
     // Each column in the engine's order. A value with no total, or one of zero, has no node: there is nothing to be as tall as.
-    const cols = [src, tgt].map((d) => { const rows = result.totalsBy![d]!, keys = rowKeys(rows, d); return rows.map((r, i): Node => ({ key: keys.get(r)!, value: r[d], v: r[m] as number, i, y: 0, h: 0 })).filter((n) => n.v > 0); });
+    // A value that is a target and a source too is one node, in a column of its own between the two: the page a flow
+    // runs through, with where its visitors came from on its left and where they went next on its right. As tall as the
+    // larger of its two totals, each of which is the engine's; the ribbons on each side take their share of that side's.
+    const totals = [src, tgt].map((d) => { const rows = result.totalsBy![d]!, keys = rowKeys(rows, d); return rows.map((r, i) => ({ key: keys.get(r)!, value: r[d], v: r[m] as number, i })).filter((n) => n.v > 0); });
+    const asTarget = new Map(totals[1]!.map((n) => [n.key, n.v]));
+    const node = (n: (typeof totals)[number][number], x: number, out: number, into: number): Node => ({ ...n, v: Math.max(out, into), out, in: into, o: 0, x, y: 0, h: 0 });
+    const middle = totals[0]!.filter((n) => asTarget.has(n.key)).map((n) => node(n, 0.5, n.v, asTarget.get(n.key)!)), through = new Set(middle.map((n) => n.key));
+    const cols = [totals[0]!.filter((n) => !through.has(n.key)).map((n) => node(n, 0, n.v, 0)), middle, totals[1]!.filter((n) => !through.has(n.key)).map((n) => node(n, 1, 0, n.v))].filter((c, j) => j !== 1 || c.length);
+    cols.flat().forEach((n, o) => { n.o = o; });
     // The plot is as tall as the engine's total, so with a `limit` a column stops short of the foot by what the values
     // past the limit hold. Where a column's nodes come to more than that, as they do for a metric that does not add up,
-    // or the engine gives no total, the plot is as tall as the taller column. That is geometry: no value is made of it.
+    // or the engine gives no total, the plot is as tall as the tallest column. That is geometry: no value is made of it.
     const whole = Math.max(result.totals[m] || 0, ...cols.map((c) => c.reduce((s, n) => s + n.v, 0)));
     const unit = (1 - GAP * (Math.max(1, ...cols.map((c) => c.length)) - 1)) / (whole || 1);
     for (const c of cols) c.reduce((y, n) => { n.y = y; n.h = n.v * unit; return y + n.h + GAP; }, 0);
 
     // A ribbon for each row whose value is above zero and whose two ends have a node. At a source the ribbons lie in
     // the targets' order, and at a target in the sources', so two from one node do not cross.
-    const of = cols.map((c) => new Map(c.map((n) => [n.key, n]))), pairs = rowKeys(result.rows, src, tgt);
+    const from = new Map(cols.flat().filter((n) => n.x < 1).map((n) => [n.key, n])), to = new Map(cols.flat().filter((n) => n.x > 0).map((n) => [n.key, n])), pairs = rowKeys(result.rows, src, tgt);
     const key = (r: Row) => pairs.get(r) + ':' + r[tgt];
-    const flows = result.rows.map((r) => ({ r, s: of[0]!.get(String(r[src])), t: of[1]!.get(String(r[tgt])), v: r[m] as number, y0: 0, y1: 0 })).filter((f): f is typeof f & { s: Node; t: Node } => !!f.s && !!f.t && f.v > 0);
-    const used = new Map<Node, number>(), take = (n: Node, w: number) => { const at = used.get(n) ?? 0; used.set(n, at + w); return n.y + at; };
-    const ends = (f: (typeof flows)[number]) => [f.v / f.s.v * f.s.h, f.v / f.t.v * f.t.h] as const;
-    for (const f of flows.slice().sort((a, b) => a.s.i - b.s.i || a.t.i - b.t.i)) f.y0 = take(f.s, ends(f)[0]);
-    for (const f of flows.slice().sort((a, b) => a.t.i - b.t.i || a.s.i - b.s.i)) f.y1 = take(f.t, ends(f)[1]);
+    const flows = result.rows.map((r) => ({ r, s: from.get(String(r[src])), t: to.get(String(r[tgt])), v: r[m] as number, y0: 0, y1: 0 })).filter((f): f is typeof f & { s: Node; t: Node } => !!f.s && !!f.t && f.s !== f.t && f.v > 0);
+    const used = new Map<string, number>(), take = (n: Node, side: string, w: number) => { const at = used.get(side + n.key) ?? 0; used.set(side + n.key, at + w); return n.y + at; };
+    // Each end is the row's share of its node's total on that side, of the depth that total takes.
+    const ends = (f: (typeof flows)[number]) => [f.v / f.s.out * f.s.out * unit, f.v / f.t.in * f.t.in * unit] as const;
+    for (const f of flows.slice().sort((a, b) => a.s.o - b.s.o || a.t.o - b.t.o)) f.y0 = take(f.s, 'out:', ends(f)[0]);
+    for (const f of flows.slice().sort((a, b) => a.t.o - b.t.o || a.s.o - b.s.o)) f.y1 = take(f.t, 'in:', ends(f)[1]);
 
     // Paint follows the source: a series colour for each, by its place in the engine's order, and its ribbons in that
     // colour's soft tone. A target is where several sources meet, so it is no one's colour.
     const id = layerKeys(layers)[0]!, role = roleOf(l), paint = (n: Node) => 'series.' + (n.i + 1);
-    const nodes: SceneNode[] = flows.map((f): PathNode => ({ key: id + ':' + key(f.r), part: 'plot', kind: 'path', d: ribbon(f.y0, ends(f)[0], f.y1, ends(f)[1]), points: [], fill: true,
+    const nodes: SceneNode[] = flows.map((f): PathNode => ({ key: id + ':' + key(f.r), part: 'plot', kind: 'path', d: ribbon(f.s.x, f.y0, ends(f)[0], f.t.x, f.y1, ends(f)[1]), points: [], fill: true,
       paint: paint(f.s), opacity: 0.35, tone: 'soft', row: key(f.r), layer: 'data', role }));
-    const dims = [src, tgt];
-    cols.forEach((c, side) => nodes.push(...c.map((n): RectNode => ({ key: 'node:' + dims[side] + ':' + n.key, part: 'plot', kind: 'rect', x: side, y: Math.max(0, 1 - (n.y + n.h)), h: n.h, paint: side ? 'ink.muted' : paint(n), layer: 'data', role }))));
+    // A node in the middle is a source, so its colour is its place among the sources'. Its key is its target's, being the page.
+    const dimOf = (n: Node) => (n.x ? tgt : src);
+    nodes.push(...cols.flat().map((n): RectNode => ({ key: 'node:' + dimOf(n) + ':' + n.key, part: 'plot', kind: 'rect', x: n.x, y: Math.max(0, 1 - (n.y + n.h)), h: n.h, paint: n.x === 1 ? 'ink.muted' : paint(n), layer: 'data', role })));
     // A label for each node, ranked by its node's size within its column: where two would meet, the larger node's stands.
-    cols.forEach((c, side) => {
+    // One in the middle stands across its node, centred, over the ribbons' ends, with a ring of the ground to read on.
+    cols.forEach((c) => {
       const ranks = c.slice().sort((a, b) => b.v - a.v);
-      nodes.push(...c.map((n): TextNode => ({ key: 'label:' + dims[side] + ':' + n.key, part: 'labels', kind: 'text', text: F.dimension(n.value, catalog.dimensions[dims[side]!]!), x: side, y: 1 - (n.y + n.h / 2),
-        anchor: side ? 'end' : 'start', baseline: 'middle', font: 'tick', paint: 'ink', layer: 'guide', rank: ranks.indexOf(n) + 1, says: 'name' })));
+      nodes.push(...c.map((n): TextNode => ({ key: 'label:' + dimOf(n) + ':' + n.key, part: 'labels', kind: 'text', text: F.dimension(n.value, catalog.dimensions[dimOf(n)]!), x: n.x, y: 1 - (n.y + n.h / 2),
+        anchor: n.x === 0.5 ? 'middle' : n.x ? 'end' : 'start', baseline: 'middle', font: 'tick', paint: 'ink', layer: 'guide', rank: ranks.indexOf(n) + 1, says: 'name', ...(n.x === 0.5 && { halo: true }) })));
     });
     // A plan's guides are on or off together, and the labels are this mark's.
     const parts: Part[] = guides.ramp || guides.size ? ['plot', 'labels'] : ['plot'];

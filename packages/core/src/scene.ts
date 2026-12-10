@@ -1214,7 +1214,7 @@ export function seqScale(vals: number[], metric?: MetricDef, result: Pick<Result
   const swatch = (key: string | number, paint = name + key): SceneNode => ({ key: 'ramp:' + key, part: 'ramp', kind: 'rect', paint, layer: 'data' });
   return {
     paint: (v) => (v == null ? 'seq.none' : name + step(v)),
-    ramp: (none) => [end('low', say(ends[0]!)), ...Array.from({ length: n }, (_, i) => (div && i === (DIV - 1) / 2 ? [swatch(i + 1), end('zero', say(0))] : [swatch(i + 1)])).flat(), end('high', say(ends[1]!)), ...(none ? [swatch('none', 'seq.none'), end('none:label', 'No data')] : [])],
+    ramp: (none) => [end('low', say(ends[0]!)), ...Array.from({ length: n }, (_, i) => (div && i === (DIV - 1) / 2 ? [swatch(i + 1), end('zero', say(0))] : [swatch(i + 1)])).flat(), end('high', say(ends[1]!)), ...(none ? [swatch('none', 'seq.none'), end('none:label', F.say('noData'))] : [])],
   };
 }
 

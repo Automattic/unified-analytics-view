@@ -140,6 +140,11 @@ describe('the words a view says of its own are one table', () => {
     expect(plan.text).toMatch(/^Visitors: \S+ in den letzten 28 Tagen, \d+\s% mehr als im Zeitraum davor\. Das ist eine Summe von Tageswerten\.$/);
     expect(scene.nodes.filter((n) => n.kind === 'text' && n.part === 'number').map((n) => (n as { text: string }).text.replace(/\d+\s%/, 'N'))).toEqual([formats('de').fmt(result.totals.visitors), '▲ N zum Zeitraum davor', 'Summe der Tageswerte']);
   });
+  it('a ramp names its swatch for no value in the container\'s words', () => {
+    const heatmap = moreSamples.heatmap!.spec, full = runQuery(heatmap.query), result = { ...full, rows: full.rows.map((r, i) => (i ? r : { ...r, visitors: null })) };
+    const label = (words?: typeof DE) => buildScene(resolve(heatmap, result, catalog, { ...at('de'), ...(words && { words }) }), expand(heatmap).query, result, catalog).nodes.find((n) => n.key === 'ramp:none:label') as { text: string } | undefined;
+    expect([label()?.text, label(DE)?.text]).toEqual(['No data', 'Keine Daten']);
+  });
   it('an entry that depends on a count has a form for each, by the locale\'s own plural rules', () => {
     expect([formats().range('1d'), formats().range('28d'), formats().range('now')]).toEqual(['last day', 'last 28 days', 'right now']);
     expect([formats('de', DE).range('1d'), formats('de', DE).range('28d')]).toEqual(['letzten Tag', 'letzten 28 Tagen']);

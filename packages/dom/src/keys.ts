@@ -177,8 +177,8 @@ export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog
     if (l.mark !== 'line' || typeof y !== 'string' || !def) return;
     const prev = l.series === 'previous', field = prev ? y + '@previous' : y, side = units.indexOf(unitsOf(catalog, [l])[0]!) > 0 ? 1 : 0;
     for (const n of scene.nodes) {
-      // A line's unfinished tail, and an unfinished lead, are paths of their own, and the row where two meet is in both.
-      if (n.kind !== 'path' || n.fill || n.part !== 'plot' || n.key.replace(/:partial(:lead)?$/, '') !== (n.series == null ? ids[li] : ids[li] + ':' + n.series)) continue;
+      // A line's unfinished bucket is a path of its own: a dot of one point in a plot (core's scene.ts), and elsewhere a stroke from the last whole row, which is then in both. Each unfinished bucket after the first of a run is keyed with its row after that.
+      if (n.kind !== 'path' || n.fill || n.part !== 'plot' || n.key.replace(/:partial(:lead)?(:.+)?$/, '') !== (n.series == null ? ids[li] : ids[li] + ':' + n.series)) continue;
       for (const p of n.points) {
         if (p.row == null) continue;                                       // where an area's ends cross, which is no row's
         const at = rows[keys.indexOf(p.row)] ?? [], row = n.series == null ? at[0] : at.find((r) => String(r[split!]) === n.series), id = li + ':' + (n.series ?? '') + ':' + p.row;
@@ -418,7 +418,7 @@ export function hideReadout(tip: HTMLElement): void {
 // What is listening for the scroll that takes a shown readout away. Let go when it is hidden, however that came about.
 const watching = new WeakMap<HTMLElement, AbortController>();
 /** Show the readout, with the words it already has, at a point: over the point's middle, `--uav-c` along it where
- * the point says, and above it, or below where there is no room above.
+ * the point says, and above it, or below where there is no room above inside the view, or over the view's top.
  * ponytail: placed once, when chosen. A scroll or a resize of the window takes it away; a view resized alone leaves it. */
 export function placeReadout(tip: HTMLElement, fig: HTMLElement, point: HTMLElement): void {
   tip.hidden = false;
@@ -440,10 +440,13 @@ export function placeReadout(tip: HTMLElement, fig: HTMLElement, point: HTMLElem
   const f = fig.getBoundingClientRect(), r = point.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const c = parseFloat(point.style.getPropertyValue('--uav-c')), mid = r.left + r.width * (Number.isFinite(c) ? c : 0.5);
   if (floats) {
-    // On the screen, a little in from its edge.
-    const above = r.top - h - 2;
-    tip.style.setProperty('left', centred(mid, w, 4, document.documentElement.clientWidth - 4) + 'px');
-    tip.style.setProperty('top', (above >= 4 ? above : r.bottom + 2) + 'px');
+    // On the screen, a little in from its edge, and inside the view's own box, as it is without a top layer (below):
+    // round the box is the host's, a card's title over the view or the next card under it. So above the point where
+    // that is inside the box, else below it where that is, else over the box's top. A plot's point is a column the
+    // plot's height, so there that is the plot's top, or under the plot where the box has room for it there.
+    const above = r.top - h - 2, below = r.bottom + 2, edge = document.documentElement, head = Math.max(4, f.top), foot = Math.min(f.bottom, edge.clientHeight - 4);
+    tip.style.setProperty('left', centred(mid, w, 4, edge.clientWidth - 4) + 'px');
+    tip.style.setProperty('top', (above >= head ? above : below + h <= foot ? below : head) + 'px');
     return;
   }
   // Without a top layer: always inside the view, over its top where it is too small for above or below, because whatever

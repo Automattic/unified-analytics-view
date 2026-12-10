@@ -44,7 +44,7 @@ describe('the views of a board', () => {
   it('is refused where no surface could draw it, and the fix is named', () => {
     expect(errOf(() => boardViews({ views: [] }, catalog))).toMatch(/A board needs "views": a list of view specs/);
     expect(errOf(() => boardViews({ ...board, query: { metrics: ['visitors'] } as never }, catalog))).toMatch(/holds what its views share: range, compare, where\. It has "metrics", which is each view's own: move it into the views' queries\./);
-    expect(errOf(() => boardViews({ ...board, query: { where: { chanel: 'Search' } } }, catalog))).toMatch(/The catalog has no dimension "chanel"\..*correct the name in the board's query\.where\./);
+    expect(errOf(() => boardViews({ ...board, query: { where: { chanel: 'Search' } } }, catalog))).toMatch(/The catalog has no dimension "chanel"\..* Add it to the catalog passed in, or correct the name in the board's query\.where\./);
     expect(errOf(() => boardViews({ views: [{ query: { metrics: ['visitors'] } }] }, catalog))).toMatch(/View 1 of the board has no "title"\..*give it one\./);
     expect(errOf(() => boardViews({ views: [board.views[0]!, board.views[1]!, board.views[0]!] }, catalog))).toMatch(/Views 1 and 3 of the board are both titled "Visitors"\..*give each its own\./);
   });

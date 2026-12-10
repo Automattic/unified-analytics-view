@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
-import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatValue, partialNote, pathD, resolve, type Spec, type Unit } from '@unified-analytics/core';
+import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatValue, partialNote, pathD, resolve, type PathNode, type Spec, type Unit } from '@unified-analytics/core';
 import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { catalog, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
@@ -139,7 +139,7 @@ describe('fitting the container (reference section 10.1)', () => {
     expect(shown(full)).toEqual({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {}, hidden: ['x-tick.mid'], rules: ['mid-tick'] });
     expect(shown(run(trend, 380)).rules).toEqual([]);
 
-    expect(at('trend', 250)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
+    expect(at('trend', 270)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(at('trend', 120).parts).toEqual(['number']);
   });
   it('the comparison drops on legibility, not width alone: the rule is on the plot, which a surface measures', () => {
@@ -150,7 +150,7 @@ describe('fitting the container (reference section 10.1)', () => {
     expect(at('trend', 250).hidden).not.toContain('role:comparison');
   });
   it('bars with a target become a bar sparkline', () => {
-    expect(at('layers', 250, null, { inline: 162, block: 46 })).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' }, hidden: expect.arrayContaining(['role:reference']) });
+    expect(at('layers', 270, null, { inline: 162, block: 46 })).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' }, hidden: expect.arrayContaining(['role:reference']) });
   });
   it('a share bar gives up its legend before its marks', () => {
     expect(at('mix', 346)).toMatchObject({ parts: ['band', 'legend'], set: {} });
@@ -253,6 +253,11 @@ describe('the ratio scene (dom-painter-plan section 3)', () => {
     expect(ratio.nodes.filter((n) => n.rank).map((n) => n.key)).toEqual(['sub', 'xtick:2026-09-21']);
     expect(unbounded(specs.layers!).ratio.nodes.filter((n) => n.rank).map((n) => n.key)).toEqual(['grid:500', 'ytick:500', 'grid:1500', 'ytick:1500', 'xtick:2026-09-21']);
     expect(ratio.nodes.filter((n) => n.role).map((n) => n.key + ' ' + n.role)).toEqual(['context:area context', 'comparison:line comparison', 'primary:line primary', 'primary:line:partial primary']);
+    // The line stops at the last whole day. The unfinished one is a dot at its own value, a path of one point, joined to nothing, so the
+    // line is not read as falling to it.
+    const line = ratio.nodes.find((n) => n.key === 'primary:line') as PathNode, tail = ratio.nodes.find((n) => n.key === 'primary:line:partial')!;
+    expect(line.points.at(-1)!.row).toBe('2026-10-04');
+    expect(tail).toMatchObject({ kind: 'path', part: 'plot', points: [{ row: '2026-10-05' }], dash: null, width: 8, note: 'incomplete bucket', role: 'primary' });
     // The number is there to be shown in compensation, though this plan does not show it.
     expect(ratio.nodes.filter((n) => n.part === 'number').map((n) => n.key)).toEqual(['value', 'delta', 'sub']);
   });

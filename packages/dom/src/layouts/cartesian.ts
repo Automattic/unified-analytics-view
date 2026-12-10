@@ -1,4 +1,4 @@
-import { BARE_PAD, PLOT_TOP, POINT_INSET, X_AXIS_BLOCK, type LineNode, type PathNode, type RectNode, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { BARE_PAD, NUMBER_GAP, PLOT_TOP, POINT_INSET, X_AXIS_BLOCK, type LineNode, type PathNode, type RectNode, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { ensure, ensureSvg, keyed, prop, svg as svgEl, text } from '../dom.ts';
 import { paintAxes, thinAxis } from '../chrome/axes.ts';
 import { SPLIT_PLAIN, paintLegend } from '../chrome/legend.ts';
@@ -7,10 +7,9 @@ import { SIZE_MOST, paintSize } from '../chrome/size.ts';
 import { FILL, paintHatch } from '../chrome/pattern.ts';
 import { RULE } from '../chrome/rule.ts';
 import { token } from '../tokens.ts';
-import { LABEL, cut } from '../chrome/label.ts';
+import { LABEL, cut, settleStack } from '../chrome/label.ts';
 import { hitNodes } from '../keys.ts';
 import { AXES_HEIGHT, BARE_HEIGHT, FROM_TOP, IN_BOX, NUMBER_ALONE, NUMBER_SMALL, type LayoutPainter } from '../layout.ts';
-import { apart, thinLabels } from '../measure.ts';
 import { once } from '../motion.ts';
 import { ONE_SIZE, POINTS_CSS, POINTS_FIT, measurePoints, paintPoints, paintPaths } from './points.ts';
 import { RANGES_CSS, paintRanges } from './ranges.ts';
@@ -37,10 +36,10 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
 .uav[data-layout="cartesian"] .uav-y-axis-2 { grid-area: y2; }
 .uav[data-layout="cartesian"] .uav-x-axis { grid-area: x; }
 /* The label at a line's end, in its series' colour, set as an axis's labels are. The plan names the legend, so these wait for the rule that swaps them in.
- * --uav-dy is the measured pass's: how far a label is moved to stand a line from the next. One with no room keeps its box. */
+ * --uav-shift is the measured pass's: how far a label is moved to stand a line from the next (chrome/label.ts). One with no room is a marker, and one with no room for that keeps its box. */
 .uav-labels { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .uav-labels { grid-area: labels; display: none; }
-.uav-labels span { grid-area: 1 / 1; align-self: start; justify-self: start; position: relative; inset-block-start: ${FROM_TOP}; translate: 0 calc(var(--uav-dy, 0px) - 50%);
+.uav-labels span { grid-area: 1 / 1; align-self: start; justify-self: start; position: relative; inset-block-start: ${FROM_TOP}; translate: 0 calc(var(--uav-shift, 0px) - 50%);
   box-sizing: border-box; padding-inline-start: 0.75em; ${LABEL} ${cut('14ch')} }
 /* The legend of a split plot is a swatch and a name per series, in a row that wraps (chrome/legend.ts). */
 .uav[data-layout="cartesian"] .uav-legend { grid-area: legend; }
@@ -83,8 +82,9 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
  * done (motion.ts). A change of data moves the line that is there, and does not draw it again. */
 @media (prefers-reduced-motion: no-preference) { .uav-plot > :is(svg, .uav-hatch)[data-draw] { animation: uav-draw ${token('motion-duration-draw')} linear both; } }
 @keyframes uav-draw { from { clip-path: inset(-0.6em 100% -0.6em -0.6em); } to { clip-path: inset(-0.6em); } }
-/* ponytail: a label in the plot is set above its line at the inline end, the one anchor a scene asks for today. */
-.uav-refs span { position: absolute; inset-inline-end: 0; inset-block-start: ${FROM_TOP}; translate: 0 -100%; padding-block-end: 0.25em; ${LABEL} }`;
+/* ponytail: a label in the plot is set above its line at the inline end, the one anchor a scene asks for today. It is
+ * a name, so it is cut to the plot where it is longer, and said whole where the pointer is over it (chrome/label.ts). */
+.uav-refs span { position: absolute; inset-inline-end: 0; inset-block-start: ${FROM_TOP}; translate: 0 -100%; padding-block-end: 0.25em; ${LABEL} ${cut('100%')} }`;
 
 const inPlot = (n: SceneNode) => n.part === 'plot';
 
@@ -105,6 +105,14 @@ export const cartesian: LayoutPainter = {
       '.uav-number:not([data-fit]) :is(.uav-full, [data-rank])': 'display: none;',
       '.uav-number:not([data-fit]) .uav-short': 'display: inline;',
     },
+    // Where the bare plot would have less than its share of the view beside the number, it stands under it, the whole
+    // width, as a plot with axes does. The number is then set by its own rules, which the measured pass writes.
+    beside: {
+      '': 'grid-template: "number" auto "body" minmax(0, 1fr) / minmax(0, 1fr);',
+      '.uav-number': `align-self: auto; margin: 0; margin-block-end: ${NUMBER_GAP}em;`,
+    },
+    // And in a box with no room for the two, the number alone.
+    under: NUMBER_ALONE,
     // `show` compiles to a block, and the labels are a grid, as the axes are.
     legend: { '.uav-labels': 'display: grid;' }, 'legend-area': { '.uav-labels': 'display: grid;' },
     // With the axes go the legend and the labels, and with those the colours they were the key to.
@@ -122,14 +130,10 @@ export const cartesian: LayoutPainter = {
   measure(body) {
     thinAxis(body, 'x');
     measurePoints(body);
-    // Labels at the line ends, set a line apart. They are moved by a translate, which changes no size that is read.
-    thinLabels(body, '.uav-labels > span', (ends) => {
-      const block = body.querySelector('.uav-labels')!.getBoundingClientRect().height, own = ends.map((el) => (1 - Number(el.style.getPropertyValue('--uav-t'))) * block);
-      return apart(own, ends[0]!.getBoundingClientRect().height, block).map((y, i) => {
-        prop(ends[i]!, '--uav-dy', y == null ? null : y - own[i]! + 'px');
-        return y == null;
-      });
-    });
+    // Labels at the line ends, set a line apart, as a stack of names is (chrome/label.ts): where there is no room for a
+    // line, a marker. They are moved by a translate, which changes no size that is read.
+    const holder = body.querySelector<HTMLElement>('.uav-labels'), block = holder?.getBoundingClientRect().height ?? 0;
+    if (holder) settleStack(Array.from(holder.querySelectorAll<HTMLElement>(':scope > span')).filter((el) => el.getClientRects().length), (el) => (1 - Number(el.style.getPropertyValue('--uav-t'))) * block, block);
   },
 
   paint(body, scene) {

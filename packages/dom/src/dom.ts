@@ -106,13 +106,22 @@ export function pageWay(el: Element, body: HTMLElement): void {
 export function prop(el: HTMLElement | SVGElement, name: string, v: string | number | null | undefined): void {
   if (v == null) el.style.removeProperty(name); else el.style.setProperty(name, String(v));
 }
-/** The colour a node is painted with. A tint is its paint's lighter colour, whole, where the tokens have one
- * (`--ua-charts-color-series-1-soft`), and the paint at the node's opacity where they do not. Text in a series colour
+/** How much of a tint's colour a tint lets show: what it lies on shows through the rest. A tint is the ground marks
+ * stand on, and two tints, or a tint and a mark, often lie in one place: the bands of a fan, the areas of a split, a
+ * band over bars, bars of several layers in a row. Seen through, each still shows its edge where another lies over
+ * it, and none hides another. A mark at full paint is not seen through: where it lies over another, it is a figure
+ * on its ground, a line on its area, a box on its whiskers, a bar on its range, and hides only what lies within it. */
+export const WASH = 0.7;
+const percent = (share: number) => +(Math.min(1, share) * 100).toFixed(2) + '%';
+/** The colour a node is painted with. A tint is its paint's lighter colour where the tokens have one
+ * (`--ua-charts-color-series-1-soft`), and the paint at the node's opacity where they do not, and either is seen
+ * through (`WASH`): with no theme, the paint at the node's opacity is what it was, up to `WASH`, which is as much of
+ * its colour as any tint shows. Text in a series colour
  * takes the step that holds contrast for text (`-text`), where the tokens have that, and the mark's colour where not.
  * With no token at all it is the element's own hue, set toward the text's colour (`namedText`). */
 export function nodePaint(n: Pick<SceneNode, 'paint' | 'kind' | 'tone' | 'opacity'>): string {
   const base = paintVar(n.paint), name = base.slice(4, base.indexOf(','));
-  if (n.tone === 'soft') return 'var(' + name + '-soft, color-mix(in srgb, ' + base + ' ' + +((n.opacity ?? 1) * 100).toFixed(2) + '%, transparent))';
+  if (n.tone === 'soft') return 'color-mix(in srgb, var(' + name + '-soft, color-mix(in srgb, ' + base + ' ' + percent((n.opacity ?? 1) / WASH) + ', transparent)) ' + percent(WASH) + ', transparent)';
   return n.kind === 'text' && n.paint.startsWith('series.') ? 'var(' + name + '-text, ' + token(nameOf(n.paint), namedText(nameOf(n.paint))) + ')' : base;
 }
 /** The series whose pattern a node wears beside its paint (chrome/pattern.ts): the number of its paint, where that is
@@ -135,6 +144,8 @@ function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
  * matrix (dots.ts), wherever a scene sets text in it: above the marks, beside them, alone, and in a donut's hole. */
 export function text(el: Element, n: TextNode): void {
   const face = 'uav-f-' + n.font;
+  // What a label says is how it gives way where its room is short (chrome/label.ts).
+  attr(el, 'data-says', n.says);
   // A kept key can change its face, and would otherwise carry both.
   if (!el.classList.contains(face)) { for (const c of Array.from(el.classList)) if (c.startsWith('uav-f-')) el.classList.remove(c); el.classList.add(face); }
   // A change's triangle is written as an arrow: every face has one, a pixel face among them, and few have the triangle.

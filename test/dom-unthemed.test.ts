@@ -78,7 +78,7 @@ describe('a view with no theme', () => {
       expect(v.startsWith('var(--ua-charts-color-')).toBe(true);
       expect(NAMED.test(name.replace('--ua-charts-', ''))).toBe(true);
     }
-    expect(nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', opacity: 0.2 })).toBe('var(--ua-charts-color-series-2-soft, color-mix(in srgb, var(--ua-charts-color-series-2, ' + own(2) + ') 20%, transparent))');
+    expect(nodePaint({ paint: 'series.2', kind: 'rect', tone: 'soft', opacity: 0.2 })).toBe('color-mix(in srgb, var(--ua-charts-color-series-2-soft, color-mix(in srgb, var(--ua-charts-color-series-2, ' + own(2) + ') 28.57%, transparent)) 70%, transparent)');
   });
   it('leaves a paint it has no colour for in the text\'s own: a seventh series, a name a spec made up', () => {
     expect(fallback('series.7')).toBe('currentColor');

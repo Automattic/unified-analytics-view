@@ -89,11 +89,11 @@ export const matrix: LayoutPainter = {
   // kept axes do not stand with no grid between them.
   fit: { ramp: { ...RAMP_STRIP, ...SIZE_MOST }, marks: NUMBER_ALONE },
 
-  // Labels that would meet, by their real sizes, along each axis (chrome/axes.ts). A grid's are not anchored to stay inside
-  // it, so one that would run past the far edge goes first, and down the side they may stand line on line.
+  // Labels that would meet, by their real sizes, along each axis, settled as every label is (chrome/axes.ts): one that
+  // would run past the view is moved in, and down the side they may stand line on line.
   measure(body) {
-    thinAxis(body, 'x', { inside: true });
-    thinAxis(body, 'y', { gap: 0, inside: true });
+    thinAxis(body, 'x');
+    thinAxis(body, 'y', { gap: 0 });
     // A value is said in every pair or in none. One wider or taller than its cell would lie over the next, and a few
     // left standing would say nothing of the rest: so where any does not fit, all go.
     const holder = body.querySelector<HTMLElement>('.uav-point-labels'), grid = grids.get(body.querySelector<HTMLElement>('.uav-cells')!);

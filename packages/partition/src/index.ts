@@ -142,7 +142,7 @@ export const partitionMark: CustomMark = {
     // stand out from. A step of the ramp may be near either end, so there a name is in ink with a halo of the ground.
     const on = fill ? 'ink' : 'background';
     const label = (of: Leaf, area: number, paint: string, halo: boolean) => {
-      const n: TextNode = { key: key(of.key + ':label'), part: 'plot', kind: 'text', text: of.name, anchor: 'start', font: 'tick', paint, layer: 'guide', ...(halo && { halo }) };
+      const n: TextNode = { key: key(of.key + ':label'), part: 'plot', kind: 'text', text: of.name, anchor: 'start', font: 'tick', paint, layer: 'guide', ...(halo && { halo }), says: 'name' };
       labels.push([n, area]); nodes.push(n);
     };
     for (const g of groups) {

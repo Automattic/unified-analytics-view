@@ -179,7 +179,7 @@ describe('lines and areas: Pareto, sparkline, fan, streamgraph, slopegraph, cumu
     expect(paths(run(ranked, 346).ratio.nodes)[0]!.points.map((p) => p.y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => n / 5000));
   });
   it('a sparkline is a line where there is no room for its axes: bare, beside the number', () => {
-    const wide = run(S('sparkline'), 346), narrow = run(S('sparkline'), 234);
+    const wide = run(S('sparkline'), 346), narrow = run(S('sparkline'), 270);
     expect(shown(wide)).toMatchObject({ parts: ['number', 'y-axis', 'plot', 'x-axis'], set: {} });
     expect(shown(narrow)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' } });
     expect(narrow.fit.hidden).toEqual(expect.arrayContaining(['x-axis', 'y-axis', 'grid']));

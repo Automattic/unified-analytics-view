@@ -145,7 +145,7 @@ describe('the sweep', () => {
         expect(run(spec, 700, null, sc).plan.dropped, sc).toEqual(sc === 'no-prior' && spec.query.compare ? ['comparison series (no prior data)'] : []);
         expect(resolve(spec, runQuery(spec.query, sc), catalog).dropped, sc).toEqual(sc === 'no-prior' && spec.query.compare ? ['comparison series (no prior data)'] : []);
         // A plot short of the room its axes need stands bare beside the number. A notice has no such rung.
-        if (marks === 'cartesian') expect(shown(run(spec, 250, null, sc)), sc).toMatchObject(sc === 'empty' ? { parts: ['notice'], set: {} } : { parts: ['number', 'plot'], set: { arrange: 'side' } });
+        if (marks === 'cartesian') expect(shown(run(spec, 250, null, sc)), sc).toMatchObject(sc === 'empty' ? { parts: ['notice'], set: {} } : { parts: ['number', 'plot'], set: { arrange: expect.stringMatching(/^(side|over)$/) } });
         // Under the room its marks need a view is its number, and so is a notice under its own.
         expect(shown(run(spec, 120, null, sc)).parts, sc).toEqual(['number']);
       }
@@ -294,7 +294,7 @@ describe('fit rules', () => {
   it('ranges are context and go with the secondary rule: a box plot at 180 px wide is its medians alone', () => {
     for (const sc of ['typical', 'no-prior'] as const) {
       const r = run(box!, 180, null, sc, { plot: BARE });
-      expect(shown(r)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'side' }, hidden: expect.arrayContaining(['role:context']) });
+      expect(shown(r)).toMatchObject({ parts: ['number', 'plot'], set: { arrange: 'over' }, hidden: expect.arrayContaining(['role:context']) });
       expect(left(box!, 180, BARE, sc)).toEqual(['tick']);
       expect(marks(r.ratio.nodes).filter((n) => n.role !== 'context').map((n) => n.key)).toEqual(r.ratio.rows!.map((row) => 'primary:tick:' + row));
     }

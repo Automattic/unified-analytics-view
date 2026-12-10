@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { expect, it } from 'vitest';
-import { boardViews, buildScene, facets, resolve, type Result, type Spec } from '@unified-analytics/core';
+import { SAYS, boardViews, buildScene, facets, resolve, type Result, type Spec } from '@unified-analytics/core';
 import sceneSchema from '@unified-analytics/core/schema/scene.schema.json';
 import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';   // registers the custom marks
 
@@ -28,4 +28,8 @@ it('a scene with a colour for a paint, or a node of no kind, is not valid', () =
   expect(valid({ ...scene, nodes: [{ ...scene.nodes[0]!, paint: '#ff0000' }] })).toBe(false);
   expect(valid({ ...scene, nodes: [{ key: 'k', part: 'plot', paint: 'ink', layer: 'data', kind: 'blob' }] })).toBe(false);
   expect(valid({ ...scene, nodes: [{ ...scene.nodes[0]!, left: 12 }] })).toBe(false);
+});
+
+it('a label\'s `says` takes the kinds core\'s label rules name, and no other', () => {
+  expect((sceneSchema as any).definitions.node.oneOf.find((n: any) => n.properties?.says).properties.says.enum).toEqual(SAYS);
 });

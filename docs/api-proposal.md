@@ -24,7 +24,7 @@ A view needs `{ rows, totals, meta }`, and holds an answer to this:
 |---|---|---|---|
 | Which dimensions a metric can be answered by | `"by": ["channel", "page"]` on the metric | Refuses a query that asks it by another, in `by` or in `where`, before the query is run, and says which it can be asked by | Built |
 | Whether a metric adds up over a dimension | `"adds": ["channel", "page"]` on the metric, or `false` | A surface that filters by a selection knows what it may sum and what it must ask for again | Not built |
-| The grains a time dimension may be asked at | `"grains": ["hour", "day", "week", "month"]` on the dimension | Refuses a grain the engine does not have. Today the grain is read off each value's form | Not built |
+| The grains a time dimension may be asked at | `"grains": ["hour", "day", "week", "month", "year"]` on the dimension | Refuses a grain the engine does not have. Today the grain is read off each value's form | Not built |
 | A range a metric is read against | `"domain": [0, 100]`, `"target": 80`, `"bands": [50, 75]` on the metric | A gauge and a bullet graph: the range, the mark at the target, the bands behind | Built |
 | A quantity the engine cuts into bins | A dimension of type `"number"`, with each row's `<dimension>@end` | A histogram: bars with no gap, labelled by their bins | Built |
 | What a binned quantity is measured in | `"unit": "percent"` on a dimension of type `"number"` | A histogram's axis reads "0%" to "100%", and a bin "90%–100%" | Built |

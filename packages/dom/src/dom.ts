@@ -135,6 +135,8 @@ function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
  * matrix (dots.ts), wherever a scene sets text in it: above the marks, beside them, alone, and in a donut's hole. */
 export function text(el: Element, n: TextNode): void {
   const face = 'uav-f-' + n.font;
+  // What a label says is how it gives way where its room is short (chrome/label.ts).
+  attr(el, 'data-says', n.says);
   // A kept key can change its face, and would otherwise carry both.
   if (!el.classList.contains(face)) { for (const c of Array.from(el.classList)) if (c.startsWith('uav-f-')) el.classList.remove(c); el.classList.add(face); }
   // A change's triangle is written as an arrow: every face has one, a pixel face among them, and few have the triangle.

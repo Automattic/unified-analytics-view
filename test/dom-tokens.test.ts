@@ -60,6 +60,10 @@ describe('the public tokens', () => {
     expect(token('border-radius-bar', '3px')).toBe('var(--ua-charts-border-radius-bar, 3px)');
     expect(() => token('border-radius-pill')).toThrow(/Add it to TOKENS/);
   });
+  it('fall back to one value wherever a stylesheet reads them: a bar is as round with no theme in a list as in a plot', () => {
+    const count = (s: string) => css.split(s).length - 1;
+    expect(Object.keys(TOKENS).filter((name) => count('var(--ua-charts-' + name + ', ') !== count(token(name)))).toEqual([]);
+  });
   it('are what a scene\'s paint tokens read, by the table or by name', () => {
     expect(paintVar('ink.muted')).toBe('var(--ua-charts-color-label-secondary, GrayText)');
     expect(paintVar('delta.bad')).toBe('var(--ua-charts-color-delta-bad, var(--ua-charts-color-trend-down, currentColor))');

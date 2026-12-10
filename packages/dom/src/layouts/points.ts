@@ -1,11 +1,11 @@
 import { AXES_HEIGHT, FROM_TOP, em } from '../layout.ts';
-import { PLOT_TOP, POINT_INSET, RAMP_BLOCK, SIZE_KEY_BLOCK, declutter, dotRadius, type CircleNode, type PathNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { PLOT_TOP, POINT_INSET, RAMP_BLOCK, SIZE_KEY_BLOCK, dotRadius, type CircleNode, type PathNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { attr, ensure, keyed, prop, text } from '../dom.ts';
 import { token } from '../tokens.ts';
 import { RULE } from '../chrome/rule.ts';
 import { thinLabels } from '../measure.ts';
 import { morph } from '../motion.ts';
-import { ANCHOR, LABEL, cut } from '../chrome/label.ts';
+import { ANCHOR, LABEL, cut, settleFree } from '../chrome/label.ts';
 import { DOT } from '../chrome/swatch.ts';
 import { centred } from '../chrome/tip.ts';
 import { unitDot } from '../chrome/unit.ts';
@@ -53,8 +53,8 @@ ${NOTE} { max-inline-size: ${NOTE_CUT}; }
 .uav-point-labels span[data-under] { translate: calc(${ANCHOR.middle} + var(--uav-nudge, 0px)) calc(${em(CLEAR)} + ${DOT} / 2); }
 /* A rule at a value on x stands the height of the plot, and its label sits beside it at the top. */
 .uav-line[data-upright] { inset-block: 0; inset-inline: calc(var(--uav-x) * 100%) auto; inline-size: ${RULE}; block-size: auto; translate: -50%; --uav-rule-way: 0deg; }
-.uav-refs span[data-upright] { inset-inline: calc(var(--uav-x) * 100%) auto; translate: 0.5em 0; padding: 0; }
-.uav-refs span[data-upright][data-anchor="end"] { translate: calc(${ANCHOR.end} - 0.5em) 0; }
+.uav-refs span[data-upright] { inset-inline: calc(var(--uav-x) * 100%) auto; translate: 0.5em 0; padding: 0; max-inline-size: calc((1 - var(--uav-x)) * 100% - 0.5em); }
+.uav-refs span[data-upright][data-anchor="end"] { translate: calc(${ANCHOR.end} - 0.5em) 0; max-inline-size: calc(var(--uav-x) * 100% - 0.5em); }
 /* The key to sizes takes a row of its own under whatever else the body holds, and the view is that much taller for it. */
 .uav[data-layout="cartesian"][data-parts~="size"] { --uav-body-block: calc(${AXES_HEIGHT} + ${SIZE_KEY_BLOCK}em); }
 /* And by the ramp's line as well, where dots are painted by one metric and sized by another. */
@@ -94,7 +94,8 @@ export function nearest(key: string, at: number, points: { x: number; y: number 
 const num = (el: HTMLElement, name: string) => Number(el.style.getPropertyValue(name));
 
 /** Its share of the measured pass: each label is kept inside the plot, a note under its point where it has no room
- * over it, and where two would collide the one of lower rank is hidden. Each is placed from its ratios, not read where it stands: a label may be on its way.
+ * over it, and where two would collide the one of lower rank gives way, as every label does (chrome/label.ts): a name
+ * to its marker, and a value, whose dot stands in for it, given up. Each is placed from its ratios, not read where it stands: a label may be on its way.
  * ponytail: a label avoids other labels only, and never moves up or down to make room. A first cut, and not the
  * answer to label collision (reference, Open 5). */
 export function measurePoints(body: HTMLElement): void {
@@ -103,14 +104,17 @@ export function measurePoints(body: HTMLElement): void {
   thinLabels(holder, ':scope > span:not([data-exit])', (labels) => {
     // The holder is set in the view's face, so its font size is the view's em: what a dot and the gap over it are in.
     const room = holder.getBoundingClientRect(), unit = parseFloat(getComputedStyle(holder).fontSize);
-    return declutter(labels.map((el) => {
+    const gone = settleFree(labels, (el) => {
       const r = el.getBoundingClientRect(), c = num(el, '--uav-x') * room.width, mid = c - r.width / 2, x = centred(c, r.width, 0, room.width);
       prop(el, '--uav-nudge', x - mid + 'px');
       // Over its point, clear of the dot. A note that would stand out of the room over the plot there (PLOT_TOP) stands under its point, where the plot has the room under it.
       const at = (1 - num(el, '--uav-t')) * room.height, clear = (CLEAR + dotRadius(num(el, '--uav-size') || undefined)) * unit, under = el.classList.contains('uav-f-label') && at - clear - r.height < -PLOT_TOP * unit && at + clear + r.height <= room.height;
       el.toggleAttribute('data-under', under);
       return { x, y: under ? at + clear : at - clear - r.height, w: r.width, h: r.height, rank: Number(el.dataset.rank) || 0 };
-    }), CLEAR * unit);
+    }, CLEAR * unit);
+    // One kept whole that was nudged in off its own place is moved, as the rules say it, for explain().
+    labels.forEach((el, i) => { if (!gone[i] && !el.dataset.label && Math.abs(num(el, '--uav-nudge')) >= 0.5) el.setAttribute('data-label', 'moved'); });
+    return gone;
   });
 }
 
@@ -121,6 +125,9 @@ export function pathTargets(paths: PathNode[]): CircleNode[] {
   return [...at.values()];
 }
 
+// A line of one point is a dot, the round end of a stroke of no length. It takes no dash, its series' pattern among
+// them (chrome/pattern.ts): a dash has nothing to run along there, and would leave the point undrawn.
+const lone = (n: PathNode) => !n.fill && n.points.length === 1;
 /** A path for each line and area of `paths`, under `holder`, which is an SVG of a 100 by 100 box or a group in one: the
  * one painter of a path, for a plot's lines and for the ones a list has down its rows. */
 export function paintPaths(holder: Element, paths: PathNode[]): void {
@@ -128,7 +135,7 @@ export function paintPaths(holder: Element, paths: PathNode[]): void {
     morph(el as SVGElement, n); el.toggleAttribute('data-fill', !!n.fill);
     // A scene's width is a weight, against the 2 it gives a line of the data: the line token is that line's width here,
     // and a comparison's or a rule's is the same share of it.
-    prop(el, 'stroke-width', n.fill || !n.width ? null : `calc(${token('stroke-width-line')} * ${n.width / 2})`); prop(el, 'stroke-dasharray', n.dash);
+    prop(el, 'stroke-width', n.fill || !n.width ? null : `calc(${token('stroke-width-line')} * ${n.width / 2})`); prop(el, 'stroke-dasharray', n.dash ?? (lone(n) ? 'none' : null));
   });
 }
 

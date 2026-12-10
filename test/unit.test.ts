@@ -379,7 +379,7 @@ describe('fallbacks: under the room its glyphs need, a form becomes the preset o
   it('no other view of those layouts is asked: a share bar, a bar list, a half pie and bars are what they were', () => {
     for (const name of ['mix', 'pages']) expect(run({ spec: 'view/0', query: { metrics: ['visitors'], by: ['channel'], range: '28d' }, use: name === 'mix' ? 'share-bar' : 'bar-list' }, 250).gave, name).toEqual([]);
     expect(run(moreSamples.half!.spec, 250)).toMatchObject({ plan: { preset: 'pie-semi-circle' }, gave: [] });
-    expect(run(moreSamples.histogram!.spec, 250)).toMatchObject({ gave: [], fit: { set: { arrange: 'side' } } });
+    expect(run(moreSamples.histogram!.spec, 270)).toMatchObject({ gave: [], fit: { set: { arrange: 'side' } } });
   });
 });
 

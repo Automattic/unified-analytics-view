@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildScene, resolve, rowKeys, type Catalog, type Spec } from '@unified-analytics/core';
 import { catalog, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
 import { TIP_CSS, centred } from '../packages/dom/src/chrome/tip.ts';
-import { Keys, crossMarks, hitNodes, readout, rowsAt, runOf, step, written } from '../packages/dom/src/keys.ts';
+import { Keys, crossMarks, hitNodes, placeReadout, readout, rowsAt, runOf, step, written } from '../packages/dom/src/keys.ts';
 import { ofUnbounded } from './helpers.ts';
 
 // Which point a key moves to, what the readout says and where a plot's hit targets lie are plain functions, held
@@ -350,6 +350,25 @@ describe('the mouse leaving', () => {
 });
 
 describe('the tooltip chip', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  // The readout in the top layer, already shown, 30 px tall, over a view whose box runs from 100 px to 300 px down a
+  // screen 800 px tall: where its top is set for a point at `top` to `bottom`.
+  const placed = (top: number, bottom: number) => {
+    vi.stubGlobal('document', { documentElement: { clientWidth: 1000, clientHeight: 800 } });
+    const set = new Map<string, string>(), rect = (t: number, b: number) => () => ({ left: 0, right: 200, width: 200, top: t, bottom: b, height: b - t });
+    const tip = { hidden: true, isConnected: true, hasAttribute: (k: string) => k === 'popover', matches: (s: string) => s === ':popover-open', offsetWidth: 80, offsetHeight: 30, style: { setProperty: (k: string, v: string) => void set.set(k, v) } };
+    const fig = { getBoundingClientRect: rect(100, 300) }, point = { getBoundingClientRect: rect(top, bottom), style: { getPropertyValue: () => '' } };
+    placeReadout(tip as never, fig as never, point as never);
+    return parseFloat(set.get('top')!);
+  };
+  it('stands above its point where that is inside the view, and never over what the host set round the view', () => {
+    expect(placed(200, 220)).toBe(168);
+    // A point near the top of the view: above it is the host's own, a card's title, so the readout goes under the point.
+    expect(placed(110, 130)).toBe(132);
+    // A plot's point is a column its height. With no room above or below it inside the view, the readout stands over the view's top.
+    expect(placed(100, 300)).toBe(100);
+    expect(placed(110, 290)).toBe(100);
+  });
   it('is centred on its point, inside its room, and at its start where it is wider', () => {
     expect(centred(50, 20, 0, 100)).toBe(40);
     expect(centred(5, 20, 0, 100)).toBe(0);

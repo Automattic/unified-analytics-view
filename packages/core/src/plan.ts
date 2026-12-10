@@ -5,7 +5,7 @@ import { formats, orList, rangeOf, timeOf } from './format.ts';
 import { notInCatalog } from './inputs.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, presetNames, usesPrevious } from './presets.ts';
-import { checkReads } from './reads.ts';
+import { READS, checkReads } from './reads.ts';
 import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, xDimOf } from './scene.ts';
 import { filterSaid, tldrProse } from './prose.ts';
 import { LAYER_FIELDS, MARKS, QUERY_FIELDS, SPEC_FIELDS, baseOf } from './types.ts';
@@ -104,8 +104,8 @@ function checkLayers(layers: Layer[], q: Query, catalog: Catalog, result: Result
     // In rows a colour says which rows go together, so it is the rows' own dimension or something the engine says of it,
     // or it says how much, as a metric on the ramp does in a plot: a row's bar is the plot's, turned (Decided 44 and 47).
     // A stacked bar is the one mark that is divided there: by the query's other dimension, into a series for each of its values.
-    const { x: lx, y: ly, color: lc } = l.encode || {}, divided = l.mark === 'bar' && !!l.stack && by.indexOf(lc as string) >= 0;
-    if (l.mark !== 'cell' && !divided && isDim(catalog, ly) && !isDim(catalog, lx) && typeof lc === 'string' && baseOf(lc) !== ly && !isMetric(catalog, lc)) throw new Error('Layer ' + (i + 1) + ' is in rows by "' + ly + '" and encodes "' + lc + '" on color. A row is painted by its own dimension, for a colour each, by a companion the result returns with it, for rows that go together, or by a metric, a step of the ramp for each row\'s value. Encode "' + ly + '" or one of the query\'s metrics on color, or remove it.' + (l.mark === 'bar' && by.indexOf(lc) >= 0 ? ' To divide each row\'s bar by "' + lc + '", give the layer "stack".' : ''));
+    const { x: lx, y: ly, color: lc } = l.encode || {}, divided = l.mark === 'bar' && !!l.stack && by.indexOf(lc as string) >= 0, shades = !!READS.rows?.[l.mark]?.color?.includes('metric');
+    if (l.mark !== 'cell' && !divided && isDim(catalog, ly) && !isDim(catalog, lx) && typeof lc === 'string' && baseOf(lc) !== ly && !isMetric(catalog, lc)) throw new Error('Layer ' + (i + 1) + ' is in rows by "' + ly + '" and encodes "' + lc + '" on color. A row is painted by its own dimension, for a colour each, by a companion the result returns with it, for rows that go together' + (shades ? ', or by a metric, a step of the ramp for each row\'s value. Encode "' + ly + '" or one of the query\'s metrics on color, or remove it.' : '. Encode "' + ly + '" on color, or remove it.') + (l.mark === 'bar' && by.indexOf(lc) >= 0 ? ' To divide each row\'s bar by "' + lc + '", give the layer "stack".' : ''));
     // A size on a bar is its column's width, which is a share of a whole: so the plot is one of shares, column by column.
     if (l.mark === 'bar' && l.encode?.size != null && !(isDim(catalog, lx) && isDim(catalog, lc) && lc !== lx && l.stack === 'normalize')) throw new Error('Layer ' + (i + 1) + ' is a bar with ' + JSON.stringify(l.encode.size) + ' on size, which makes each column as wide as its share of the engine\'s total. That is read in a plot of shares: a dimension on x, the query\'s other dimension on color, and stack: "normalize". Add what is missing, or remove "size".');
     Object.entries(l.encode || {}).forEach(([ch, f]) => {

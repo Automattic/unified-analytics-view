@@ -2,6 +2,12 @@
 @import '@unified-analytics/tokens/fonts/ans-mono.css';
 @import '@unified-analytics/tokens/fonts/ans-mono-scroll.css';
 
+/* For David's eye: Ans Mono's true descenders (1.6.0, its ss02), set by the host as Spacefast would set them. A name
+ * for the set is given to Ans Mono alone, so the page's own face, which may have an ss02 of its own (Inter's draws
+ * other letters), is left as it is; the name is inherited into each view like any of the font's properties. */
+@font-feature-values "Ans Mono" { @styleset { descenders: 2; } }
+ua-view { font-variant-alternates: styleset(descenders); }
+
 /* What a view paints with is the token package's charts tier (config/charts.tokens.json). */
 :root { color-scheme: light dark; }
 :root[data-theme="light"] { color-scheme: light; }

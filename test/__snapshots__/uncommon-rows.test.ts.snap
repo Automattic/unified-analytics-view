@@ -1251,9 +1251,10 @@ exports[`the sweep, for the samples of step 4 > golden scenes > marimekko, at ea
       "rules": [
         "axes",
         "labels",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
         "split": "plain",
       },
     },
@@ -2664,9 +2665,10 @@ exports[`the sweep, for the samples of step 4 > golden scenes > ohlc, at each ro
       "rules": [
         "axes",
         "mid-tick",
+        "beside",
       ],
       "set": {
-        "arrange": "side",
+        "arrange": "over",
       },
     },
   ],

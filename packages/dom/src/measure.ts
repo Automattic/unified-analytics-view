@@ -1,4 +1,4 @@
-import { FIT_RULES, fitTo, type FitRule, type NumberSizes, type Room } from '@unified-analytics/core';
+import { FIT_RULES, arranged, fitTo, type Fit, type FitRule, type NumberSizes, type Room, type Rooms } from '@unified-analytics/core';
 
 /* The measured pass: what a container query cannot ask, because the need is the size of the content itself.
  * It reads sizes and writes attributes, and the stylesheet does the hiding. It never rebuilds the scene.
@@ -17,8 +17,19 @@ import { FIT_RULES, fitTo, type FitRule, type NumberSizes, type Room } from '@un
  * and the pointer runs the rest of it past. */
 export function fitNumber(room: Room, sizes: NumberSizes, rules: FitRule[] = FIT_RULES): string | null {
   const fit = fitTo({ layout: 'none', parts: ['number'], nodes: [] }, { view: room, number: sizes }, rules);
-  if (fit.parts.includes('prose')) return null;
-  return [fit.set.number === 'small' ? 'small short' : fit.set.number, fit.set.delta && 'delta-short', fit.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' ');
+  return fit.parts.includes('prose') ? null : formOf(fit);
+}
+/** The number's `data-fit`, as the rules have set it. */
+const formOf = (fit: Fit): string => [fit.set.number === 'small' ? 'small short' : fit.set.number, fit.set.delta && 'delta-short', fit.hidden.includes('number.note') && 'no-note'].filter(Boolean).join(' ');
+
+/** What the rules make of a number that the stylesheet has set beside its marks, at the sizes the ruler read: the
+ * rules of the number with its marks that hold there (core's `arranged`), by their ids, and the number's `data-fit` as
+ * its own rules then set it, which is null where the view falls to its prose. Null where none holds: the number stays
+ * beside its marks, as its layout sets it. The scene and the marks are the view's own, so each rule is asked only of
+ * the view it is for. */
+export function fitBeside(scene: Parameters<typeof fitTo>[0], marks: string[], room: Rooms & { number: NumberSizes }, rules: FitRule[] = FIT_RULES): { held: string[]; number: string | null } | null {
+  const fit = fitTo(scene, room, rules, { marks }), held = fit.held.filter((h) => arranged(h.rule)).map((h) => h.rule.id);
+  return held.length ? { held, number: fit.parts.includes('prose') ? null : formOf(fit) } : null;
 }
 
 /** A label's extent along its axis, and its rank: a ranked label is given up before an unranked one. */
@@ -61,13 +72,15 @@ export function apart(ys: number[], line: number, room: number): (number | null)
 export function readNumber(ruler: HTMLElement[]): NumberSizes {
   const child = (el: Element, cls: string) => el.querySelector<HTMLElement>(':scope > .' + cls);
   const size = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return { inline: r.width, block: r.height }; };
-  const first = ruler[0]!, delta = child(first, 'uav-f-value'), note = child(first, 'uav-f-tick'), rtl = getComputedStyle(first).direction === 'rtl';
+  const inset = (el: HTMLElement, line: HTMLElement) => { const box = el.getBoundingClientRect(), l = line.getBoundingClientRect(); return rtl ? box.right - l.right : l.left - box.left; };
+  const first = ruler[0]!, rtl = getComputedStyle(first).direction === 'rtl', delta = child(first, 'uav-f-value'), note = child(first, 'uav-f-tick');
   return {
     forms: ruler.flatMap((el) => {
       const value = child(el, 'uav-f-display'), sub = child(el, 'uav-f-tick'), box = el.getBoundingClientRect(), v = value?.getBoundingClientRect();
-      return v ? [{ fit: el.dataset.fit || '', inline: v.width + 2 * (rtl ? box.right - v.right : v.left - box.left), block: box.height - (sub ? size(sub).block : 0) }] : [];
+      return v ? [{ fit: el.dataset.fit || '', inline: v.width + 2 * inset(el, value!), block: box.height - (sub ? size(sub).block : 0) }] : [];
     }),
-    delta: delta && child(delta, 'uav-short') ? size(delta).inline : null,
+    // The change's line has the room the value's has: the number's own, less what stands clear on each side of it.
+    delta: delta && child(delta, 'uav-short') ? size(delta).inline + 2 * inset(first, delta) : null,
     // A number on a screen is padded by a cell (dots.ts), which is where the cell is read: the stylesheet rounds it, and this does not round it again.
     ...(first.querySelector('.uav-glyphs') && { screen: parseFloat(getComputedStyle(first).paddingBlockStart) }),
     note: note && size(note),

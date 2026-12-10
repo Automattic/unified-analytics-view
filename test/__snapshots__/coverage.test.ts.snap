@@ -20295,8 +20295,12 @@ exports[`golden scenes > shaded, at each room 1`] = `
         "rows",
         "ramp",
       ],
-      "rules": [],
-      "set": {},
+      "rules": [
+        "ramp",
+      ],
+      "set": {
+        "ramp": "strip",
+      },
     },
   ],
   [

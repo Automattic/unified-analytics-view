@@ -150,6 +150,10 @@ export const FIT_RULES: FitRule[] = [
     hide: PLOT, show: ['number'] },
   // A divided row's legend is whole while the rows have three of their own over it, and its one line goes where it would leave no two rows.
   ...legend('rows', 2 * LEAST.row + LEAST.rowGap, LEAST.dividedRows),
+  // Rows painted by a metric have the ramp for their key, under them. It goes with the rows and not before: short of
+  // a grid's keys' width it is the thin strip of every step, its two ends still numbered.
+  { id: 'ramp',      layout: 'rows',      has: 'ramp', container: 'view', needs: { inline: LEAST.gridKeys.inline },
+    hide: [], set: { ramp: 'strip' } },
   // After the legend's rules, as every layout's is: where two rules say otherwise of a part the later one wins, and the one that takes the marks has the last word.
   { id: 'marks',     layout: 'rows',      container: 'view', needs: { inline: LEAST.label, block: LEAST.row },        // the label, and one row: a surface shows whole rows, so a box shorter than one shows none. The value's room is measured, and each ranked column's
     hide: ROWS, show: ['number'] },

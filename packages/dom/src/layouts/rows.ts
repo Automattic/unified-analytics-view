@@ -7,7 +7,7 @@ import { IN_BOX, NUMBER_ALONE, em, type LayoutPainter } from '../layout.ts';
 import { TRACK_CSS, TRACK_FIT, trackMark } from './track.ts';
 import { paintPaths } from './points.ts';
 import { paintUnitKey } from '../chrome/unit.ts';
-import { paintRamp } from '../chrome/ramp.ts';
+import { RAMP_STRIP, paintRamp } from '../chrome/ramp.ts';
 
 /* A dimension on y: a row for each of its values. The body is one grid, with a track for the label, which gives way,
  * and one for each column of values, sized by its content. The headers and every row are subgrids of it, so a column
@@ -68,7 +68,7 @@ const css = `
 :is(.uav-row, .uav-columns) > [data-rank] { max-inline-size: max(0px, ${short}); padding-inline: min(${em(PAD)}, max(0px, ${short})); }
 .uav[data-layout="rows"] :is(.uav-legend, .uav-legend-top) { grid-column: 1 / -1; grid-row: 3; }
 /* The ramp of a list whose bars or dots a metric paints (chrome/ramp.ts): a line of its own under the rows, as a divided list's legend is. */
-.uav[data-layout="rows"] .uav-ramp { grid-column: 1 / -1; grid-row: 3; padding-inline: ${em(PAD)}; }
+.uav[data-layout="rows"] .uav-ramp { grid-column: 1 / -1; grid-row: 4; padding-inline: ${em(PAD)}; }
 .uav[data-layout="rows"] .uav-ramp:empty { display: none; }
 /* What runs down a list from row to row (core's \`track\` part): the plot's lines and areas, drawn by the plot's painter
  * in one SVG laid over the tracks of all the rows and turned on its side. A place along a plot's x is then a place down
@@ -116,7 +116,7 @@ export const rows: LayoutPainter = {
   // And with no legend left, a divided row's series are in one paint, parted by their gaps.
   // The wrap clips whole rows, so a box shorter than one row shows none: under a row's height the list goes and the
   // number stands in, as it does under the width. Both are the `marks` rule's needs, in core.
-  fit: { ...LEGEND_FIT, marks: NUMBER_ALONE, ...TRACK_FIT },
+  fit: { ...LEGEND_FIT, ramp: RAMP_STRIP, marks: NUMBER_ALONE, ...TRACK_FIT },
 
   paint(body, scene, rules) {
     const head = ensure(body, 'div', 'uav-columns'), list = ensure(body, 'div', 'uav-rows'), by = new Map<string, SceneNode[]>();

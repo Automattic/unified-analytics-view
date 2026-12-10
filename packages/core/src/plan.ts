@@ -256,7 +256,12 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   if (only) p.text += ' ' + F.say('filtered', { filter: only });
   if (result.meta.empty || (M.instant && !result.rows.length)) {
     if (M.instant || !layers.length) { p.layout = 'none'; p.layers = []; p.tldrValue = true; p.guides = {}; }
-    else { p.layout = 'notice'; p.layers = []; p.guides = {}; p.tldrValue = false; }
+    else {
+      // A list that has nothing says which things it has none of, by the dimension down its rows.
+      const listed = laid === 'rows' ? layers.map((l) => l.encode && l.encode.y).find((f) => isDim(catalog, f) && catalog.dimensions[f as string]!.type === 'categorical') as string | undefined : undefined;
+      p.layout = 'notice'; p.layers = []; p.guides = {}; p.tldrValue = false;
+      if (listed) p.listed = listed;
+    }
   }
   // The headers of a row's columns are the key to the columns under them, and a list of one column has none.
   if (p.layout === 'rows' && columnsOf(catalog, p.layers).length < 2) delete p.guides.columns;
@@ -267,7 +272,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   return {
     preset: spec0.use && !spec0.layers ? spec0.use : null, layout: p.layout,
     layers: p.layers.map((l) => Object.assign({}, l, { role: roleOf(l) })),
-    guides: p.guides, tldrValue: p.tldrValue, share: p.share, dropped, text: p.text, ...(p.locale != null && { locale: p.locale }), ...(p.words && { words: p.words }), ...(readout.length > 0 && { readout }),
+    guides: p.guides, tldrValue: p.tldrValue, share: p.share, dropped, text: p.text, ...(p.locale != null && { locale: p.locale }), ...(p.words && { words: p.words }), ...(p.listed && { listed: p.listed }), ...(readout.length > 0 && { readout }),
   };
 }
 

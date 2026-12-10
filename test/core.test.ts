@@ -355,10 +355,12 @@ describe('the one-line legend\'s key', () => {
 describe('the words are the catalog\'s label and the query\'s dimension', () => {
   // Core knows no name, so a view of page views that is empty says so of page views, and never of visits or people.
   const texts = (name: string, sc: (typeof scenarios)[number]) => { const { plan, ratio: scene } = run(specs[name]!, 346, null, sc); return [plan.text, ...scene.nodes.filter((n) => scene.parts.includes(n.part)).flatMap((n) => (n.key === 'sub' || n.key === 'notice' ? [(n as { text: string }).text] : []))]; };
-  it('an empty range is said of its metric, the label first', () => {
+  it('an empty range is said of its metric, the label first, and over its range', () => {
     expect(texts('total', 'empty')).toEqual(['Page views: nothing recorded in the last 28 days.', 'Page views: nothing yet']);
-    expect(texts('pages', 'empty')[1]).toBe('Page views: nothing in this period yet');
-    expect(texts('trend', 'empty')[1]).toBe('Visitors: nothing in this period yet');
+    expect(texts('trend', 'empty')[1]).toBe('Visitors: nothing recorded in the last 28 days');
+  });
+  it('an empty list says which things it has none of', () => {
+    expect(texts('pages', 'empty')[1]).toBe('No pages in the last 28 days');
   });
   it('an instant metric is said by its label and the query\'s dimension', () => {
     expect(texts('live', 'typical')).toEqual(['Present now: 7 right now.', 'right now']);

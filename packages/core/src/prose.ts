@@ -1,13 +1,19 @@
 import { formats, type Formats } from './format.ts';
-import type { Catalog, MetricDef, Query, Result, Row, Where } from './types.ts';
+import type { Catalog, DimensionDef, MetricDef, Query, Result, Row, Where } from './types.ts';
 
 /* What a view says in words. Each is made of the catalog's labels, the engine's figures and the view's own words
  * (words.ts), so it holds for a metric that counts no visits and for a host with no pages: core knows no name. The
  * words are `F`'s, which are its container's where it hands any, and English where a caller hands none. */
-/** An empty range, under its zero: "Revenue: nothing yet". In place of the marks, with `period`: "Revenue: nothing in
- * this period yet". The label leads and is not made a noun of, so one that is a phrase reads too. */
-export function emptyNote(metric: MetricDef, period = false, F: Formats = formats()): string {
-  return F.say(period ? 'nothingInPeriod' : 'nothingYet', { metric: metric.label });
+/** An empty range, under its zero: "Revenue: nothing yet". The label leads and is not made a noun of, so one that is a
+ * phrase reads too. */
+export function emptyNote(metric: MetricDef, F: Formats = formats()): string {
+  return F.say('nothingYet', { metric: metric.label });
+}
+/** An empty range, in place of the marks, over the range the answer names: a list says what it has none of, "No pages
+ * in the last 28 days", since a dimension's label is a noun; any other view its metric, "Revenue: nothing recorded in
+ * the last 28 days", the sentence's clause. Neither says "yet" of a range that has ended. */
+export function emptyNotice(metric: MetricDef, result: Result, listed: DimensionDef | undefined, F: Formats = formats()): string {
+  return listed ? F.say('noneListed', { dimension: listed.label, over: over(result, F) }, 0) : F.say('nothingInPeriod', { metric: metric.label, over: over(result, F) });
 }
 /** The range an answer is over, after what it is said of: " in the last 28 days". Empty where the answer names none, as
  * a query may: the sentence reads without it, and no period is made up. A range it cannot say is refused in resolve(). */

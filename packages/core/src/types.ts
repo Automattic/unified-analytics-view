@@ -240,6 +240,9 @@ export interface PlanShape {
   locale?: string;
   /** The container's words (`rules.words`), which the scene is built with as the text was. Absent where it handed none. */
   words?: Partial<Words>;
+  /** In a notice, the dimension the list would have listed, which it says it has none of: "No pages in the last 28 days".
+   * Absent for any other view, which says what is missing by its metric. */
+  listed?: string;
 }
 export interface Plan extends PlanShape {
   preset: string | null;

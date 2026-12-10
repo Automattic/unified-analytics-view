@@ -3,7 +3,7 @@ import { scaleBand, scaleLinear, scalePoint, scaleQuantize } from 'd3-scale';
 import { CHAR_W, formats, orList, type Formats } from './format.ts';
 import { arcD, pathD, steady } from './path.ts';
 import { customMarks, type CustomMark, type MarkView } from './marks.ts';
-import { crossesZero, emptyNote, endsOf, leader, portion, soleLeader } from './prose.ts';
+import { crossesZero, emptyNote, emptyNotice, endsOf, leader, portion, soleLeader } from './prose.ts';
 import { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';
 import { baseOf } from './types.ts';
 import type { ArcNode, Catalog, CircleNode, DimensionDef, Domains, Guides, Layer, Mark, MetricDef, Part, PathNode, PlanShape, Polarity, Query, RectNode, Result, Role, Row, Scene, SceneNode, TextNode } from './types.ts';
@@ -1299,7 +1299,7 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
     value(F.value(known ? n : null, M)); sub(F.say('now'));
     return nodes;
   }
-  if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, false, F)); return nodes; }
+  if (result.meta.empty) { value(F.value(0, M)); sub(emptyNote(M, F)); return nodes; }
   let note: string | null = M.rangeTotal === 'sum of daily' ? F.say('sumOfDaily') : M.target != null ? F.say('target', { value: F.value(M.target, M) }) : null;
   if (by && catalog.dimensions[by]!.type === 'categorical' && rows.length) {
     const top = soleLeader(result, by, m);                                   // with two dimensions a row is a pair, so the leader is the engine's
@@ -1378,7 +1378,7 @@ export function buildScene(p: PlanShape, q: Query, result: Result, catalog: Cata
   const keyTo = (part: 'ramp' | 'size', guide: boolean | undefined) => { if (guide && body.nodes.some((n) => n.part === part)) parts.push(part); };
   if (p.layout === 'notice') {
     parts.push('notice');
-    body.nodes.push({ key: 'notice', part: 'notice', kind: 'text', text: emptyNote(catalog.metrics[q.metrics[0]!]!, true, F), anchor: 'middle', baseline: 'middle', font: 'label', paint: 'ink.muted', layer: 'guide' });
+    body.nodes.push({ key: 'notice', part: 'notice', kind: 'text', text: emptyNotice(catalog.metrics[q.metrics[0]!]!, result, p.listed ? catalog.dimensions[p.listed] : undefined, F), anchor: 'start', baseline: 'middle', font: 'label', paint: 'ink.muted', layer: 'guide' });
   } else if (p.layout === 'cartesian') {
     body = sceneCartesian(catalog, F, p.layers, p.guides, result, (q.by || [])[0]);
     if (p.guides.y && body.nodes.some((n) => n.part === 'y-axis')) parts.push('y-axis');   // a stack about the middle has no value axis

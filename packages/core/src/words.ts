@@ -26,7 +26,8 @@ export const WORDS = {
   nth: { one: '{n}st', two: '{n}nd', few: '{n}rd', other: '{n}th' },
   // The number's note, the key to a unit's glyphs, and what stands in for marks with nothing to draw.
   sumOfDaily: 'Sum of daily counts', target: 'Target {value}', top: 'Top: {name}', eachIs: 'Each is {value}',
-  nothingYet: '{metric}: nothing yet', nothingInPeriod: '{metric}: nothing in this period yet',
+  // A notice says what it has none of and over what range: a list its dimension's values, any other view its metric.
+  nothingYet: '{metric}: nothing yet', nothingInPeriod: '{metric}: nothing recorded{over}', noneListed: 'No {dimension:plural}{over}',
   // The sentence: a metric's clause, what follows it of its change and its target, then what closes it.
   said: '{metric}: {value}{over}', saidNow: '{metric}: {value} right now.', over: ' in the {range}', overNow: ' right now', noFigure: 'no figure',
   saidUp: ', up {change} on the previous period', saidDown: ', down {change} on the previous period',

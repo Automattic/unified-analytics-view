@@ -139,6 +139,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 | `compare` | `"previous"`, or absent |
 | `limit` | The first N values of a categorical dimension |
 | `where` | A filter, by dimension |
+| `through` | A flow through one value, of a query by two dimensions |
 
 **A filter** (Decided 48). Each dimension is held to a value, to any of a list, or to a run. A dimension here need not be in `by`.
 
@@ -153,6 +154,18 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - An answer that is not of its query's filter is refused, so a view never says one thing and shows another.
 - The view says its filter after its sentence: "Filtered to channel Search or Social, and device Mobile."
 - The filter comes before the ranking and the limit. One that holds for nothing is an empty answer that still says its filter.
+
+**A flow through one value** (Decided 98). A query by two dimensions whose values are of one kind, a page and the page each view of it came from, can ask for the pairs whose source or target holds one value: where a page's visitors came from, and where they went next. It is no filter: `where` joins dimensions by "and", and this is the pairs on either side of the value.
+
+```json
+{ "metrics": ["pageviews"], "by": ["came_from", "page"], "through": { "page": "/pricing" } }
+```
+
+- It names one dimension of `by` and one of its values. The engine answers the pairs that come to that value and the pairs that leave it, and carries it back as `meta.through`.
+- Its totals are the value's own: the page views the page had. Each value's total in `totalsBy` is over the pairs of the answer, so the page's is what came to it on one side and what it led to on the other.
+- No session is needed, nor asked: each view of a page has the page it came from. So the two sides are joined at the value and nowhere else, and a flow through it never says who went both ways.
+- An answer that is not of its query's `through` is refused, as one not of its filter is. The view says it after its sentence: "Through page /pricing."
+- `link` draws the value in a column of its own between the two (section 7). Spacefast's query API has no internal referrer yet, as a breakdown or a filter, so its answers cannot ask it (`docs/api-proposal.md`).
 
 **A result:**
 
@@ -363,7 +376,7 @@ Glyphs are counted, so they are never drawn smaller than can be told apart: shor
 - every scene it builds is valid against `scene/0`: paint tokens, unique keys, and no field of its own;
 - at every room it shows something, and in the least it is its number, or the view it gave way to is.
 
-There are three: `geo`, a map (`packages/geo`); `link`, a Sankey of one step (`packages/flow`); and `partition`, a treemap (`packages/partition`). A custom mark gives core a scene in ratios and its fit rules, and gives a surface a painter. It takes one layer, alone in its view, with the plot's `text` over it where it offers its places.
+There are three: `geo`, a map (`packages/geo`); `link`, a Sankey of one step or of two through a value (`packages/flow`); and `partition`, a treemap (`packages/partition`). A custom mark gives core a scene in ratios and its fit rules, and gives a surface a painter. It takes one layer, alone in its view, with the plot's `text` over it where it offers its places.
 
 **What moves a mark into core (Proposed).** It is drawn in the views of more than one product. It takes the plot's marks over it. It needs no dependency core does not have. Its fit rules are ladders of parts core already has. What moves a core mark out is the reverse, and `unit` is the one to watch.
 
@@ -507,7 +520,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
 
 A tile map is the same mark with other shapes. A spec may not say which shapes to draw, since that would be a presentation switch, so a page registers the mark once for each set, under a name each, and a painter for that name: `registerGeo(shapes, { name: "geo-tiles" })` and `registerPainter(geoPainterAs("geo-tiles"))`.
 
-**A Sankey of one step (`link`).** A query by two dimensions: `x` is the source, `y` the target and `size` the metric. A node is as tall as the engine's total for it, so the result needs `totalsBy`. Short of the room its names need it becomes the `heatmap` of the same query.
+**A Sankey of one step (`link`).** A query by two dimensions: `x` is the source, `y` the target and `size` the metric. A node is as tall as the engine's total for it, so the result needs `totalsBy`. Short of the room its names need it becomes the `heatmap` of the same query. A query with `through` is a Sankey of two steps (Decided 98): the value it names stands in a column of its own between the two, as tall as the larger of its totals as a target and as a source, named across its node, with the ribbons that come to it on its left and those that leave it on its right. Any other value on both sides, a page that led to it and that it led to, is a node on each, so the picture never loops.
 
 ```json
 { "query": { "metrics": ["visitors"], "by": ["channel", "landing"] },
@@ -604,7 +617,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 | Preset | The query needs | Draws |
 |---|---|---|
 | `choropleth` | One dimension whose values are region keys | A map, each region filled by the metric on the sequential ramp |
-| `sankey` | Two dimensions, the source and then the target, and `totalsBy` in the result | A Sankey of one step: a node for each value, and a ribbon for each pair |
+| `sankey` | Two dimensions, the source and then the target, and `totalsBy` in the result | A Sankey of one step: a node for each value, and a ribbon for each pair. With `through`, of two steps, through the value it names |
 | `treemap` | Two categorical dimensions, a parent and its children, and `totalsBy` in the result | A box divided by area among the first dimension's values, and each part divided again among the second's (`packages/partition`) |
 | `pair-list` | Two categorical dimensions | Rows, one for each pair, named by both. What a treemap of two dimensions becomes below the room it needs |
 
@@ -1034,6 +1047,7 @@ Each entry is the decision, in a sentence or two, with the section that says the
 94. Labels give way by one set of rules (David, 2026-12-09, reviewing PR 72; 92 is PR 66's and 93 PR 70's). A label is not given up for being long or for standing near an edge. Every label in or about the marks goes down the steps of section 10.5 no further than its room makes it: whole, moved inward and never off its point, cut with an ellipsis to no fewer than three characters, marked by an ellipsis alone, and given up last. What a label says (`says` on its node: `tick`, `name` or `value`) decides how far it may go: only a name is cut or marked, a figure is never cut, and a label in a stack is not cut across its line. A crowded line keeps as many names read as it can, so a marker stands in only where it costs no other name, and a line, a free set and a stack are marked all or none; where marking and an even sample keep as many read, marking stands. A label cut or marked is said whole on a tooltip where the pointer is over it. Each look was decided as built: the marker is "…" in the label's own face and paint, a category's names under narrow bars are cut and marked before they are thinned, and the names round a rim that its fit rule leaves out are marked. The rules are `packages/core/src/labels.ts`, held by `test/labels.test.ts` and `test/dom-labels.test.ts`. A cut or marked form of the Figma `Plot label` set is owed, as is a way to a label's whole words from the keyboard where it names no datum.
 95. A line stops at the last whole bucket (David, 2026-12-07, who asked that an unfinished day not look as if it were falling to nothing). In a plot, a line's unfinished bucket is a dot at its own value, joined to nothing: the dashed stroke from the last whole bucket to it was read as the line falling, when the day was only not full yet. The dot is the line's own path, of one point, so it is the series' to a reader, a legend and the keys, and it takes no dash and no pattern, since a dash has nothing to run along there. Its value is the engine's and is still said "so far". Nothing is projected: where the day will end is a figure, and a figure is the engine's. An engine that comes to send one, as a companion on the unfinished row, is a later step and is asked of no API yet. A line down a list or about a centre, and one that joins the points of two metrics, keep the dashed stroke, and a stacked area keeps its faded piece.
 96. Marks may not hide one another where they lie in one place (David, 2026-12-09, on PR 71; it settles Open 28). A tint is seen through in every theme, at 70% of its `-soft` colour (`WASH`), and a mark at full paint is not: a mark lies over another only as a figure on its ground, a line on its area, a dot on its line, a box on its whiskers, a bar on its range, and hides only what lies within it. Nothing in a spec says either. He found the behaviour better, where the layers can be seen through, and the tint itself not ideal: what colour a tint is, standing alone, is the colour system's to solve, and not this rule's.
+98. A query may ask for a flow through one value, as `through` (David, 2026-12-10, from Spacefast's Stats drill-down, which wants where a page's visitors came from and where they went next). The data is there with no session: each view of a page has the page it came from, so the pairs through a page are referrer pairs. It is a field of its own and not `where`, which joins dimensions by "and" (Decided 48): this is the pairs on either side of one value, and its totals are that value's own. `link` draws the value in a middle column (section 7). The alternative, two one-step Sankeys each with its own `where`, needed no field and drew the page twice, with nothing centred. Spacefast's query API is asked for the internal referrer, as a breakdown and a filter, before its answers can carry one (`docs/api-proposal.md`).
 
 ### Open
 

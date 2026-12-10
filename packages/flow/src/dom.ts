@@ -37,8 +37,10 @@ const css = `
 .uav[data-layout="link"] .uav-labels span { inset-block-start: clamp(0.7em, var(--uav-y) * 100%, 100% - 0.7em); translate: 0 calc(-50% + var(--uav-shift, 0px));
   ${PLOT_LABEL} ${cut('45%')} padding-inline: ${em(NODE + LABEL)}; }
 .uav[data-layout="link"] .uav-labels span[data-anchor="end"] { justify-self: end; }
-/* The page a flow runs through is named across its node, in the middle column, over the ribbons' ends. */
-.uav[data-layout="link"] .uav-labels span[data-anchor="middle"] { justify-self: center; padding-inline: 0; }`;
+/* The page a flow runs through is named across its node, in the middle column, over the ribbons' ends. With it the
+ * names at the sides are cut at a quarter of the part, and its own at a fifth, so no two meet across, whatever their heights. */
+.uav[data-layout="link"] .uav-labels:has(> [data-anchor="middle"]) > span { ${cut('25%')} }
+.uav[data-layout="link"] .uav-labels span[data-anchor="middle"] { justify-self: center; padding-inline: 0; ${cut('20%')} }`;
 
 export const linkPainter: LayoutPainter = {
   layout: 'link',

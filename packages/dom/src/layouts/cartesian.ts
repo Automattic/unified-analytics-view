@@ -1,5 +1,5 @@
 import { BARE_PAD, PLOT_TOP, POINT_INSET, X_AXIS_BLOCK, type LineNode, type PathNode, type RectNode, type SceneNode, type TextNode } from '@unified-analytics/core';
-import { ensure, ensureSvg, keyed, prop, text } from '../dom.ts';
+import { ensure, ensureSvg, keyed, prop, svg as svgEl, text } from '../dom.ts';
 import { paintAxes, thinAxis } from '../chrome/axes.ts';
 import { SPLIT_PLAIN, paintLegend } from '../chrome/legend.ts';
 import { paintRamp } from '../chrome/ramp.ts';
@@ -137,13 +137,21 @@ export const cartesian: LayoutPainter = {
     body.toggleAttribute('data-mass', !!scene.detail);
     const plot = paintAxes(body, scene, true), labels = ensure(body, 'div', 'uav-labels');
     paintLegend(body, scene);
-    // ponytail: paint order is fixed at grid, bars, paths, then rules and labels, whatever the layer order.
-    // One SVG per run of paths if a spec ever draws an area over bars.
-    const loads = !plot.querySelector(':scope > svg');
+    // Paint order is fixed, whatever the layer order: grid, the paths of context layers, bars, the other paths, then
+    // rules and labels. Context is supporting ink (a band, the area under a line), so it stands behind every mark.
+    const nodes = scene.nodes, paths = nodes.filter((n): n is PathNode => (inPlot(n) || n.part === 'points') && n.kind === 'path');
+    const ground = paths.filter((n) => n.role === 'context'), marks = paths.filter((n) => n.role !== 'context');
+    const loads = !plot.querySelector(':scope > svg:not(.uav-under)');
     const grid = ensure(plot, 'div', 'uav-grid'), bars = ensure(plot, 'div', 'uav-bars'), svg = ensureSvg(plot), hatch = ensure(plot, 'div', 'uav-hatch'), refs = ensure(plot, 'div', 'uav-refs');
-    if (loads) for (const el of [svg, hatch]) { el.setAttribute('data-draw', ''); once(el, ['data-draw']); }
+    // The SVG under the bars is made when a context path is first drawn, and kept from then on.
+    let under = plot.querySelector<SVGSVGElement>(':scope > svg.uav-under');
+    if (!under && ground.length) {
+      under = plot.insertBefore(svgEl('svg'), bars); under.setAttribute('class', 'uav-under');
+      under.setAttribute('viewBox', '0 0 100 100'); under.setAttribute('preserveAspectRatio', 'none'); under.setAttribute('aria-hidden', 'true');
+    }
+    if (loads) for (const el of [under, svg, hatch]) if (el) { el.setAttribute('data-draw', ''); once(el, ['data-draw']); }
     labels.setAttribute('aria-hidden', 'true');
-    const nodes = scene.nodes, texts = (part: string) => nodes.filter((n): n is TextNode => n.part === part && n.kind === 'text');
+    const texts = (part: string) => nodes.filter((n): n is TextNode => n.part === part && n.kind === 'text');
     const line = (el: HTMLElement | SVGElement, n: LineNode) => {
       const [on, off] = (n.dash || '').split(' ');
       el.classList.add('uav-line'); el.toggleAttribute('data-dash', !!n.dash);
@@ -162,9 +170,9 @@ export const cartesian: LayoutPainter = {
       el.toggleAttribute('data-beside', here > 1 || (scene.scale === 'linear' && n.series != null)); el.toggleAttribute('data-stacked', all > here);
     });
     // A path that joins the points of two metrics is in their part, `points`, and is drawn in the same SVG, under the dots.
-    const paths = nodes.filter((n): n is PathNode => (inPlot(n) || n.part === 'points') && n.kind === 'path');
-    paintPaths(svg, paths);
-    paintHatch(hatch, [svg], paths.filter((n) => n.fill), 'scale(.01)');
+    if (under) paintPaths(under, ground);
+    paintPaths(svg, marks);
+    paintHatch(hatch, under ? [under, svg] : [svg], paths.filter((n) => n.fill), 'scale(.01)');
     keyed(refs, nodes.filter((n): n is LineNode | TextNode => inPlot(n) && ((n.kind === 'line' && n.layer === 'data' && n.row == null) || n.kind === 'text')), (n) => (n.kind === 'line' ? 'i' : 'span'), (el, n) => {
       if (n.kind === 'line') return line(el, n);
       text(el, n); prop(el, '--uav-t', n.y); el.toggleAttribute('data-halo', !!n.halo);

@@ -141,6 +141,22 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('paints a context layer behind the bars, whatever its mark and wherever the spec lists it', async () => {
+    // A band of the typical range under a day's bars: an opaque tint painted over them hides their tops.
+    const band = { mark: 'area', encode: { x: 'date.day', y: 'response_time@lower', y2: 'response_time@upper' }, role: 'context' };
+    const bars = { mark: 'bar', encode: { x: 'date.day', y: 'response_time' } };
+    for (const layers of [[band, bars], [bars, band]]) {
+      const spec = { spec: 'view/0', title: 'Response time', query: { metrics: ['response_time'], by: ['date.day'], range: '28d' }, layers };
+      const view = await drawn({ spec, result: runQuery(spec.query as Spec['query'], 'typical'), catalog });
+      const plot = view.shadowRoot!.querySelector('.uav-plot')!, order = [...plot.children];
+      const area = plot.querySelector('path[data-fill]')!, under = order.find((c) => c.contains(area))!;
+      expect(order.indexOf(under)).toBeLessThan(order.indexOf(plot.querySelector(':scope > .uav-bars')!));
+      // Nothing of the band is left in the SVG over the bars, where the plot's lines stay.
+      expect(plot.querySelectorAll('svg:not(.uav-under) path[data-fill]')).toHaveLength(0);
+      view.remove();
+    }
+  });
+
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

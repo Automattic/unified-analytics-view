@@ -40,6 +40,8 @@ export const WORDS = {
   // What an answer is filtered to: a dimension held to values, or between two of them.
   filtered: 'Filtered to {filter}.', held: '{dimension:lower} {values}', heldFrom: '{dimension:lower} from {from}',
   heldFromTo: '{dimension:lower} from {from} to {to}', heldUpTo: '{dimension:lower} up to {to}',
+  // What a flow's answer runs through: where its visitors came from, and where they went next (Decided 98).
+  through: 'Through {dimension:lower} {value}.',
   or: ' or ', comma: ', ', and: ', and ',
   // The readout, the table and the notes.
   soFar: 'so far', notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',

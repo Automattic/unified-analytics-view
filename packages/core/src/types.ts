@@ -69,7 +69,13 @@ export interface Query {
   /** A filter: the answer is of the rows where every dimension named here holds what is said of it. The engine applies
    * it and says so on its answer (`meta.where`): core filters no row. A dimension here need not be in `by`. */
   where?: Where;
+  /** A flow through one value (Decided 98): with two dimensions in `by` whose values are of one kind, a page and the
+   * page before it, the answer is of the pairs whose source or target holds this value, and its totals are the value's
+   * own. One dimension of `by`, to one of its values. The engine applies it and says so (`meta.through`). */
+  through?: Through;
 }
+/** The one dimension and value a query's flow runs through. */
+export type Through = Record<string, string | number>;
 /** What a filter holds one dimension to: one of its values, any of a list of them, or every one from a value to
  * another, both included, as the engine names and orders them. A run is of a time or a number. */
 export type Held = string | number | (string | number)[] | { from?: string | number; to?: string | number };
@@ -88,8 +94,8 @@ export interface Result {
    * the facet's views would take alone, so they are read against one another. `facets` sets it; an engine does not send it. */
   domains?: Domains;
   /** `where` is the filter the answer is of, as the query asked it: a view says it after its sentence, and `resolve`
-   * refuses an answer that is not of its query's. */
-  meta: { range?: string; compare: string | null; notes: string[]; empty?: boolean; where?: Where };
+   * refuses an answer that is not of its query's. `through` is the value a flow answer runs through, likewise. */
+  meta: { range?: string; compare: string | null; notes: string[]; empty?: boolean; where?: Where; through?: Through };
 }
 export type Domains = Record<string, [number, number]>;
 
@@ -117,7 +123,7 @@ export type Role = (typeof ROLES)[number];
 /** The fields a spec, its query and a layer take. One that is not among them is refused by name (resolve): a size or a
  * switch in a spec, or a filter written under another name, would otherwise be read past and the view drawn without it. */
 export const SPEC_FIELDS = ['spec', 'title', 'description', 'use', 'query', 'layers', 'facet', 'readout'] as const;
-export const QUERY_FIELDS = ['metrics', 'by', 'range', 'compare', 'limit', 'where'] as const;
+export const QUERY_FIELDS = ['metrics', 'by', 'range', 'compare', 'limit', 'where', 'through'] as const;
 export const LAYER_FIELDS = ['mark', 'encode', 'series', 'role', 'stack', 'sweep', 'label', 'at', 'align', 'paint'] as const;
 export const LAYER_SERIES = ['previous', 'delta'] as const;
 export const STACKS = ['zero', 'normalize', 'center', 'diverge'] as const;

@@ -42,6 +42,12 @@
             { "type": "array", "items": { "type": ["string", "number"] }, "minItems": 1, "uniqueItems": true },
             { "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "from": { "type": ["string", "number"] }, "to": { "type": ["string", "number"] } } }
           ] }
+        },
+        "through": {
+          "type": "object",
+          "description": "A flow through one value: a query by two dimensions whose values are of one kind, a page and the page before it, asks for the pairs whose source or target holds this value. It names one of the dimensions in by and one of its values. The engine applies it and carries it back as meta.through, and its totals are that value's own. The view says it after its sentence.",
+          "minProperties": 1, "maxProperties": 1,
+          "additionalProperties": { "type": ["string", "number"] }
         }
       }
     },

@@ -9,7 +9,7 @@ import { checkReads } from './reads.ts';
 import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, xDimOf } from './scene.ts';
 import { filterSaid, tldrProse } from './prose.ts';
 import { LAYER_FIELDS, MARKS, QUERY_FIELDS, SPEC_FIELDS, baseOf } from './types.ts';
-import type { Catalog, ContainerRules, Layer, Layout, Plan, PlanShape, PresetLibrary, Query, Result, Scene, Spec, Where } from './types.ts';
+import type { Catalog, ContainerRules, Layer, Layout, Plan, PlanShape, PresetLibrary, Query, Result, Scene, Spec, Through, Where } from './types.ts';
 
 /* The layout a layer's fields ask for: what is on x, on y and on color, first match first. `any` asks nothing of its channel. */
 type FieldKind = 'dimension' | 'metric' | 'any';
@@ -152,6 +152,20 @@ function checkWhere(q: Query, result: Result, catalog: Catalog): void {
   if (filterOf(q.where) !== filterOf(result.meta.where)) throw new Error('The query ' + (Object.keys(q.where || {}).length ? 'filters by where: ' + JSON.stringify(q.where) : 'has no "where"') + ', and the answer says it is of ' + (result.meta.where ? 'where: ' + JSON.stringify(result.meta.where) : 'everything, with no "where" in its meta') + '. An engine that filters says so on its answer, as meta.where. Pass what this query returned, or make query.where the same.');
 }
 
+/** A flow through one value (Decided 98) names one dimension of a query by two, held to one value, and the answer is
+ * refused where it is not of it, as it is for a filter. */
+function checkThrough(q: Query, result: Result): void {
+  const by = q.by || [], [d, ...more] = Object.keys(q.through || {}), at = 'query.through is ' + JSON.stringify(q.through);
+  if (q.through) {
+    if (d == null || more.length) throw new Error(at + ', and a flow runs through one value of one dimension. Name one, as { "' + (by[1] ?? 'page') + '": "/pricing" }, or remove "through".');
+    if (by.length !== 2 || !by.includes(d)) throw new Error(at + ', and a flow runs through a value of one of the two dimensions in query.by, the source and the target. ' + (by.length === 2 ? 'Name "' + by[0] + '" or "' + by[1] + '" there.' : 'Make query.by two dimensions, the source and then the target, with "' + d + '" one of them.'));
+    const v = q.through[d];
+    if (typeof v !== 'string' && typeof v !== 'number') throw new Error(at + ', which holds "' + d + '" to no one value. Write one of its values, or remove "through".');
+  }
+  const said = (t?: Through) => JSON.stringify(Object.entries(t || {}).map(([k, v]) => [k, String(v)]));
+  if (said(q.through) !== said(result.meta.through)) throw new Error('The query ' + (q.through ? 'runs through ' + JSON.stringify(q.through) : 'has no "through"') + ', and the answer says it is ' + (result.meta.through ? 'a flow through ' + JSON.stringify(result.meta.through) : 'of every pair, with no "through" in its meta') + '. An engine that answers a flow through one value says so on its answer, as meta.through. Pass what this query returned, or make query.through the same.');
+}
+
 /** A spec's read-out fields, each once: companions the result returns with one of the query's metrics. One that is said
  * without a place here, a metric of the query's or its period before, is refused by name, with where it is said from:
  * a list that changed nothing would read as though it had. */
@@ -192,7 +206,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   }
   if (!q.metrics || !q.metrics.length) throw new Error('A view needs query.metrics, for example ["visitors"].');
   // A name the catalog does not carry is refused here, once, before anything reads its definition.
-  for (const [kind, where, names, has] of [['metric', 'metrics', q.metrics, catalog.metrics], ['dimension', 'by', q.by || [], catalog.dimensions], ['dimension', 'where', Object.keys(q.where || {}), catalog.dimensions]] as const) for (const f of names)
+  for (const [kind, where, names, has] of [['metric', 'metrics', q.metrics, catalog.metrics], ['dimension', 'by', q.by || [], catalog.dimensions], ['dimension', 'where', Object.keys(q.where || {}), catalog.dimensions], ['dimension', 'through', Object.keys(q.through || {}), catalog.dimensions]] as const) for (const f of names)
     if (!Object.hasOwn(has, f)) throw new Error(notInCatalog(kind, f, has, 'query.' + where));
   // A metric the catalog gives by some dimensions only cannot be answered by another, and is refused before anything is drawn.
   for (const f of q.metrics) {
@@ -203,6 +217,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   }
   checkResult(result);
   checkWhere(q, result, catalog);
+  checkThrough(q, result);
   const m = q.metrics[0]!, M = catalog.metrics[m]!, by = (q.by || [])[0], dropped: string[] = [];
   let layers = (spec.layers || []).slice();
   if (!layers.length && by) throw new Error('This spec has a dimension but no layers, so there is nothing to draw it with. Add "layers", or "use" one of: ' + presetNames(presets).join(', ') + '.');
@@ -255,6 +270,8 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   // What the answer is filtered to is said last, of everything before it: a view of some rows never reads as one of all.
   const only = filterSaid(result.meta.where, catalog, F);
   if (only) p.text += ' ' + F.say('filtered', { filter: only });
+  const [through, value] = Object.entries(result.meta.through || {})[0] ?? [];
+  if (through != null) p.text += ' ' + F.say('through', { dimension: catalog.dimensions[through]!.label, value: F.dimension(value!, catalog.dimensions[through]!) });
   if (result.meta.empty || (M.instant && !result.rows.length)) {
     if (M.instant || !layers.length) { p.layout = 'none'; p.layers = []; p.tldrValue = true; p.guides = {}; }
     else { p.layout = 'notice'; p.layers = []; p.guides = {}; p.tldrValue = false; }

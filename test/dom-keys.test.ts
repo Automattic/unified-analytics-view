@@ -111,6 +111,12 @@ describe('crossMarks', () => {
     expect(last.find((m) => m.role === 'primary')!.text).toMatch(/ so far$/);
     expect(before.filter((m) => m.role === 'primary')).toHaveLength(1);
   });
+  it('says each unfinished day where a range ends on more than one: every dot of the line is the line\'s', () => {
+    const spec = samples.trend!.spec, typical = runQuery(spec.query, 'typical'), result = { ...typical, rows: typical.rows.map((r, i, all) => (i === all.length - 2 ? { ...r, partial: true } : r)) };
+    const plan = resolve(spec, result, catalog), scene = buildScene(plan, spec.query, result, catalog), { rows, split } = rowsAt(scene, spec.query, result);
+    const at = crossMarks(scene, plan.layers, rows, catalog, split);
+    expect(scene.rows!.slice(-2).map((k) => at.get(k)!.filter((m) => m.role === 'primary').map((m) => / so far$/.test(m.text)))).toEqual([[true], [true]]);
+  });
   it('has no comparison where there is no prior period, and nothing for a view that is not a plot of lines', () => {
     expect(marks('trend', 'no-prior').at.get(marks('trend', 'no-prior').scene.rows![0]!)!.map((m) => m.role)).toEqual(['primary']);
     for (const sample of ['pages', 'mix']) expect(marks(sample).at.size).toBe(0);

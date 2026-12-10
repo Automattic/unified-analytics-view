@@ -96,7 +96,7 @@ export interface NumberForm { fit: string; inline: number; block: number }
 export interface NumberSizes {
   /** In the order they are tried: the fullest first. */
   forms: NumberForm[];
-  /** The width of the change's long form. Null when it has no shorter one, or there is no change. */
+  /** The width the change's long form takes: its text, and the cell the number keeps clear on each side of it. Null when it has no shorter one, or there is no change. */
   delta: number | null;
   note: { inline: number; block: number } | null;
   /** The number is in dots, on a screen, which is cut to its room where no form fits: a cell of it, in px. */
@@ -121,7 +121,7 @@ export function numberSizes(nodes: { part: string; key?: string; text?: unknown;
   const block = (DOT_LINES.value + 2 + (delta || note ? 1 : 0) + (delta ? DOT_LINES.delta : 0)) * u, short = value.short ?? value.text;
   return {
     forms: NUMBER_FITS.map((fit) => ({ fit, inline: inline(fit ? short : value.text), block })),
-    delta: delta?.short != null ? delta.text.length * CHAR_W * em : null,
+    delta: delta?.short != null ? delta.text.length * CHAR_W * em + 2 * u : null,
     note: note ? { inline: note.text.length * TICK_W * em, block: DOT_LINES.note * u } : null,
     screen: u,
   };

@@ -208,7 +208,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   checkLayers(layers, q, catalog, result);
   const readout = checkReadout(spec0.readout, q, catalog, result);
   // A time no view can read is refused here, once, before anything is built or painted. fmtTime's error names the forms.
-  for (const d of q.by || []) if (catalog.dimensions[d]?.type === 'time') for (const r of result.rows) if (r[d] != null) timeOf(String(r[d]));
+  for (const d of q.by || []) if (catalog.dimensions[d]?.type === 'time') for (const r of result.rows) if (r[d] != null) timeOf(r[d] as string | number);
   if (result.meta.range) rangeOf(result.meta.range);                   // and a range the prose cannot say, the same way
   if (layers.some(usesPrevious) && (q.compare !== 'previous' || result.totals[m + '@previous'] == null)) {
     const why = q.compare === 'previous' ? ' (no prior data)' : ' (the query has no "compare")';

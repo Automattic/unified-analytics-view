@@ -1,5 +1,6 @@
 import type { FitRule } from './fit.ts';
 import type { Words } from './words.ts';
+import type { Says } from './labels.ts';
 
 /* Catalog: the slice of the semantic model the front end needs.
  * Each `as const` list here is the one source of a union below and of the enum the schemas give it (test/core.test.ts compares them). */
@@ -366,6 +367,10 @@ export interface TextNode extends NodeBase {
   halo?: boolean;
   /** In a grid: the two dimension values it stands at, as a cell's. */
   pair?: [x: string, y: string];
+  /** What a label in or about the marks says, which is how far it may give way where its room is short (labels.ts): a
+   * `tick` of a sample along an ordered axis, a `name` that is the one place something is named, or a `value` said on its
+   * mark. Absent on the text of the number, a list and a legend, which have rules of their own. */
+  says?: Says;
 }
 /** An arc about the centre of the `radial` part. `a0` and `a1` are in turns, clockwise from the top, and below zero to the
  * left of it. `r0` and `r1` are ratios of the part's radius. `d` is drawn about the origin at a radius of 50, so the

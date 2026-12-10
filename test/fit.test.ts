@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, EM, FIT_RULES, PULSE_ROOM, applies, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, numberNeed, numberSizes, type FitRule, type NumberSizes } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, PULSE_ROOM, applies, arranged, arrangedNeed, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, numberNeed, numberSizes, type FitRule, type NumberSizes } from '@unified-analytics/core';
 import { catalog, moreSamples, samples, scenarios } from '@unified-analytics/fixtures';
 import { heights, run, shown, specs, strays, trend, widths } from './helpers.ts';
 
@@ -197,12 +197,12 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
   });
   it('are the container\'s to replace, as every rule is: with none of them the number gives way to nothing', () => {
     expect(at(20, 20, FIT_RULES.filter((r) => !r.of))).toMatchObject({ parts: ['number'], set: {}, held: [] });
-    expect(FIT_RULES.filter((r) => r.of).map((r) => [r.id, r.layout, r.of])).toEqual([['value', 'none', 'value'], ['short', 'none', 'short'], ['delta', 'none', 'delta'], ['note', 'none', 'note'], ['number', 'none', 'number']]);
+    expect(FIT_RULES.filter((r) => r.of).map((r) => [r.id, r.layout, r.of])).toEqual([['beside', 'cartesian', 'beside'], ['under', 'cartesian', 'under'], ['value', 'none', 'value'], ['short', 'none', 'short'], ['delta', 'none', 'delta'], ['note', 'none', 'note'], ['number', 'none', 'number']]);
   });
   it('are asked of any layout, where the number shows alone or over its marks: beside them its layout sets it', () => {
     const ids = (w: number, h: number | null = null, spec = trend) => run(spec, w, h).fit.held.map((x) => x.rule.id).filter((id) => FIT_RULES.some((r) => r.of && r.id === id));
-    // A trend at 250 is its number beside a bare plot, and at 120 its number alone. With its axes it shows no number.
-    expect([run(trend, 250).fit.parts, ids(250), ids(700)]).toEqual([['number', 'plot'], [], []]);
+    // A trend at 260 is its number beside a bare plot, and at 120 its number alone. With its axes it shows no number.
+    expect([run(trend, 260).fit.parts, ids(260), ids(700)]).toEqual([['number', 'plot'], [], []]);
     expect([run(trend, 120).fit.parts, ids(120), ids(100)]).toEqual([['number'], ['delta'], ['value', 'short', 'delta', 'note']]);
     // Over a list, the number that has no room takes the list with it.
     expect([run(specs.live!, 346, 100).fit.parts, run(specs.live!, 346, 30).fit.parts]).toEqual([['number', 'rows'], ['prose']]);
@@ -212,7 +212,7 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
     // A cell is 0.3 em on a whole px, 4 at the default type. Five slots of six and a comma of four, less the last column, and a cell on each side: 35.
     const said = numberSizes(nodes)!;
     expect(said.forms).toEqual([{ fit: '', inline: 140, block: 60 }, { fit: 'short', inline: 116, block: 60 }, { fit: 'small short', inline: 116, block: 60 }]);
-    expect([said.screen, said.note!.block, Math.round(said.delta!), Math.round(said.note!.inline)]).toEqual([4, 16, 158, 110]);
+    expect([said.screen, said.note!.block, Math.round(said.delta!), Math.round(said.note!.inline)]).toEqual([4, 16, 166, 110]);
     // In larger type the cells are larger, on a whole px still.
     expect([numberSizes(nodes, 20)!.forms[0], numberSizes(nodes, 15)!.screen]).toEqual([{ fit: '', inline: 210, block: 90 }, 5]);
     // A value alone is its seven rows and a cell over and under. One with a note keeps the row that parts them. A pulse before it is counted on both sides, as the ruler counts it.
@@ -222,6 +222,63 @@ describe('the number\'s own rules: a need that is the size of its text', () => {
     // What a surface read is asked in its place.
     const scene = { layout: 'none', parts: ['number'], nodes };
     expect([fitTo(scene, { view: { inline: 135 } }, FIT_RULES).set.number, fitTo(scene, { view: { inline: 135 }, number: sizes }, FIT_RULES).set.number]).toEqual(['short', undefined]);
+  });
+});
+
+/* A bare plot beside the number keeps half the view (reference, Decided 92). The number there is as wide as its text,
+ * so the room the two need is the content's own, and a rule all the same. */
+describe('a bare plot beside the number', () => {
+  const beside = rule('cartesian', 'beside'), under = rule('cartesian', 'under');
+  // The trend's number is 116 px beside its plot, at the default type: five slots and a point, in cells of 4 px. The gap is 0.9 em, 12 px.
+  const number = (w: number, h: number | null = null) => numberSizes(run(trend, w, h).ratio.nodes)!, GAP = 0.9 * EM;
+  const how = (w: number, h: number | null = null, spec = trend) => { const { fit } = run(spec, w, h); return [fit.parts.join(' '), fit.set.arrange]; };
+
+  it('keeps half the view: where it would have less, it stands under the number', () => {
+    expect([beside.share, beside.set, beside.hide]).toEqual([0.5, { arrange: 'over' }, []]);
+    const n = number(250).forms.at(-1)!.inline, need = 2 * (n + GAP);
+    expect([n, Math.round(need)]).toEqual([116, 256]);
+    expect(arrangedNeed(beside, number(250)).inline).toBeCloseTo(need);
+    expect([how(256), how(255), how(170)]).toEqual([['number plot', 'side'], ['number plot', 'over'], ['number plot', 'over']]);
+    // At every width a sample is beside its plot, the plot has half the view or more.
+    for (const [name, spec] of Object.entries(specs)) for (const w of widths) for (const h of heights) {
+      const { fit, ratio } = run(spec, w, h);
+      if (fit.set.arrange !== 'side' || !fit.parts.includes('plot')) continue;
+      const taken = numberSizes(ratio.nodes)!.forms.at(-1)!.inline + GAP;
+      expect(w - taken, name + ' at ' + w + ' by ' + h).toBeGreaterThanOrEqual(w / 2 - 0.5);
+    }
+  });
+  it('is asked only where a rule has set the number beside the plot, and the number takes its own forms once it is over it', () => {
+    const ids = (w: number, h: number | null = null) => run(trend, w, h).fit.held.map((x) => x.rule.id);
+    expect(ids(700)).toEqual([]);
+    expect(ids(260)).not.toContain('beside');
+    // Under the plot's own least, the marks go by the rule that always took them, and this one is not asked.
+    expect([ids(250), ids(170).slice(-2), ids(120).includes('beside')]).toEqual([[...ids(260), 'beside'], ['beside', 'delta'], false]);
+    // The rule is held as it was asked: its need said in em, as every need is.
+    expect(run(trend, 250).fit.held.find((x) => x.rule.id === 'beside')!.rule.needs.inline! * EM).toBeCloseTo(256);
+  });
+  it('in a box too short for the two, one over the other, the view is its number alone', () => {
+    // The number with its change is 60 px tall, the gap under it 1.2 em and the least bare plot 3.45 em: 122 px.
+    expect(Math.round(arrangedNeed(under, number(250, 130)).block!)).toBe(122);
+    expect([how(250, 130), how(250, 122), how(250, 121), how(250, 100)]).toEqual([['number plot', 'over'], ['number plot', 'over'], ['number', 'over'], ['number', 'over']]);
+    // The note under the number is 16 px more, and goes before the plot does.
+    const note = (h: number) => !run(trend, 250, h).fit.hidden.includes('number.note');
+    expect([note(138), note(137), how(250, 137)]).toEqual([true, false, ['number plot', 'over']]);
+    // Alone, the number has its note wherever a number alone has: the plot's room is no longer asked of it.
+    expect([note(121), note(100), note(75)]).toEqual([true, true, false]);
+    // A box that short and wide enough keeps the plot beside the number, as it did.
+    expect(how(500, 100)).toEqual(['number plot', 'side']);
+  });
+  it('is the container\'s to say: another share, or the plot given up where it would have been set under', () => {
+    const swap = (r: Partial<FitRule>) => ({ ...CONTAINER_RULES, fit: FIT_RULES.map((f) => (f.id === 'beside' ? { ...f, ...r } : f)) });
+    const at = (w: number, r: Partial<FitRule>) => { const { fit } = run(trend, w, null, 'typical', { rules: swap(r) }); return [fit.parts.join(' '), fit.set.arrange]; };
+    expect([at(250, { share: 0.4 }), at(170, { share: 0.4 }), at(170, { share: 0 })]).toEqual([['number plot', 'side'], ['number plot', 'over'], ['number plot', 'side']]);
+    expect(at(250, { hide: under.hide, show: ['number'], set: {} })).toEqual(['number', 'side']);
+    expect(run(trend, 170, null, 'typical', { rules: { ...CONTAINER_RULES, fit: FIT_RULES.filter((f) => !arranged(f)) } }).fit.set.arrange).toBe('side');
+  });
+  it('is said by explain, with the room it wanted', () => {
+    const said = explain(trend, run(trend, 250).result, catalog, { inline: 250 }).entries.find((b) => b.rule === 'beside')!;
+    expect(said).toMatchObject({ part: 'number', what: 'set over its marks', lever: 'give the view 256 px wide' });
+    expect(said.why).toContain('less than 50%');
   });
 });
 

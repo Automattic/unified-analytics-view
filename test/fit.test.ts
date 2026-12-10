@@ -124,6 +124,11 @@ describe('the rule set', () => {
     const ids = FIT_RULES.map((r) => r.layout + '/' + r.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+  it('asks a bare plot beside the number for the height the container draws it at, and the number the width it is given', () => {
+    const { needs } = rule('cartesian', 'marks'), { bare } = CONTAINER_RULES;
+    expect(needs.block).toBe(bare.height);
+    expect(+(needs.inline! - bare.numberWidth).toFixed(4)).toBe(5.7);   // the gap of 0.9 and a bare plot of 4.8 beside it
+  });
   it('has one ladder for a legend, in a list, a band and a circle: the least of its marks is what differs', () => {
     const ladder = (layout: string) => ['legend', 'legend-top'].map((id) => { const { layout: _, needs, ...what } = rule(layout, id); return [what, needs.inline]; });
     expect(ladder('band')).toEqual(ladder('rows'));

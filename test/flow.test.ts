@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, declutter, customMarks, customPresets, expand, explain, resolve, type Catalog, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
+import { PRESETS, declutter, customMarks, customPresets, expand, explain, facets, resolve, type Catalog, type PathNode, type Result, type Spec, type TextNode } from '@unified-analytics/core';
 import { compileFitRules } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, scenarios } from '@unified-analytics/fixtures';
 import { LINK_RULES } from '@unified-analytics/flow';
@@ -80,6 +80,9 @@ describe('the fixture: page views through a page (Decided 98)', () => {
   });
   it('says what it runs through after its sentence, and why in explain', () => {
     expect(plan.text).toMatch(/ Through page \/pricing\.$/);
+    // The page is never where its own visitors came from: the top is the largest of the others, in the sentence and the number's note.
+    expect(plan.text).toMatch(/The top referrer is Search\./);
+    expect(ratio.nodes.find((n) => n.key === 'sub')).toMatchObject({ text: 'Top: Search' });
     expect(explain(spec, result, catalog).entries.find((e) => e.from === 'query.through')!.what).toBe('a flow through page /pricing');
   });
   it('is refused where the answer is not of it, or it names no dimension of by, and the error names the fix', () => {
@@ -87,6 +90,9 @@ describe('the fixture: page views through a page (Decided 98)', () => {
     expect(at(spec, { ...result, meta: { ...result.meta, through: undefined } })).toMatch(/^The query runs through \{"page":"\/pricing"\}, and the answer says it is of every pair, with no "through" in its meta\..*make query\.through the same\.$/);
     expect(at({ ...spec, query: { ...spec.query, through: { channel: 'Search' } } })).toMatch(/one of the two dimensions in query\.by, the source and the target\. Name "came_from" or "page" there\.$/);
     expect(at({ ...spec, query: { ...spec.query, through: { page: '/pricing', came_from: '/' } } })).toMatch(/a flow runs through one value of one dimension\./);
+  });
+  it('a facet of it is refused, since a facet would take one of its two dimensions', () => {
+    expect(err(() => facets({ ...spec, facet: 'page' }, result, catalog))).toBe('The spec\'s "facet" is "page", and its query runs through {"page":"/pricing"}: a flow through one value has its two dimensions, the source and the target, and a facet would take one. Remove "facet", or "through".');
   });
   it('a Sankey with no "through" has no middle, whatever values its two sides share', () => {
     expect(rects(run(sankey, 500).ratio).every((n) => n.x === 0 || n.x === 1)).toBe(true);

@@ -25,13 +25,19 @@ export const crossesZero = ([lo, hi]: [number, number]) => lo < 0 && hi > 0;
  * result has them, and otherwise from its rows, the first of equals. An engine that ranks its rows sends that one first;
  * one that answers in the dimension's own order, an hour or a weekday, does not. A comparison of the engine's numbers, never a sum. */
 export function leader(result: Result, dim: string, m: string): Row | undefined {
-  return most((result.totalsBy && result.totalsBy[dim]) || result.rows, m);
+  return most(valuesOf(result, dim), m);
 }
+/** A dimension's values as the engine totals them, less the one a flow runs through (Decided 98): a page is never where
+ * its own visitors came from, nor where they went next. */
+const valuesOf = (result: Result, dim: string): Row[] => {
+  const rows = (result.totalsBy && result.totalsBy[dim]) || result.rows, through = Object.values(result.meta.through || {})[0];
+  return through == null ? rows : rows.filter((r) => String(r[dim]) !== String(through));
+};
 /** The leader where it stands alone: none where another value ties it for the most, since the first of equals is one
  * of them and not the top. What the sentence and the number's note name. A key's one line (a legend's `legend-top`)
  * keeps the first, since it stands for the legend and is read as a colour. */
 export function soleLeader(result: Result, dim: string, m: string): Row | undefined {
-  const top = leader(result, dim, m), rows = (result.totalsBy && result.totalsBy[dim]) || result.rows;
+  const top = leader(result, dim, m), rows = valuesOf(result, dim);
   return top && top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m]) ? undefined : top;
 }
 /** The row with the most of a field, the first of equals. A row with no figure only where none has one, and none only

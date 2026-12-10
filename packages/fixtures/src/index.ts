@@ -93,7 +93,7 @@ export const catalog: Catalog = {
     question:    { label: 'Statement',   type: 'categorical' },
     answer:      { label: 'Answer',      type: 'categorical' },
     quantile:    { label: 'Quantile',    type: 'categorical' },
-    came_from:   { label: 'Came from',   type: 'categorical' },
+    came_from:   { label: 'Referrer',    type: 'categorical' },
   },
 };
 

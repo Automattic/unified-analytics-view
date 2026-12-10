@@ -849,7 +849,7 @@ exports[`golden scenes > through a page 1`] = `
       "paint": "ink.muted",
       "part": "number",
       "rank": 1,
-      "text": "Top: /pricing",
+      "text": "Top: Search",
     },
     {
       "d": "M0,0C25,0 25,0 50,0L50,33.89C25,33.89 25,33.89 0,33.89Z",

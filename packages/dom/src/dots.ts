@@ -36,7 +36,7 @@
  * room from with nothing measured. */
 import { once } from './motion.ts';
 import { token } from './tokens.ts';
-import { CELL, DOT_LINES, EM, NARROW, SLOT } from '@unified-analytics/core';
+import { CELL, DOT_LINES, EM, NARROW, SLACK, SLOT } from '@unified-analytics/core';
 import { SHOWN, VISUALLY_HIDDEN, em } from './layout.ts';
 
 /** A cell, in em of the view's type: 4 px at the default type, a dot of 3 and a gap of 1. The stylesheet sets it on a whole px. A slot is the cells a character advances by, a glyph of five and a column between. Both are core's. */
@@ -87,6 +87,12 @@ const U = 'var(--uav-u)', OPSZ = token('font-optical-size-display'), at = (scrol
  * cells that are left, whole. */
 const FIELD = Array.from({ length: 4 }, () => '█'.repeat(80)).join('\\A ');
 
+/** A screen's room, or its field's, to a whole cell, read half a px under as a fit rule's need is (core's SLACK). At a
+ * fractional zoom a cell is no whole number of the engine's layout units and each slot is laid out a hair under its
+ * cells, so a screen as wide as its number measures a hair under the cells it holds: cut down there, it lost the
+ * number's last column, and the field the row and column round it. */
+const WHOLE = `round(down, 100% + ${SLACK}px, var(--uav-u))`;
+
 /** It joins the base sheet inside `@layer uav`. `--uav-u` is a cell: so much of the view's em, to the nearest whole px
  * and never less than one, and its px at the default type where an engine cannot round.
  * The unlit cells are the face's own: its full cell, at the size and optical size the lit characters are set at, so an
@@ -107,10 +113,10 @@ export const DOTS_CSS = `
 .uav-glyphs, .uav-number { --uav-u: ${Math.round(EM * CELL)}px; }
 @supports (inline-size: round(1px, 1px)) { .uav-glyphs, .uav-number { --uav-u: max(1px, round(${em(CELL)}, 1px)); } }
 .uav-glyphs { position: relative; isolation: isolate; display: flex; direction: ltr; box-sizing: border-box; overflow: hidden; vertical-align: middle; color: ${token('color-label-screen')};
-  inline-size: round(down, 100%, var(--uav-u)); }
+  inline-size: ${WHOLE}; }
 .uav-hole .uav-glyphs { display: inline-flex; inline-size: auto; }
 .uav-glyphs::before, .uav-number:has(> b .uav-glyphs)::before { content: "${FIELD}"; content: "${FIELD}" / ""; position: absolute; z-index: -1; inset-block-start: 0; inset-inline-start: 0;
-  inline-size: round(down, 100%, var(--uav-u)); block-size: round(down, 100%, var(--uav-u)); overflow: hidden; direction: ltr; text-align: left; white-space: pre;
+  inline-size: ${WHOLE}; block-size: ${WHOLE}; overflow: hidden; direction: ltr; text-align: left; white-space: pre;
   font: normal 400 calc(${U} * 8) / calc(${U} * 8) ${MONO}; font-optical-sizing: none; font-variation-settings: "opsz" ${OPSZ}; letter-spacing: 0;
   color: color-mix(in srgb, ${token('color-label-screen')} 9%, transparent); pointer-events: none; user-select: none; }
 /* A view's number is on one screen with what is said under it: the unlit cells run under the value, its change and

@@ -202,7 +202,7 @@ export interface ContainerRules {
   fit: FitRule[];
   /* The natural heights a surface builds a plot and a row to, in em of the view's type. */
   axes: { height: number };
-  bare: { height: number; numberWidth: number };
+  bare: { height: number };
   rows: { rowHeight: number; gap: number };
   /** When the tldr value sits above the marks while there is room for both: `trend`, over a plot along time and for an
    * instant metric, which is the default; `instant`, for an instant metric alone; or `always`. */

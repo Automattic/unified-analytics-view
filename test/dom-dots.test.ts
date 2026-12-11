@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, buildScene, resolve } from '@unified-analytics/core';
+import { DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLACK, SLOT, buildScene, resolve } from '@unified-analytics/core';
 import { catalog, runQuery, samples } from '@unified-analytics/fixtures';
 import { CELL, DOTS_CSS, FACE, FAMILY, amount, declared, dotted, rolls, unit } from '../packages/dom/src/dots.ts';
 import { fitNumber } from '../packages/dom/src/measure.ts';
@@ -69,11 +69,19 @@ describe('the dot-matrix face', () => {
   // A screen fills its room. A number too wide for it keeps its cells and loses its end.
   it('is on a screen, which is as wide as its room at a whole cell and never shrinks a cell to fit', () => {
     expect(DOTS_CSS).toContain('overflow: hidden;');
-    expect(DOTS_CSS).toContain(' inline-size: round(down, 100%, var(--uav-u));');
+    expect(DOTS_CSS).toContain(' inline-size: round(down, 100% + 0.5px, var(--uav-u));');
     // It has no surface of its own: the cells sit on what the view is on.
     // The one room it adds is a row of cells under the words that share a view's screen.
     expect(DOTS_CSS).not.toMatch(/color-screen|elevation-screen|radius-screen|padding(?!: var\(--uav-u\))/);
     expect(DOTS_CSS).not.toContain('tight');
+  });
+  it('reads its room half a px under before it cuts it to whole cells, as a fit rule does, so a screen as wide as its number keeps its last column at any zoom', () => {
+    // At a fractional zoom a cell is no whole number of the engine's layout units, and each slot is laid out a hair under
+    // its cells: a screen, or the field behind it, as wide as the slots it holds then measures a hair under them, and cut
+    // down to a whole cell it lost the last column of the number and the row and column of the screen round it.
+    const cuts = [...DOTS_CSS.matchAll(/round\(down, ([^,]+), var\(--uav-u\)\)/g)].map((m) => m[1]);
+    expect(cuts).toHaveLength(3);
+    expect(new Set(cuts)).toEqual(new Set([`100% + ${SLACK}px`]));
   });
   it('sets a unit in type, in small capitals at the number\'s size, beside the cells', () => {
     expect(['k', 'M', '%', 's', '$', '€'].every(unit)).toBe(true);
@@ -82,7 +90,7 @@ describe('the dot-matrix face', () => {
   });
   it('shares a view\'s screen with the change and the note under the number, each line a whole number of cells', () => {
     expect(DOTS_CSS).toContain('.uav-glyphs::before, .uav-number:has(> b .uav-glyphs)::before { content: "█');
-    expect(DOTS_CSS).toContain('inline-size: round(down, 100%, var(--uav-u)); block-size: round(down, 100%, var(--uav-u)); overflow: hidden;');
+    expect(DOTS_CSS).toContain('inline-size: round(down, 100% + 0.5px, var(--uav-u)); block-size: round(down, 100% + 0.5px, var(--uav-u)); overflow: hidden;');
     // The value's own screen draws no cells there, or they would be drawn twice.
     expect(DOTS_CSS).toContain('.uav-number .uav-glyphs::before { content: none; }');
     expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * 5); }');

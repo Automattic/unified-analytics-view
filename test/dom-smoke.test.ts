@@ -149,6 +149,38 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('paints a context path behind the bars, wherever the spec lists it', async () => {
+    // A band of the typical range under a day's bars: an opaque tint painted over them hides their tops.
+    const band = { mark: 'area', encode: { x: 'date.day', y: 'response_time@lower', y2: 'response_time@upper' }, role: 'context' };
+    const bars = { mark: 'bar', encode: { x: 'date.day', y: 'response_time' } };
+    for (const layers of [[band, bars], [bars, band]]) {
+      const spec = { spec: 'view/0', title: 'Response time', query: { metrics: ['response_time'], by: ['date.day'], range: '28d' }, layers };
+      const view = await drawn({ spec, result: runQuery(spec.query as Spec['query'], 'typical'), catalog });
+      const plot = view.shadowRoot!.querySelector('.uav-plot')!, order = [...plot.children];
+      const area = plot.querySelector('path[data-fill]')!, under = order.find((c) => c.contains(area))!;
+      expect(order.indexOf(under)).toBeLessThan(order.indexOf(plot.querySelector(':scope > .uav-bars')!));
+      // Nothing of the band is left in the SVG over the bars, where the plot's lines stay.
+      expect(plot.querySelectorAll('svg:not(.uav-ground) path[data-fill]')).toHaveLength(0);
+      // It is not the radial layout's second ring, which the readout is placed by when a series is held (keys.ts).
+      expect(plot.querySelector('.uav-under')).toBeNull();
+      view.remove();
+    }
+  });
+
+  it('lays a context path\'s pattern under the bars with it', async () => {
+    // Stacked context areas are drawn in their full paint, so each after the first has its pattern. Laid over the bars,
+    // it would cross them where the area is.
+    const spec = { spec: 'view/0', title: 'Page views by channel', query: { metrics: ['pageviews'], by: ['date.day', 'channel'], range: '28d' },
+      layers: [{ mark: 'area', encode: { x: 'date.day', y: 'pageviews', color: 'channel' }, stack: 'zero', role: 'context' }, { mark: 'bar', encode: { x: 'date.day', y: 'pageviews', color: 'channel' } }] };
+    const view = await drawn({ spec, result: runQuery(spec.query as Spec['query'], 'typical'), catalog, rules: { patterns: true } });
+    const plot = view.shadowRoot!.querySelector('.uav-plot')!, order = [...plot.children], bars = order.indexOf(plot.querySelector(':scope > .uav-bars')!);
+    const areas = new Set([...plot.querySelectorAll('svg.uav-ground path[data-fill]')].map((p) => p.getAttribute('data-key')));
+    const laid = [...plot.querySelectorAll('.uav-hatch > i')].filter((i) => areas.has(i.getAttribute('data-key')));
+    expect(laid.length).toBeGreaterThan(0);
+    for (const i of laid) expect(order.indexOf(i.parentElement!)).toBeLessThan(bars);
+    view.remove();
+  });
+
   it('lists what a limit left out in the table, over the total', async () => {
     const spec = samples.pages!.spec, result = { ...runQuery(spec.query, 'typical'), other: { [spec.query.metrics[0]!]: 17 } };
     const view = await drawn({ spec, result, catalog });

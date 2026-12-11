@@ -1,63 +1,55 @@
-import { boardSelect, boardViews, filterSaid, type Board, type Proposal } from '@unified-analytics/core';
-import { UaView } from '@unified-analytics/dom';
+import { boardSelect, filterSaid, type Query } from '@unified-analytics/core';
+import { defineUaBoard, type BoardChange, type UaBoard } from '@unified-analytics/dom';
 import { boardSamples, catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
 import { el } from './page.ts';
 import { register } from './setup.ts';
 
-/* A board on a page: the reference for a surface that draws one. The page is the surface, so it does the three things
- * core leaves to one: it holds the board, it runs each view's query (here the fixture engine), and it says where the
- * views stand (bench.css). The rest is core's: boardViews() gives each view's spec and what it is to mark, and
- * boardSelect() the board after a view proposes a selection. The controls are chrome, and set the board's query too. */
-register();
-const controls = document.querySelector<HTMLFormElement>('#controls')!, grid = document.querySelector<HTMLElement>('#board')!;
+/* A board on a page, as a host puts one: <ua-board> is handed the board, the catalog and the function that answers a
+ * query (here the fixture engine), and does the rest. It lays its views out by the room it has, runs their queries,
+ * and keeps the board as its views propose selections (reference, Decided 99). The page's controls are chrome: they
+ * set the board's query, and the board is set again. */
+register(); defineUaBoard();
+const controls = document.querySelector<HTMLFormElement>('#controls')!, board = document.querySelector<UaBoard>('ua-board')!;
 const filter = document.querySelector<HTMLElement>('#filter')!, state = document.querySelector<HTMLElement>('#state')!;
-let board: Board = boardSamples.traffic!.board;
-document.querySelector('#title')!.textContent = board.title ?? '';
+const scenario = () => (new FormData(controls).get('scenario') ?? 'typical') as Scenario;
+document.querySelector('#title')!.textContent = boardSamples.traffic!.board.title ?? '';
+board.catalog = catalog;
+board.run = (q: Query) => runQuery(q, scenario());
+board.board = boardSamples.traffic!.board;
 
-// A view frames what is selected, and sets nothing back for not being selected: emphasis is relayed onto an atom, and
-// a view infers none (reference, section 13). This page lends that half, the rest standing back, inside each view, as
-// the parts page lends its outline (setup.ts, focus): it is the page's, and the playground shows the view's look alone.
-const lent = new CSSStyleSheet();
-lent.replaceSync(`.uav-body:has([data-selected]) :is([data-row], [data-series]):not([data-selected], [data-row] *) { opacity: .3; }`);
-// ponytail: a view takes its sheets back on each paint and says nothing when it has painted, so the rule is lent again
-// a moment after each change. An event from the element, if a selection is ever seen late here.
-const lend = () => setTimeout(() => { for (const { view } of cards.values()) { const root = view.shadowRoot; if (root && !root.adoptedStyleSheets.includes(lent)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, lent]; } }, 60);
-
-const cards = new Map<string, { view: UaView; note: HTMLElement }>();
-function card(key: string) {
-  const cell = grid.appendChild(el('section', 'card')), frame = el('div', 'frame ua-stack'), note = el('p', 'meta');
-  cell.append(el('h2', '', key), frame, note);
-  const view = frame.appendChild(new UaView());
-  view.catalog = catalog;
-  cards.set(key, { view, note });
-  return cards.get(key)!;
+// A control of the page's own for one view stands in that view's card: a child of the board, with the view's key for
+// its slot. This one sets how many pages the Top pages view asks for, and sets the board again; only that view is
+// asked again, since only its query changed.
+const top = el('span', 'top-switch');
+top.slot = 'Top pages'; top.setAttribute('role', 'group'); top.setAttribute('aria-label', 'Pages to show');
+const shown = () => board.board?.views.find((v) => v.title === 'Top pages')?.query?.limit;
+for (const n of [5, 10]) {
+  const b = Object.assign(el('button', '', String(n)), { type: 'button' as const });
+  b.addEventListener('click', () => {
+    board.board = { ...board.board!, views: board.board!.views.map((v) => v.title === 'Top pages' ? { ...v, query: { ...v.query, limit: n } } : v) };
+  });
+  top.append(b);
 }
+board.append(top);
 
-function draw() {
-  const { scenario } = Object.fromEntries(new FormData(controls)) as { scenario: Scenario };
-  for (const v of boardViews(board, catalog)) {
-    const { view, note } = cards.get(v.key) ?? card(v.key);
-    // The spec and its answer go in together, so no view is drawn from the answer to its last query.
-    try { view.inputs = { spec: v.spec, result: runQuery(v.spec.query, scenario) }; view.selected = v.selected; note.className = 'meta'; note.textContent = ''; }
-    catch (e) { note.className = 'meta error'; note.textContent = (e as Error).message; }
-  }
-  const { where, ...rest } = board.query ?? {}, said = filterSaid(where, catalog);
+// What the board holds, said under it each time it is drawn.
+board.addEventListener('ua-drawn', () => {
+  const { where, ...rest } = board.board?.query ?? {}, said = filterSaid(where, catalog);
   filter.textContent = said ? 'Filtered to ' + said + '. ' : 'Nothing selected. Activate a row or a day, with a click or Enter, to filter the other views by it, and again to let it go. With Cmd or Ctrl it joins those picked; with Shift a run of days reaches to it.';
-  if (said) filter.append(Object.assign(el('button', '', 'Let it all go'), { type: 'button', onclick: () => { board = { ...board, query: rest }; draw(); } }));
-  state.textContent = JSON.stringify(board, null, 2);
-  lend();
-}
-
-// A view proposes, the board keeps. How a proposal is folded in is the host's: a touch has no modifier to hold, so
-// this surface has a switch that makes every plain activation add to those picked.
-grid.addEventListener('ua-select', (e) => {
-  const { where, how = 'pick' } = (e as CustomEvent<Proposal>).detail, several = new FormData(controls).has('several');
-  board = boardSelect(board, { where, how: several && how === 'pick' ? 'toggle' : how }, catalog);
-  draw();
+  if (said) filter.append(Object.assign(el('button', '', 'Let it all go'), { type: 'button', onclick: () => { board.board = { ...board.board!, query: rest }; } }));
+  state.textContent = JSON.stringify(board.board, null, 2);
+  for (const b of top.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.textContent) === shown()));
 });
-controls.addEventListener('change', () => {
-  const form = new FormData(controls), { compare: _, ...rest } = board.query ?? {};
-  board = { ...board, query: { ...rest, range: String(form.get('range')), ...(form.has('compare') && { compare: 'previous' as const }) } };
-  draw();
+// The board folds a proposal in itself. A touch has no modifier to hold, so this page has a switch that makes every
+// plain activation add to those picked: it takes the proposal over, as any host may, and sets the board it makes.
+board.addEventListener('ua-change', (e) => {
+  const { proposal } = (e as CustomEvent<BoardChange>).detail;
+  if (!new FormData(controls).has('several') || (proposal.how ?? 'pick') !== 'pick') return;
+  e.preventDefault();
+  board.board = boardSelect(board.board!, { ...proposal, how: 'toggle' }, catalog);
 });
-draw();
+controls.addEventListener('change', (e) => {
+  if ((e.target as HTMLInputElement).name === 'scenario') { board.run = (q: Query) => runQuery(q, scenario()); return; }
+  const form = new FormData(controls), { compare: _, ...rest } = board.board!.query ?? {};
+  board.board = { ...board.board!, query: { ...rest, range: String(form.get('range')), ...(form.has('compare') && { compare: 'previous' as const }) } };
+});

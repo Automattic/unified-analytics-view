@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { UaView, defineUaView } from '@unified-analytics/dom';
-import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+import { UaBoard, UaView, defineUaBoard, defineUaView } from '@unified-analytics/dom';
+import { boardSamples, catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import type { Spec, Where } from '@unified-analytics/core';
+import type { Query, Spec, Where } from '@unified-analytics/core';
 import { DOTS_CSS } from '../packages/dom/src/dots.ts';
 
 // What a view owes a reader who does not see it or does not point at it, where a document with no layout can hold it
 // (docs/accessibility-audit.md). This document lays nothing out, so everything in it is given a box: a point with no
 // box is no option (keys.ts), and a view would have none.
-defineUaView(); registerPartitionPainter();
+defineUaView(); defineUaBoard(); registerPartitionPainter();
 const box = { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10, x: 0, y: 0 };
 Object.defineProperty(Element.prototype, 'getBoundingClientRect', { configurable: true, value: () => box });
 Object.defineProperty(Element.prototype, 'getClientRects', { configurable: true, value: () => [box] });
@@ -141,5 +141,41 @@ describe('under forced colours', () => {
     // The unlit cells are a tint of the text's colour, and forced colours draw a tint whole.
     expect(forced).toContain('.uav-glyphs::before, .uav-number:has(> b .uav-glyphs)::before { content: none; }');
     expect(forced).toContain('.uav-glyphs-text {');
+  });
+});
+
+describe('a view that is handed focus', () => {
+  it('puts it on its one tab stop, choosing nothing, or on its figure where it has none, and only while it holds it', async () => {
+    const list = await drawn({ spec: all.pages!.spec, result: runQuery(all.pages!.spec.query), catalog });
+    list.focus();
+    expect(list.shadowRoot!.activeElement!.getAttribute('role')).toBe('listbox');
+    expect(list.shadowRoot!.querySelector('[data-focus]')).toBeNull();
+    // The number alone is no stop: its figure takes focus, named by the view's title, and is no stop once focus leaves it.
+    const number = await drawn({ spec: all.total!.spec, result: runQuery(all.total!.spec.query), catalog });
+    number.focus();
+    const fig = number.shadowRoot!.querySelector('figure')!;
+    expect(number.shadowRoot!.activeElement).toBe(fig);
+    expect(fig.getAttribute('aria-label')).toBe('Page views');
+    // Focus goes on to the page (and not into another view: happy-dom cannot say a root's activeElement that is in a sibling's).
+    const next = document.body.appendChild(document.createElement('button'));
+    next.focus();
+    await new Promise((r) => setTimeout(r));
+    expect(fig.hasAttribute('tabindex')).toBe(false);
+    list.remove(); number.remove(); next.remove();
+  });
+});
+
+describe('a board that hands focus back', () => {
+  it('hands it to the view a key names', async () => {
+    const el = document.body.appendChild(new UaBoard());
+    await new Promise((done) => { el.addEventListener('ua-drawn', done, { once: true }); Object.assign(el, { board: boardSamples.traffic!.board, catalog, run: (q: Query) => runQuery(q) }); });
+    // A nested shadow root's activeElement is beyond happy-dom, so where focus went is read off the event it sends.
+    const went: string[] = [];
+    el.shadowRoot!.addEventListener('focusin', (e) => { const at = e.composedPath()[0] as Element; went.push(at.closest('.uab-card')?.getAttribute('data-key') ?? (at.getRootNode() as ShadowRoot).host.closest('.uab-card')!.getAttribute('data-key')! + ' ' + (at.getAttribute('role') ?? at.localName)); });
+    expect(el.focusView('Top pages')).toBe(true);
+    expect(el.focusView('Visitors')).toBe(true);
+    expect(el.focusView('No such view')).toBe(false);
+    expect(went).toEqual(['Top pages listbox', 'Visitors figure']);
+    el.remove();
   });
 });

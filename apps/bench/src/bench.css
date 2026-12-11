@@ -32,14 +32,16 @@ h2 small { font-weight: 400; }
 .meta { inline-size: 0; min-inline-size: 100%; margin: var(--ua-space-xs) 0 0; font-size: var(--ua-font-size-xs); color: var(--ua-color-muted-foreground); overflow-wrap: anywhere; }
 .meta.error { color: var(--ua-color-destructive-text); }
 
-/* The board page is a surface, and where a board's views stand is the surface's: a grid that wraps, the trend across it. */
-#board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--ua-space-l); align-items: start; max-inline-size: 1100px; margin-block: var(--ua-space-m); }
-#board .card { min-inline-size: 0; }
-#board .card:nth-child(2) { grid-column: 1 / -1; }
-#board h2 { margin-block-start: 0; }
+/* The board page puts a board on a page and nothing round it but the page's width: where its views stand is the board's default (reference, Decided 99). */
+ua-board { max-inline-size: 1100px; margin-block: var(--ua-space-m); }
 #filter button { font: inherit; }
+/* The page's own switch in the Top pages card (board.ts): the host's markup, in the card's slot. */
+.top-switch { display: inline-flex; gap: 1px; font-size: var(--ua-font-size-xs); }
+.top-switch button { font: inherit; padding: 0 var(--ua-space-xs); border: 1px solid var(--ua-color-border); border-radius: var(--ua-radius-sm); background: none; color: inherit; cursor: pointer; }
+.top-switch button[aria-pressed="true"] { background: var(--ua-color-border); }
 #title { font-size: var(--ua-font-size-lg); margin: var(--ua-space-m) 0 0; }
-#state { font-size: var(--ua-font-size-xs); overflow: auto; }
+#state, #asked { font-size: var(--ua-font-size-xs); overflow: auto; }
+#written { box-sizing: border-box; inline-size: 100%; font: var(--ua-font-size-xs) / 1.4 monospace; }
 
 /* A page embedded in another (a theme's half on the marks and parts pages) shows neither nav nor controls, and never scrolls itself. */
 .embed nav, .embed #controls { display: none; }

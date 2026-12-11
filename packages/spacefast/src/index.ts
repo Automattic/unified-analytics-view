@@ -1,8 +1,13 @@
-import { inProgressNote, type Catalog, type MetricDef, type Polarity, type Query, type Result, type Row, type Unit } from '@unified-analytics/core';
+import { inProgressNote, type Catalog, type DimensionDef, type MetricDef, type Polarity, type Query, type Result, type Row, type Unit, type Where } from '@unified-analytics/core';
 
 /* Spacefast's analytics query API, as its contract has it (spacefast/monorepo, packages/common/src/contracts/analytics-query.ts,
- * read at b1e28cc). One answer of `POST /v1/spaces/{spaceId}/analytics/query` becomes what a view takes: a query, a
- * result and the catalog for them. The answer repeats its columns' metadata, so nothing else is asked of the API. */
+ * read at b1e28cc, and its query and catalog at bb8d0de9). One answer of `POST /v1/spaces/{spaceId}/analytics/query`
+ * becomes what a view takes: a query, a result and the catalog for them. The answer repeats its columns' metadata, so
+ * nothing else is asked of the API.
+ *
+ * A board is written before any answer comes: its views' queries from the API's queries (`query`), its catalog from
+ * the API's (`catalogOf`), and its `run` asks the API what each view asks (`apiQuery`), with the board's range and
+ * filter laid under it, and reads the answer as of that query (`resultFor`). */
 
 type Cell = number | string | boolean | null | { amountMinor: number; currency: string }[];
 type ApiRow = Record<string, Cell>;
@@ -12,6 +17,32 @@ export type ApiColumn =
   | { kind: 'metric'; id: string; label: string; definition: string; unit: string; type: string; additive: boolean; bots: 'excluded' | 'only'; wholeDays: boolean; polarity: string };
 interface ApiPeriod { since: string; until: string; rows: ApiRow[]; totals: ApiRow; truncated: boolean; other: ApiRow | null }
 export interface ApiResult extends ApiPeriod { id: string; timezone: string; granularity: 'none' | 'hour' | 'day'; columns: ApiColumn[]; previous?: ApiPeriod | undefined }
+
+/** A query as the API takes it: one of `POST /v1/spaces/{spaceId}/analytics/query`'s `queries`. */
+export interface ApiQuery {
+  id: string;
+  metrics: string[];
+  dimensions?: string[];
+  granularity?: 'none' | 'hour' | 'day';
+  window?: '48h' | '7d' | '30d' | '90d';
+  since?: string;
+  until?: string;
+  filters?: ApiFilter[];
+  limit?: number;
+  order?: { metric: string; direction: 'desc' | 'asc' };
+  compare?: 'previous';
+}
+export type ApiFilter =
+  | { dimension: string; op: 'eq'; value: string | null }
+  | { dimension: string; op: 'in' | 'not_in'; values: (string | null)[] }
+  | { dimension: 'path'; op: 'prefix'; value: string };
+type ApiMetric = Extract<ApiColumn, { kind: 'metric' }>;
+/** What `GET /v1/analytics/catalog` answers: every metric and dimension a query may name. */
+export interface ApiCatalog {
+  timezone: string;
+  metrics: (Omit<ApiMetric, 'kind'> & { dimensions: string[]; granularities: string[] })[];
+  dimensions: { id: string; label: string; valueType: string }[];
+}
 
 export interface AdaptOptions {
   /** The metric the rows were ordered by, largest first, when it was not the first one. Its rank is the row's place. */
@@ -32,6 +63,24 @@ const DIGITS: Record<string, number> = { bif: 0, clp: 0, djf: 0, gnf: 0, isk: 0,
 const major = (amount: number, currency: string) => amount / 10 ** (DIGITS[currency] ?? 2);
 // The API takes any three letters as a currency, so a typo arrives as one. Core writes only the ones there are.
 const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
+
+// What a metric is, read the same off an answer's column and off the API's catalog. Money is the currency's: a metric
+// for each currency, `revenue.usd`, which only an answer can say.
+function metricDef(c: Omit<ApiMetric, 'kind'>, currency = ''): MetricDef {
+  if (!POLARITY[c.polarity]) throw new Error('The metric "' + c.id + '" has the polarity "' + c.polarity + '", and this adapter knows ' + Object.keys(POLARITY).join(', ') + '. Add it to POLARITY in packages/spacefast, with whether a rise is good.');
+  if (!currency && !UNITS[c.unit]) throw new Error('The metric "' + c.id + '" is in "' + c.unit + '", a unit this adapter has no match for. Add it to UNITS in packages/spacefast, with the core unit its values are written in.');
+  const def: MetricDef = { label: currency ? c.label + ' (' + currency.toUpperCase() + ')' : c.label, unit: currency || UNITS[c.unit]!, polarity: POLARITY[c.polarity]!, ...(c.definition ? { definition: c.definition } : {}) };
+  if (currency) def.rangeTotal = 'sum';
+  // ponytail: the one metric name in the adapter. The API's column does not yet say how its values total over a range;
+  // when it does, map that here as UNITS and POLARITY are mapped, and this line goes (issue #30).
+  if (c.id === 'visitor_days') def.rangeTotal = 'sum of daily';
+  return def;
+}
+// A scroll bucket is a number in percent, ten points wide; a country is a code; anything else is a value as written.
+function dimensionDef(d: { label: string; valueType: string }): DimensionDef {
+  const bins = d.valueType === 'scroll_bucket';
+  return { label: d.label, type: bins ? 'number' : 'categorical', ...(bins ? { unit: 'percent' as const } : {}), ...(d.valueType === 'country' ? { values: 'country' as const } : {}) };
+}
 
 /** One answer as a view's query, result and catalog.
  * - The bucket is the time dimension `bucket`, and a row is `partial` where its bucket is not `complete`: the last while it is
@@ -70,17 +119,10 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
   if (!metrics.length) throw new Error('This answer has no metric a view can draw' + (bare.length ? ': "' + bare[0]!.id + '" has no amount in any currency over this range. Ask for a count beside it, or a longer range.' : typos.length ? ': "' + typos[0]!.currency + '" is not a currency. Ask for a count beside it, and correct the code where the event is tracked.' : '. Ask for at least one metric.'));
 
   const catalog: Catalog = { metrics: {}, dimensions: {} };
-  for (const c of metrics) {
-    const def: MetricDef = { label: c.label, unit: c.currency || UNITS[c.unit]!, polarity: POLARITY[c.polarity]!, ...(c.definition ? { definition: c.definition } : {}) };
-    if (c.currency) def.rangeTotal = 'sum';
-    // ponytail: the one metric name in the adapter. The API's column does not yet say how its values total over a range;
-    // when it does, map that here as UNITS and POLARITY are mapped, and this line goes (issue #30).
-    if (c.id === 'visitor_days') def.rangeTotal = 'sum of daily';
-    catalog.metrics[c.id] = def;
-  }
+  for (const c of metrics) catalog.metrics[c.id] = metricDef({ ...c, label: c.name }, c.currency);
   if (time) catalog.dimensions.bucket = { label: api.granularity === 'hour' ? 'Hour' : 'Day', type: 'time' };
   const bins = dim?.valueType === 'scroll_bucket';
-  if (dim) catalog.dimensions[dim.id] = { label: dim.label, type: bins ? 'number' : 'categorical', ...(bins ? { unit: 'percent' as const } : {}), ...(dim.valueType === 'country' ? { values: 'country' as const } : {}) };
+  if (dim) catalog.dimensions[dim.id] = dimensionDef(dim);
 
   // A metric's value in a row: the number, or the amount in the metric's currency. Null where there is none.
   const value = (r: ApiRow | undefined, c: (typeof metrics)[number]): number | null => {
@@ -173,4 +215,122 @@ export function adaptOverTime(series: ApiResult, breakdown: ApiResult, each: Rec
     catalog: { metrics: s.catalog.metrics, dimensions: { ...s.catalog.dimensions, ...b.catalog.dimensions } },
     result: { rows, totals: s.result.totals, totalsBy: { bucket: s.result.rows, [dim.id]: values }, meta: s.result.meta },
   };
+}
+
+/* A board written before its answers. */
+
+const WINDOWS = ['48h', '7d', '30d', '90d'] as const;
+const HOUR = DAY / 24;
+
+/**
+ * The API's catalog as a board's: every metric and dimension a view may name, before any answer. A series is by
+ * `bucket`, the time, as `adapt` names it. Money is left out: it is a metric for each currency (`revenue.usd`), and
+ * only an answer says which currencies there are.
+ */
+export function catalogOf(api: ApiCatalog): Catalog {
+  if (!api || !Array.isArray(api.metrics) || !Array.isArray(api.dimensions)) throw new Error('catalogOf() takes what GET /v1/analytics/catalog answers, with its `metrics` and `dimensions` (the `data` of its envelope).');
+  const catalog: Catalog = { metrics: {}, dimensions: { bucket: { label: 'Day', type: 'time' } } };
+  for (const m of api.metrics) if (m.type !== 'money') catalog.metrics[m.id] = metricDef(m);
+  for (const d of api.dimensions) catalog.dimensions[d.id] = dimensionDef(d);
+  return catalog;
+}
+
+/**
+ * A view's query from one of the API's, with no answer: what an agent or a saved board writes in the API's own terms,
+ * as a board's view asks it. `apiQuery` is its inverse, and a board's `run` asks the API by it.
+ *
+ * - The range is a window, `48h`, `7d`, `30d` or `90d`, and moves with today. A fixed `since` and `until` is a range no
+ *   view's query can say, and is refused.
+ * - A series is by `bucket`: by the hour over 48 hours, and by the day over any longer window, so that `apiQuery` asks
+ *   the API the same. Time with a breakdown, and two breakdowns, are refused, as the API refuses them.
+ * - A filter is the query's `where`: `eq` is one value and `in` a list. `not_in` and `prefix` have no `where` to say
+ *   them, and a null value is no value a view can hold; each is refused.
+ * - Rows come largest first by the first metric, as the API orders them by default. Another order is refused: put the
+ *   metric to order by first.
+ * - Money is refused, since only an answer says its currencies: draw it from its answer with `adapt`.
+ * - `limit` is kept where the query says one. The API's `id` is not the view's: a board's view is keyed by its title.
+ */
+export function query(api: ApiQuery, catalog: ApiCatalog): Query {
+  const metric = (id: string) => catalog.metrics.find((m) => m.id === id);
+  const said = 'The query "' + api?.id + '"';
+  if (!api || !Array.isArray(api.metrics) || !api.metrics.length) throw new Error('query() takes one of the API\'s queries, with its `metrics`: ' + JSON.stringify(api) + '. Name at least one metric of the catalog.');
+  for (const id of api.metrics) {
+    const m = metric(id);
+    if (!m) throw new Error(said + ' asks for "' + id + '", which the catalog has no metric by. Name one of ' + catalog.metrics.map((c) => c.id).join(', ') + '.');
+    if (m.type === 'money') throw new Error(said + ' asks for "' + id + '", which is money: a metric for each currency, and only its answer says which currencies there are. Ask for it apart and draw it from its answer with adapt().');
+  }
+  const dims = api.dimensions ?? [], time = (api.granularity ?? 'none') !== 'none';
+  if (dims.length > 1) throw new Error(said + ' breaks down by ' + dims.join(' and ') + ', and the API answers one breakdown at a time. Ask for one.');
+  if (time && dims.length) throw new Error(said + ' is by ' + api.granularity + ' and by "' + dims[0] + '", which the API does not answer in one query. Ask for the series and the breakdown apart, and draw a breakdown over time from their answers with adaptOverTime().');
+  for (const d of dims) if (!catalog.dimensions.some((c) => c.id === d)) throw new Error(said + ' breaks down by "' + d + '", which the catalog has no dimension by. Name one of ' + catalog.dimensions.map((c) => c.id).join(', ') + '.');
+  if (api.since != null || api.until != null || !api.window) throw new Error(said + ' covers ' + (api.window ? 'a window and a fixed range' : api.since != null || api.until != null ? 'a fixed range, from ' + api.since + ' to ' + api.until : 'no range') + ', and a view\'s range is a window that moves with today. Give `window`: ' + WINDOWS.join(', ') + '.');
+  if (!WINDOWS.includes(api.window)) throw new Error(said + ' covers "' + api.window + '", which is no window of the API\'s. Give one of ' + WINDOWS.join(', ') + '.');
+  if (time && (api.granularity === 'hour') !== (api.window === '48h')) throw new Error(said + ' is by the ' + api.granularity + ' over ' + api.window + ', and a view\'s series is by the hour over 48h and by the day over any longer window, which is how its query is asked again. Ask by the ' + (api.window === '48h' ? 'hour' : 'day') + ', or over ' + (api.granularity === 'hour' ? '48h' : 'a longer window') + '.');
+  if (api.order && (api.order.metric !== api.metrics[0] || api.order.direction !== 'desc')) throw new Error(said + ' orders its rows by "' + api.order.metric + '", ' + (api.order.direction === 'asc' ? 'smallest first' : 'largest first') + ', and a view\'s rows come largest first by its first metric. Put "' + api.order.metric + '" first in `metrics`, largest first, and leave `order` out.');
+  const where: Where = {};
+  for (const f of api.filters ?? []) {
+    const d = catalog.dimensions.find((c) => c.id === f.dimension);
+    if (!d) throw new Error(said + ' filters by "' + f.dimension + '", which the catalog has no dimension by. Name one of ' + catalog.dimensions.map((c) => c.id).join(', ') + '.');
+    if (Object.hasOwn(where, f.dimension)) throw new Error(said + ' filters "' + f.dimension + '" twice, and a view holds a dimension to one thing. Say it in one filter, with `in`.');
+    if (f.op === 'not_in' || f.op === 'prefix') throw new Error(said + ' filters "' + f.dimension + '" by `' + f.op + '`, which a view\'s `where` cannot say: it holds a dimension to a value or to a list of them. Name the values with `in`.');
+    const values = f.op === 'eq' ? [f.value] : f.values;
+    if (values.some((v) => v == null)) throw new Error(said + ' filters "' + f.dimension + '" to no value (null), which a view\'s `where` cannot hold. Name the values it is to hold.');
+    const held = (values as string[]).map((v) => (d.valueType === 'scroll_bucket' ? Number(v) : v));
+    where[f.dimension] = f.op === 'eq' ? held[0]! : held;
+  }
+  const q: Query = { metrics: [...api.metrics], range: api.window };
+  const by = [...(time ? ['bucket'] : []), ...dims];
+  if (by.length) q.by = by;
+  if (api.compare === 'previous') q.compare = 'previous';
+  if (api.limit != null) q.limit = api.limit;
+  if (Object.keys(where).length) q.where = where;
+  return q;
+}
+
+/**
+ * The API's query for a view's: what a board's `run` asks, `id` its own name for it. The inverse of `query`, and of
+ * the query `adapt` reads off an answer.
+ *
+ * - `bucket` in `by` is the series: by the hour where the range is in hours, by the day otherwise.
+ * - A filter on `bucket` is the range itself, a day or an hour or a run of them, as a view proposes it when a day is
+ *   picked or a run of days dragged: it is the query's `since` and `until`, in place of its window.
+ * - A metric for a currency (`revenue.usd`) is its money metric (`revenue`), which the API answers in every currency.
+ */
+export function apiQuery(q: Query, id = 'view'): ApiQuery {
+  const said = 'The view\'s query ' + JSON.stringify(q);
+  if (!q || !Array.isArray(q.metrics) || !q.metrics.length) throw new Error('apiQuery() takes a view\'s query, with its `metrics`: ' + JSON.stringify(q) + '. Name at least one.');
+  if (!q.range || !(WINDOWS as readonly string[]).includes(q.range)) throw new Error(said + ' covers ' + (q.range ? '"' + q.range + '"' : 'no range') + ', and the API answers a window: ' + WINDOWS.join(', ') + '. Give the view, or its board, one of those as its `range`.');
+  const by = q.by ?? [], time = by.includes('bucket'), dims = by.filter((d) => d !== 'bucket');
+  if (dims.length > 1 || (time && dims.length)) throw new Error(said + ' is by ' + by.join(' and ') + ', and the API answers one breakdown, or a series, at a time. Ask for the series, the breakdown and a series for each value apart, and draw them with adaptOverTime().');
+  const hourly = q.range.endsWith('h'), step = hourly ? HOUR : DAY;
+  const api: ApiQuery = { id: id.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 64) || 'view', metrics: [...new Set(q.metrics.map((m) => m.replace(/\.[a-z]{3}$/, '')))] };
+  if (dims.length) api.dimensions = dims;
+  api.granularity = time ? (hourly ? 'hour' : 'day') : 'none';
+  api.window = q.range as NonNullable<ApiQuery['window']>;
+  const filters: ApiFilter[] = [];
+  for (const [dimension, held] of Object.entries(q.where ?? {})) {
+    if (dimension === 'bucket') {
+      const run = typeof held === 'object' && !Array.isArray(held) ? held : typeof held === 'string' ? { from: held, to: held } : null;
+      if (!run || run.from == null || run.to == null || Number.isNaN(Date.parse(String(run.from))) || Number.isNaN(Date.parse(String(run.to)))) throw new Error(said + ' filters the time by ' + JSON.stringify(held) + ', and the API answers one run of it, as its `since` and `until`. Hold `bucket` to one time, or to a run `{ from, to }` of them.');
+      delete api.window;
+      api.since = new Date(Date.parse(String(run.from))).toISOString();
+      api.until = new Date(Date.parse(String(run.to)) + step).toISOString();
+      continue;
+    }
+    if (typeof held === 'object' && !Array.isArray(held)) throw new Error(said + ' holds "' + dimension + '" to a run, ' + JSON.stringify(held) + ', and the API filters a dimension by its values. Name them.');
+    const value = (v: unknown) => (v == null ? null : String(v));   // a row with no value (no country known) is held as the API's null
+    filters.push(Array.isArray(held) ? { dimension, op: 'in', values: held.map(value) } : { dimension, op: 'eq', value: value(held) });
+  }
+  if (filters.length) api.filters = filters;
+  if (q.limit != null) api.limit = q.limit;
+  if (q.compare === 'previous') api.compare = 'previous';
+  return api;
+}
+
+/** An answer as a view's result, for the query it was asked by (`apiQuery`): `adapt`'s, said to be of the query's
+ * filter, which the API applied. What a board's `run` returns. */
+export function resultFor(q: Query, answer: ApiResult, options: AdaptOptions = {}): Result {
+  const { result } = adapt(answer, options);
+  if (q.where && Object.keys(q.where).length) result.meta.where = q.where;
+  return result;
 }

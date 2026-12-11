@@ -6,7 +6,7 @@ export { PRESETS, customPresets, expand, fills, registerPreset } from './presets
 export { facets, layoutOf, resolve, viewAt, type Facet, type LayoutChoice } from './plan.ts';
 export { explain, facetBecause, selectedBecause, type Because, type Explanation, type ExplainRoom } from './explain.ts';
 export { buildScene, detailOf, isDim, isMetric, layerKeys, metricOf, notesOf, roleOf, rowKeys, uniqueKeys, unitsOf } from './scene.ts';
-export { COLUMNS_BLOCK, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, columnRooms, declutter, facetColumns, facetRoom, inColumn, type LabelBox } from './sizes.ts';
+export { BOARD_GAP, BOARD_LEAST, BOARD_PAD, BOARD_TITLE_GAP, BOARD_TITLE_LINE, COLUMNS_BLOCK, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, boardRooms, columnRooms, declutter, facetColumns, facetRoom, inColumn, type LabelBox } from './sizes.ts';
 export { LABEL_LEAST, LABEL_STEPS, SAYS, apart, cuttable, settle, stack, thin, type Along, type LabelStep, type Says, type Settled } from './labels.ts';
 export { arcD, pathD, steady, type PathBox } from './path.ts';
 export { place, pathBox, type At, type Box } from './place.ts';
@@ -27,4 +27,4 @@ export { BAND_BAR, BARE_PAD, DELTA_FULL, GRID_LEAST, NOTE_LEAST, NOTICE_HEIGHT, 
 export { arranged, arrangedNeed, numberNeed, queried, ruleFor } from './fit.ts';
 export { CELL, DOT_LINES, NARROW, NUMBER_FITS, NUMBER_GAP, PULSE_ROOM, SCREEN_LEAST, SLOT, UNIT_KEY_BLOCK, numberSizes, type NumberForm, type NumberSizes } from './sizes.ts';
 export { inProgressNote } from './prose.ts';
-export { boardSelect, boardViews, holds, select, whereOf, type Board, type BoardView, type Gesture, type Proposal, type Shared } from './board.ts';
+export { boardSelect, boardViews, holds, select, whereOf, boardWide, type Board, type BoardView, type Gesture, type Proposal, type Shared } from './board.ts';

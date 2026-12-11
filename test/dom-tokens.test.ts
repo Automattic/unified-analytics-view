@@ -10,6 +10,7 @@ import { LAYOUTS } from '../packages/dom/src/layouts/index.ts';
 import { MOTION_CSS } from '../packages/dom/src/motion.ts';
 import { FACES, FOCUS, HOVER, NAMED, SELECTED, TOKENS, UNTHEMED } from '../packages/dom/src/tokens.ts';
 import { BASE_CSS, FACET_CSS, FALLBACK_CSS, SURFACE_CSS } from '../packages/dom/src/view.ts';
+import { BOARD_CSS } from '../packages/dom/src/board.ts';
 import { ROOT } from '../packages/tokens/src/generate.ts';
 
 // The element depends on core alone, so it and the token package meet only in the names of custom properties.
@@ -29,7 +30,7 @@ const tier = leaves(JSON.parse(readFileSync(join(ROOT, 'config/charts.tokens.jso
 
 const painters = [...Object.values(LAYOUTS).filter((p) => p.layout !== 'geo'), geoPainter];
 const compiled = compileFitRules([...FIT_RULES, ...GEO_RULES], Object.fromEntries(painters.map((p) => [p.layout, p.fit ?? {}])));
-const css = [BASE_CSS, FALLBACK_CSS, FACET_CSS, MOTION_CSS, KEYS_CSS, ...painters.map((p) => p.css), compiled].join('\n');
+const css = [BASE_CSS, FALLBACK_CSS, FACET_CSS, BOARD_CSS, MOTION_CSS, KEYS_CSS, ...painters.map((p) => p.css), compiled].join('\n');
 
 describe('the public tokens', () => {
   it('are all declared by the token package\'s charts tier, which declares nothing the element cannot read', () => {

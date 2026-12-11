@@ -33,6 +33,27 @@ export function facetRoom(room: { inline: number; block?: number | null }, count
   const columns = facetColumns(room.inline, count, em), lines = Math.ceil(Math.max(1, count) / columns), gap = FACET_GAP * em;
   return { inline: (room.inline - gap * (columns - 1)) / columns, block: room.block == null ? null : Math.max(0, (room.block - gap * (lines - 1)) / lines - (FACET_NAME_LINE + FACET_NAME_GAP) * em) };
 }
+/** A board's views stand side by side while each has BOARD_LEAST, BOARD_GAP apart, and wrap where they would have
+ * less; the views of a line share it evenly, and a wide one has a line to itself. Each is set in a card, BOARD_PAD in
+ * from its edge, with its title BOARD_TITLE_LINE tall and BOARD_TITLE_GAP over it. A board's spec says no columns (reference,
+ * Decided 99): this is the board's default, which `<ua-board>` lays out in CSS (BOARD_CSS) and a host may lay out
+ * otherwise. A need is in em of the board's type, which is its page's. */
+export const BOARD_LEAST = 18, BOARD_GAP = 1, BOARD_PAD = 1, BOARD_TITLE_LINE = 1.3, BOARD_TITLE_GAP = 0.5;
+/** The room each of a board's views has, in px, by the default: in order, one for each of `wide`, where the board is
+ * `inline` px wide and an em is `em` px. A view's width is its card's less the card's padding; its height is its own. */
+export function boardRooms(wide: readonly boolean[], inline: number, em: number = EM): { inline: number; block: null }[] {
+  const least = Math.min(inline, BOARD_LEAST * em), gap = BOARD_GAP * em, cards: number[] = [];
+  let line = 0;
+  const close = () => { for (let i = 0; i < line; i++) cards.push((inline - gap * (line - 1)) / line); line = 0; };
+  for (const w of wide) {
+    if (w) { close(); cards.push(inline); continue; }
+    // A line of exactly n views is n, whatever a float makes of the sum.
+    if (line && (line + 1) * least + line * gap > inline + 1e-6) close();
+    line++;
+  }
+  close();
+  return cards.map((card) => ({ inline: Math.max(0, card - 2 * BOARD_PAD * em), block: null }));
+}
 /** A number's widths: under NUMBER_SHORT its value takes its short form, under DELTA_FULL its delta does, and
  * under NOTE_LEAST the note under it goes. */
 export const NUMBER_SHORT = 12, DELTA_FULL = 15, NOTE_LEAST = 9;

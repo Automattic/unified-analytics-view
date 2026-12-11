@@ -1,0 +1,31 @@
+{
+  "queries": [
+    {
+      "id": "pages",
+      "metrics": ["page_views", "engaged_time", "scroll_depth"],
+      "dimensions": ["path"],
+      "window": "7d",
+      "limit": 10
+    },
+    {
+      "id": "countries",
+      "metrics": ["page_views"],
+      "dimensions": ["country"],
+      "window": "30d",
+      "limit": 10
+    },
+    {
+      "id": "goals",
+      "metrics": ["event_occurrences", "revenue"],
+      "dimensions": ["event_label"],
+      "window": "30d",
+      "filters": [
+        {
+          "dimension": "event_name",
+          "op": "in",
+          "values": ["custom", "conversion"]
+        }
+      ]
+    }
+  ]
+}

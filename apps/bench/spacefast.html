@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Spacefast board</title>
+  <link rel="stylesheet" href="/src/bench.css">
+</head>
+<body>
+  <!-- bench:nav -->
+  <h1>A board written in Spacefast's terms</h1>
+  <p class="meta">An agent writes the board below as it would for Spacefast: each view's query is one of the analytics query API's, and nothing has been asked yet. <code>query()</code> makes each a view's query and <code>catalogOf()</code> the board's catalog, from the API's own catalog. The board's <code>run</code> asks the API what each view asks (<code>apiQuery()</code>), and reads its answer as of that query (<code>resultFor()</code>). The bench has the API's recorded answers, not the API: a query nobody recorded an answer to, such as one a selection filters, says so in its card, and its question to the API is listed under the board.</p>
+  <details><summary>The board, as written. Edit it and the board is drawn again.</summary><textarea id="written" rows="24" spellcheck="false"></textarea><p id="refused" class="meta error" role="alert"></p></details>
+  <main><ua-board></ua-board></main>
+  <details open><summary>What the API is asked</summary><pre id="asked"></pre></details>
+  <script type="module" src="/src/spacefast.ts"></script>
+</body>
+</html>

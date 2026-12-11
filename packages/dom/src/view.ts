@@ -660,6 +660,16 @@ export class UaView extends Base {
     // After what the pass wrote, and not before: a view that was its prose alone has its table only once that is taken off.
     this.#scrolls();
   }
+  /** Focus goes to the view's one tab stop, where a reader's Tab would put it (its list, its marks, its cells, or its
+   * table where that scrolls), and nothing is chosen. A host that took the reader elsewhere hands them back so. A view
+   * with no stop, its number alone, has its figure take it, named by its title and saying its sentence, for as long as
+   * it holds it: the figure is no stop again once focus leaves it (#scrolls, on focusout). */
+  override focus(options?: FocusOptions): void {
+    const stop = this.#root.querySelector<HTMLElement>('[tabindex="0"]');
+    if (stop) { stop.focus(options); return; }
+    this.#fig.tabIndex = -1;
+    this.#fig.focus(options);
+  }
   /** A table wider or taller than the box the view has scrolls in it, and what scrolls must take the keyboard, or only
    * a pointer can read the rest of it: the figure is a tab stop for as long as it scrolls, and no longer. But a stop
    * the keyboard is on is not taken from under it, when new data fits or the box grows: a reader would be put back at

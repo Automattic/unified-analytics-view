@@ -26,6 +26,37 @@ The element is a custom element with a shadow root, and three things about that 
 2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
 3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
 
+## Putting a board in
+
+A board is several views and the part of the query they share (`board/0`). Hand it to `<ua-board>` and it draws every view, with nothing more from you than the function that answers a query.
+
+```js
+defineUaBoard();                                     // and <ua-view> with it
+board.catalog = catalog;
+board.run = (query, { key, spec }) => api.ask(query); // an answer, or a promise of one
+board.board = { spec: 'board/0', title: 'Traffic', query: { range: '28d' }, views: [ /* view specs, each with a title */ ] };
+```
+
+- **`run` is the only way in for data.** The board fetches nothing. It calls `run` for each view with the query to ask, the board's `range`, `compare` and filter already laid under the view's own, and draws the answer when it comes. An answer to a query the view no longer asks is dropped. A host that already has the answers, as a server that ran them all does, looks each up by the view's `key`, which is its title. A promise that is refused puts its message in the view's card: say there what the reader can do about it.
+- **A board has one catalog.** Every view reads its metrics and dimensions from it, so a metric has one name and one label across the board. A figure that differs by view is a metric of its own: an average a day over a range is not the day's count, and goes in the catalog under its own name.
+- **A view with nothing to show is answered, not refused.** Return a result with no rows, and the view says it has none in its own quiet line. A refused promise is a failure, and its card says so in the colour of an error.
+- **Set `rules` on the board, not on its views.** It hands them to every view. So is `table`: set it on the board and every view shows its table.
+- **It keeps the selection.** A view's `ua-select` goes no further than the board, which folds it in with `boardSelect` and asks again the views it filters. It says the board it came to as `ua-change`: `detail.board`, to keep wherever you keep state, with `detail.proposal` and `detail.view`. To decide for yourself what a proposal does, call `preventDefault()` and set the board you make of it: the bench's "several at once" switch turns every plain pick into a toggle so.
+- **Wait on the board, not its views.** It says `state="drawn"` and sends one `ua-drawn` when every view has its answer and is drawn, or its card says why not; `loading` while `board`, `catalog` or `run` is still to come; and `refused`, with what is wrong and a `ua-refused`, for a board no surface could draw. `ua-activate` from a view goes on out as it is.
+- **The layout is the board's until you say otherwise.** Its views stand side by side while each has 18 em of the board's type, wrap where one would have less, and share each line; a view along time takes a line to itself. To lay them out yourself, style its parts from outside: `ua-board::part(cards)` is the flex container, `::part(card)` each card, which says `data-wide` and `data-key`, `::part(head)` the line the title is on, and `::part(title)` the title. `boardRooms` in core gives the default's widths for a surface with no CSS.
+- **The cards take three tokens:** `--ua-charts-color-card` for the fill, `--ua-charts-color-card-border` for the hairline round it, and `--ua-charts-border-radius-card`. With no theme a card is the page it stands on, with a hairline.
+- **A control of your own goes in its view's card.** A switch, a menu or a lock for one view is a child of `<ua-board>` with that view's key as its `slot` (a view's key is its title). It stands at the end of the card's title line, under the title where the line is too short for both, and the card is positioned, so an element there with `position: absolute; inset: 0` lies over the whole card. It is your markup and your styling, the board reads nothing from it, and no view is asked again for it: where it changes a view's query, set the board again with that view changed, and only that view is asked again. The bench's Board page has one, a switch between five and ten pages in Top pages.
+
+```html
+<ua-board>
+  <span slot="Top pages" role="group" aria-label="Pages to show"><button>5</button><button>10</button></span>
+</ua-board>
+```
+- **Hand focus back with `focusView(key)`.** Where you took the reader somewhere else and bring them back, when a filter they set from one view is let go, say, `board.focusView(key)` puts focus in that view where Tab would: on its list, its marks or its cells, with nothing chosen. A view with no such stop, its number alone, has its figure take focus, named by its title and saying its sentence, until focus leaves it. It says whether the board has a view by that key. A view on its own does the same with `view.focus()`.
+- **The cards are in the board's shadow root.** A host's own reading of the page, `innerText` among it, does not reach the titles or the views. A test reads them through `board.shadowRoot`, or `[part="title"]` there.
+- **On Spacefast, write the board in the API's terms.** `@unified-analytics/spacefast` makes a view's query of one of the analytics query API's (`query(apiQuery, apiCatalog)`), and the board's catalog of the API's catalog (`catalogOf`), so a saved board or an agent's needs no answer to be written. `run` asks the API by `apiQuery(query, key)`, which lays a picked day or a dragged run of days in as the range and every other filter as the API's, and hands back `resultFor(query, answer)`. What a view's query cannot say (money, a fixed range, an order other than largest first, `not_in` and `prefix`) is refused with what to ask instead. The bench's Spacefast board page is one, on the API's recorded answers.
+- **From markup:** the board, the catalog and the rules may be `<script type="application/json" data-for="board">` children, as a view's inputs are. `run` is a function, and only a property can hold one.
+
 ## Drawing a map
 
 A map is a custom mark, and a custom mark comes in two halves that a host registers once, at startup, before the first view is drawn. Core's half takes the shapes and names the mark. The element's half paints it.

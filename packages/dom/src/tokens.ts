@@ -29,6 +29,9 @@ export const TOKENS: Record<string, string> = {
   'color-band-2': 'color-mix(in srgb, currentColor 16%, transparent)',
   'color-band-3': 'color-mix(in srgb, currentColor 8%, transparent)',
   'color-background': 'Canvas',
+  // A board's card, what a view stands in on <ua-board>: its fill and its edge. Unthemed, the page it stands on, and a hairline as the grid's.
+  'color-card': 'transparent',
+  'color-card-border': 'color-mix(in srgb, currentColor 15%, transparent)',
   // The lit cells of a number in dots. With no token they are the colour of the text the number would have been.
   'color-label-screen': 'currentColor',
   'color-tooltip-surface': 'CanvasText',
@@ -42,6 +45,7 @@ export const TOKENS: Record<string, string> = {
   'border-radius-cell': 'calc(var(--uav-em) * 0.0625)',
   'border-radius-swatch': 'calc(var(--uav-em) * 0.125)',
   'border-radius-tooltip': 'calc(var(--uav-em) * 0.25)',
+  'border-radius-card': 'calc(var(--uav-em) * 0.5)',
   // The readout stands above the view. Unthemed, a plain shadow straight down.
   'elevation-tooltip': '0 1px 3px color-mix(in srgb, CanvasText 25%, transparent)',
 

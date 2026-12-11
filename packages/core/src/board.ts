@@ -1,10 +1,13 @@
 import { notInCatalog } from './inputs.ts';
+import { expand } from './presets.ts';
 import type { Catalog, Held, Query, Row, Spec, Where } from './types.ts';
 
-/* A board: views, and the part of the query they share (reference, Decided 45, 48 and 49). It holds no layout, since
- * where each view stands is the surface's, and no state apart from itself: its `query` is its params at their values
- * now, so a surface that changes one holds a new board. Nothing here fetches. A surface asks for the views, runs each
- * one's query with the function it was handed, and draws each as it draws any view. */
+/* A board: views, and the part of the query they share (reference, Decided 45, 48, 49 and 99). Its spec holds no
+ * layout, and no state apart from itself: its `query` is its params at their values now, so a surface that changes one
+ * holds a new board. Where each view stands is the surface's, which has a default to stand on: the views wrap by the
+ * room there is, a view along time taking a line of its own (`boardWide`, and `boardRooms` in sizes.ts). Nothing here
+ * fetches. A surface asks for the views, runs each one's query with the function it was handed, and draws each as it
+ * draws any view: `<ua-board>` (packages/dom) is such a surface, whole. */
 
 /** Whether a row holds what a filter says of each dimension it names: one of its values, any of a list, or a run from
  * one to another, both included, by the order the values are written in (a day's, where a bin starts). It is how a
@@ -81,8 +84,18 @@ export type Shared = Pick<Query, 'range' | 'compare' | 'where'>;
 const SHARED = ['range', 'compare', 'where'];
 export interface Board { spec?: string; title?: string; query?: Shared; views: Spec[] }
 /** One view of a board: its key, which is its title; the spec to run and draw, with the board's query under its own;
- * and what the view is to mark as selected, which is what the board's filter says of the dimensions the view draws. */
-export interface BoardView { key: string; spec: Spec; selected: Where | null }
+ * what the view is to mark as selected, which is what the board's filter says of the dimensions the view draws; and
+ * whether it is `wide`, which takes a line of the board to itself wherever the board stands. */
+export interface BoardView { key: string; spec: Spec; selected: Where | null; wide: boolean }
+
+/** Whether a view takes a line of a board to itself: one drawn along time, whose days want every px of the width there
+ * is, and a facet, which is a grid of views already. Read off the spec and the catalog alone, so a view is placed
+ * before its answer comes. A spec that does not expand is no wider than any other: its view says what is wrong. */
+export function boardWide(spec: Spec, catalog: Catalog): boolean {
+  if (spec.facet != null) return true;
+  try { return (expand(spec).layers ?? []).some((l) => { const x = l.encode?.x; return typeof x === 'string' && catalog.dimensions[x]?.type === 'time'; }); }
+  catch { return false; }
+}
 
 
 /** The views of a board, each with the query to run. The board's `range` and `compare` stand where a view states none.
@@ -103,7 +116,7 @@ export function boardViews(board: Board, catalog: Catalog): BoardView[] {
     const own = view.query || ({} as Query), by = own.by || [], drawn = (d: string) => by.indexOf(d) >= 0;
     const where = { ...Object.fromEntries(Object.entries(all).filter(([d]) => !drawn(d))), ...own.where };
     const { where: _, ...rest } = { ...shared, ...own };
-    return { key: view.title, spec: { ...view, query: none(where) ? { ...rest, where } : rest }, selected: none(Object.fromEntries(Object.entries(all).filter(([d]) => drawn(d)))) };
+    return { key: view.title, spec: { ...view, query: none(where) ? { ...rest, where } : rest }, selected: none(Object.fromEntries(Object.entries(all).filter(([d]) => drawn(d)))), wide: boardWide(view, catalog) };
   });
 }
 

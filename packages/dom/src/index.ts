@@ -3,6 +3,7 @@ export { WASH, nodePaint, paintVar } from './dom.ts';
 export { FOCUS, HOVER, TOKENS, token } from './tokens.ts';
 export { AXES_HEIGHT, DRAWN, FROM_TOP, IN_BOX, em, holdShape, lineOf, type LayoutPainter } from './layout.ts';
 export { langOf, spoken, SURFACE_CSS, UaView, check, defineUaView, surfaceSheet, type Inputs } from './view.ts';
+export { BOARD_CSS, UaBoard, defineUaBoard, type BoardChange, type Run } from './board.ts';
 export { attr, ensure, ensureSvg, hits, keyed, prop, svg, text } from './dom.ts';
 export { registerPainter } from './layouts/index.ts';
 export { measurePoints, paintLabels } from './layouts/points.ts';

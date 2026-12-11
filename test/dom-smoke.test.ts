@@ -499,6 +499,23 @@ describe('a board, drawn whole', () => {
     el.remove();
   });
 
+  it('stands a host\'s control in the card of the view it names, after the title, and redraws nothing for it', async () => {
+    const { el, asked } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    asked.length = 0;
+    const control = Object.assign(document.createElement('button'), { textContent: 'Top 10' });
+    control.slot = 'Top pages';
+    el.append(control);
+    await new Promise((r) => setTimeout(r, 20));
+    const slot = el.shadowRoot!.querySelector<HTMLSlotElement>('.uab-card[data-key="Top pages"] > [part="head"] > slot')!;
+    expect(slot.name).toBe('Top pages');
+    expect(slot.previousElementSibling!.textContent).toBe('Top pages');
+    expect(slot.assignedElements()).toEqual([control]);
+    // Every other card's slot is empty, and no view was asked again.
+    expect(cards(el).filter((c) => c.querySelector('slot')!.assignedElements().length).map((c) => c.dataset.key)).toEqual(['Top pages']);
+    expect(asked).toEqual([]);
+    el.remove();
+  });
+
   it('hands the table switch on to every view', async () => {
     const { el } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
     el.setAttribute('table', '');

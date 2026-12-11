@@ -13,7 +13,9 @@ import { defineUaView, type UaView } from './view.ts';
  * its container: the cards wrap where one would have under BOARD_LEAST, the cards of a line share it, and a view along
  * time takes a line to itself (core's `boardWide`). `boardRooms` in core is the same sum for a surface with no CSS. A
  * host that lays the cards out otherwise styles `::part(cards)` and `::part(card)`, which are the flex container and
- * its items; a card says whether it is wide as `data-wide`, and its key as `data-key`.
+ * its items; a card says whether it is wide as `data-wide`, and its key as `data-key`. A control of the host's for
+ * one view, a switch or a lock, is a child of the board with the view's key as its `slot`: it stands in that card, after
+ * the title, and the card is positioned, so a lock may lie over the whole of it.
  *
  * Nothing in it fetches. The function a host hands it is how its views' queries are answered: a call to an API, a
  * message to a frame's parent, or answers the host already has, looked up by the view's key. */
@@ -34,11 +36,14 @@ export const BOARD_CSS = `@layer uab {
 /* The label face, worked out once where the board is its children's container, as a view works out its faces (view.ts). */
 .uab, .uab-error { --uav-em: 1em; --uav-font-label: ${token('font-size-label')}; }
 .uab { display: flex; flex-wrap: wrap; gap: ${BOARD_GAP}em; }
-.uab-card { box-sizing: border-box; flex: 1 1 min(100%, ${BOARD_LEAST}em); min-inline-size: 0; margin: 0; padding: ${BOARD_PAD}em;
+.uab-card { position: relative; box-sizing: border-box; flex: 1 1 min(100%, ${BOARD_LEAST}em); min-inline-size: 0; margin: 0; padding: ${BOARD_PAD}em;
   display: grid; grid-template-rows: auto auto; align-content: start; gap: ${BOARD_TITLE_GAP}em;
   border-radius: ${token('border-radius-card')}; background: ${token('color-card')}; box-shadow: inset 0 0 0 1px ${token('color-card-border')}; }
 .uab-card[data-wide] { flex-basis: 100%; }
-.uab-title { margin: 0; font-size: var(--uav-font-label); line-height: ${BOARD_TITLE_LINE}; font-weight: ${token('font-weight-heading')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The card's head: its title, and after it whatever the host put in the card's slot, at the end of the line and under
+ * the title where the line is too short for both. */
+.uab-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: ${BOARD_TITLE_GAP / 2}em ${BOARD_TITLE_GAP}em; min-inline-size: 0; }
+.uab-title { flex: 1 1 auto; min-inline-size: 0; margin: 0; font-size: var(--uav-font-label); line-height: ${BOARD_TITLE_LINE}; font-weight: ${token('font-weight-heading')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uab-card > ua-view { min-inline-size: 0; }
 .uab-error, .uab-card-error { margin: 0; font-size: var(--uav-font-label); overflow-wrap: anywhere; color: ${paintVar('delta.bad')}; }
 }`;
@@ -173,15 +178,20 @@ export class UaBoard extends Base {
 
   #card(key: string): Card {
     const doc = this.ownerDocument;
-    const el = doc.createElement('section'), title = doc.createElement('h2'), error = doc.createElement('p');
+    const el = doc.createElement('section'), head = doc.createElement('div'), title = doc.createElement('h2'), slot = doc.createElement('slot'), error = doc.createElement('p');
     // The card is not named by its title: the view in it is, with the same words (its spec's title), and a reader would hear them twice.
     el.className = 'uab-card'; el.setAttribute('part', 'card'); el.dataset.key = key;
+    head.className = 'uab-head'; head.setAttribute('part', 'head');
     title.className = 'uab-title'; title.setAttribute('part', 'title');
+    // A host's own control for this view, a switch or a lock, is a child of the board's with the view's key for its slot
+    // (Decided 99). It is the host's markup, styled by the host, and says nothing to the spec.
+    slot.name = key;
     error.className = 'uab-card-error'; error.setAttribute('role', 'alert'); error.hidden = true;
     // Made by name and not by class, so a view is whatever this page defined as <ua-view> (defineUaView).
     const view = doc.createElement('ua-view') as UaView;
     view.toggleAttribute('table', this.hasAttribute('table'));
-    el.append(title, view, error);
+    head.append(title, slot);
+    el.append(head, view, error);
     const card: Card = { el, title, view, error, asked: '', turn: 0, waiting: false, failed: false };
     this.#cards.set(key, card);
     return card;

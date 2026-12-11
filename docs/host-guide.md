@@ -26,6 +26,25 @@ The element is a custom element with a shadow root, and three things about that 
 2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
 3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
 
+## Putting a board in
+
+A board is several views and the part of the query they share (`board/0`). Hand it to `<ua-board>` and it draws every view, with nothing more from you than the function that answers a query.
+
+```js
+defineUaBoard();                                     // and <ua-view> with it
+board.catalog = catalog;
+board.run = (query, { key, spec }) => api.ask(query); // an answer, or a promise of one
+board.board = { spec: 'board/0', title: 'Traffic', query: { range: '28d' }, views: [ /* view specs, each with a title */ ] };
+```
+
+- **`run` is the only way in for data.** The board fetches nothing. It calls `run` for each view with the query to ask, the board's `range`, `compare` and filter already laid under the view's own, and draws the answer when it comes. An answer to a query the view no longer asks is dropped. A host that already has the answers, as a server that ran them all does, looks each up by the view's `key`, which is its title. A promise that is refused puts its message in the view's card: say there what the reader can do about it.
+- **Set `rules` on the board, not on its views.** It hands them to every view. So is `table`: set it on the board and every view shows its table.
+- **It keeps the selection.** A view's `ua-select` goes no further than the board, which folds it in with `boardSelect` and asks again the views it filters. It says the board it came to as `ua-change`: `detail.board`, to keep wherever you keep state, with `detail.proposal` and `detail.view`. To decide for yourself what a proposal does, call `preventDefault()` and set the board you make of it: the bench's "several at once" switch turns every plain pick into a toggle so.
+- **Wait on the board, not its views.** It says `state="drawn"` and sends one `ua-drawn` when every view has its answer and is drawn, or its card says why not; `loading` while `board`, `catalog` or `run` is still to come; and `refused`, with what is wrong and a `ua-refused`, for a board no surface could draw. `ua-activate` from a view goes on out as it is.
+- **The layout is the board's until you say otherwise.** Its views stand side by side while each has 18 em of the board's type, wrap where one would have less, and share each line; a view along time takes a line to itself. To lay them out yourself, style its parts from outside: `ua-board::part(cards)` is the flex container, `::part(card)` each card, which says `data-wide` and `data-key`, and `::part(title)` its title. `boardRooms` in core gives the default's widths for a surface with no CSS.
+- **The cards take three tokens:** `--ua-charts-color-card` for the fill, `--ua-charts-color-card-border` for the hairline round it, and `--ua-charts-border-radius-card`. With no theme a card is the page it stands on, with a hairline.
+- **From markup:** the board, the catalog and the rules may be `<script type="application/json" data-for="board">` children, as a view's inputs are. `run` is a function, and only a property can hold one.
+
 ## Drawing a map
 
 A map is a custom mark, and a custom mark comes in two halves that a host registers once, at startup, before the first view is drawn. Core's half takes the shapes and names the mark. The element's half paints it.

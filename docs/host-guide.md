@@ -52,6 +52,7 @@ board.board = { spec: 'board/0', title: 'Traffic', query: { range: '28d' }, view
   <span slot="Top pages" role="group" aria-label="Pages to show"><button>5</button><button>10</button></span>
 </ua-board>
 ```
+- **Hand focus back with `focusView(key)`.** Where you took the reader somewhere else and bring them back, when a filter they set from one view is let go, say, `board.focusView(key)` puts focus in that view where Tab would: on its list, its marks or its cells, with nothing chosen. A view with no such stop, its number alone, has its figure take focus, named by its title and saying its sentence, until focus leaves it. It says whether the board has a view by that key. A view on its own does the same with `view.focus()`.
 - **The cards are in the board's shadow root.** A host's own reading of the page, `innerText` among it, does not reach the titles or the views. A test reads them through `board.shadowRoot`, or `[part="title"]` there.
 - **From markup:** the board, the catalog and the rules may be `<script type="application/json" data-for="board">` children, as a view's inputs are. `run` is a function, and only a property can hold one.
 

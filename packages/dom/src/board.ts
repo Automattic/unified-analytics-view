@@ -236,6 +236,15 @@ export class UaBoard extends Base {
   /** Where the board stands, as its `state` attribute: `drawn` once every view has an answer and is drawn or refused,
    * or its card says why it has none; `loading` while an input is still to come; `refused` for a board no surface
    * could draw. It is absent while a view is being asked. `ua-drawn` says the first as it happens, once for the board. */
+  /** Focus the view a key names, as a host hands a reader back to where they were: when a filter they set from that
+   * view is let go, say. The view's own focus() says where in it (UaView.focus). Whether the board has a view by that key. */
+  focusView(key: string, options?: FocusOptions): boolean {
+    const card = this.#cards.get(key);
+    if (!card?.el.isConnected) return false;
+    card.view.focus(options);
+    return true;
+  }
+
   #settle(): void {
     if (this.#queued || this.hasAttribute('state') || !this.#cards.size || this.#grid.hidden) return;
     for (const c of this.#cards.values()) if (!c.failed && (c.waiting || !/^(drawn|refused)$/.test(c.view.getAttribute('state') ?? ''))) return;

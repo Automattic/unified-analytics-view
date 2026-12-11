@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
-import { boardSelect, boardViews, holds, resolve, select, selectedBecause, whereOf, type Board, type Gesture, type Where } from '@unified-analytics/core';
+import { BOARD_GAP, BOARD_LEAST, BOARD_PAD, EM, boardRooms, boardSelect, boardViews, boardWide, holds, resolve, select, selectedBecause, whereOf, type Board, type Gesture, type Where } from '@unified-analytics/core';
 import boardSchema from '@unified-analytics/core/schema/board.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { boardSamples, catalog, runQuery, scenarios } from '@unified-analytics/fixtures';
@@ -47,6 +47,31 @@ describe('the views of a board', () => {
     expect(errOf(() => boardViews({ ...board, query: { where: { chanel: 'Search' } } }, catalog))).toMatch(/The catalog has no dimension "chanel"\..* Add it to the catalog passed in, or correct the name in the board's query\.where\./);
     expect(errOf(() => boardViews({ views: [{ query: { metrics: ['visitors'] } }] }, catalog))).toMatch(/View 1 of the board has no "title"\..*give it one\./);
     expect(errOf(() => boardViews({ views: [board.views[0]!, board.views[1]!, board.views[0]!] }, catalog))).toMatch(/Views 1 and 3 of the board are both titled "Visitors"\..*give each its own\./);
+  });
+});
+
+describe('where a board\'s views stand by default', () => {
+  // Its spec says no layout (Decided 99): the views wrap by the room there is, and a view along time has a line to itself.
+  it('a view along time is wide, and so is a facet, read off the spec before any answer', () => {
+    expect(boardViews(board, catalog).map((v) => v.wide)).toEqual([false, true, false, false, false]);
+    expect(boardWide({ spec: 'view/0', use: 'bar', query: { metrics: ['visitors'], by: ['date.day'] } }, catalog)).toBe(true);
+    expect(boardWide({ spec: 'view/0', use: 'bar', query: { metrics: ['visitors'], by: ['channel'] } }, catalog)).toBe(false);
+    expect(boardWide({ spec: 'view/0', use: 'bar-list', facet: 'device', query: { metrics: ['visitors'], by: ['page', 'device'] } }, catalog)).toBe(true);
+    // A spec that does not expand is no wider than any other: its own view says what is wrong with it.
+    expect(boardWide({ spec: 'view/0', use: 'line', query: { metrics: ['visitors'] } }, catalog)).toBe(false);
+  });
+  it('views share a line while each has its least, and a wide one takes a line of its own', () => {
+    const at = (wide: boolean[], inline: number, em = EM) => boardRooms(wide, inline, em).map((r) => Math.round(r.inline + 2 * BOARD_PAD * em));
+    const least = BOARD_LEAST * EM, gap = BOARD_GAP * EM, three = Math.ceil(3 * least + 2 * gap);
+    // The sample, wide: the number alone on its line (the trend after it takes its own), the trend, then the three lists.
+    expect(at([false, true, false, false, false], 1100)).toEqual([1100, 1100, 358, 358, 358]);
+    expect(at([false, false, false], three)).toEqual([three / 3 - gap * 2 / 3, three / 3 - gap * 2 / 3, three / 3 - gap * 2 / 3].map(Math.round));
+    expect(at([false, false, false], three - 1).length).toBe(3);
+    expect(at([false, false, false], three - 1).slice(0, 2)).toEqual([Math.round((three - 1 - gap) / 2), Math.round((three - 1 - gap) / 2)]);
+    expect(at([false, false, false], three - 1)[2]).toBe(three - 1);                     // the last wraps, and has the line
+    // Narrower than one view's least, every view has the whole width; and a view's room is its card's, less the padding.
+    expect(at([false, false], 120)).toEqual([120, 120]);
+    expect(boardRooms([false], 400, 20)[0]).toEqual({ inline: 400 - 2 * BOARD_PAD * 20, block: null });
   });
 });
 

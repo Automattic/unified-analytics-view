@@ -184,7 +184,9 @@ export class UaBoard extends Base {
     new Promise<Result>((done) => done(run(v.spec.query, { key: v.key, spec: v.spec }))).then((result) => {
       if (turn !== card.turn) return;
       card.waiting = false; card.error.hidden = true; card.view.hidden = false;
+      // Rules the board no longer has are taken from the view too: an input left out of `inputs` keeps what it had.
       card.view.inputs = { spec: v.spec, result, catalog, ...(rules && { rules }) };
+      if (!rules) card.view.rules = undefined;
     }, (e: unknown) => {
       if (turn !== card.turn) return;
       // The host's own words for what went wrong, in the card, where the view would have been.

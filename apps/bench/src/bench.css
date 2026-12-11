@@ -40,7 +40,8 @@ ua-board { max-inline-size: 1100px; margin-block: var(--ua-space-m); }
 .top-switch button { font: inherit; padding: 0 var(--ua-space-xs); border: 1px solid var(--ua-color-border); border-radius: var(--ua-radius-sm); background: none; color: inherit; cursor: pointer; }
 .top-switch button[aria-pressed="true"] { background: var(--ua-color-border); }
 #title { font-size: var(--ua-font-size-lg); margin: var(--ua-space-m) 0 0; }
-#state { font-size: var(--ua-font-size-xs); overflow: auto; }
+#state, #asked { font-size: var(--ua-font-size-xs); overflow: auto; }
+#written { box-sizing: border-box; inline-size: 100%; font: var(--ua-font-size-xs) / 1.4 monospace; }
 
 /* A page embedded in another (a theme's half on the marks and parts pages) shows neither nav nor controls, and never scrolls itself. */
 .embed nav, .embed #controls { display: none; }

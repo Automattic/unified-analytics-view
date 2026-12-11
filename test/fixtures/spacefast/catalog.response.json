@@ -1,0 +1,281 @@
+{
+  "data": {
+    "timezone": "UTC",
+    "maxRangeDays": 395,
+    "maxHourlyRangeDays": 7,
+    "metrics": [
+      {
+        "id": "visitors",
+        "label": "Visitors",
+        "definition": "Distinct people per day, from a daily-rotating hash. No cookie.",
+        "unit": "count",
+        "type": "unique",
+        "additive": false,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "country",
+          "device",
+          "browser",
+          "os"
+        ],
+        "granularities": [
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "page_views",
+        "label": "Page views",
+        "definition": "One page load or client-side route change.",
+        "unit": "count",
+        "type": "count",
+        "additive": true,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "campaign",
+          "utm_source",
+          "utm_medium",
+          "country",
+          "device",
+          "browser",
+          "os",
+          "scroll_depth_bucket"
+        ],
+        "granularities": [
+          "none",
+          "hour",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "unique_visitors_range",
+        "label": "Consented unique visitors",
+        "definition": "One deduplicated count across a week or a month, not the sum of daily counts. Needs an identifier that outlives the daily hash, so v1 counts consented visitors only: the ones whose id lasts across days. Not additive.",
+        "unit": "count",
+        "type": "unique",
+        "additive": false,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "country",
+          "device",
+          "browser",
+          "os"
+        ],
+        "granularities": [
+          "none",
+          "hour",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "visitor_days",
+        "label": "Visitor-days",
+        "definition": "Each day's unique visitors, consented or not, summed over the range: a visitor seen on three days counts three times. Not a count of people, and not additive.",
+        "unit": "count",
+        "type": "unique",
+        "additive": false,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "country",
+          "device",
+          "browser",
+          "os",
+          "campaign",
+          "utm_source",
+          "utm_medium"
+        ],
+        "granularities": [
+          "none",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "engaged_time",
+        "label": "Engaged time",
+        "definition": "Average engaged time per page view with a reading: milliseconds a visitor kept the page in the foreground, from the tracker heartbeat. Null when no page view reported any.",
+        "unit": "ms",
+        "type": "duration",
+        "additive": false,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "country",
+          "device",
+          "campaign",
+          "utm_source",
+          "utm_medium"
+        ],
+        "granularities": [
+          "none",
+          "hour",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "scroll_depth",
+        "label": "Scroll depth",
+        "definition": "How far down the page visitors reached: the average deepest scroll in percentage points (0-100), and page views by deepest scroll in ten buckets. Null when no page view reported one.",
+        "unit": "percent_points",
+        "type": "rate",
+        "additive": false,
+        "bots": "excluded",
+        "dimensions": [
+          "path",
+          "source_host",
+          "device"
+        ],
+        "granularities": [
+          "none",
+          "hour",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "event_occurrences",
+        "label": "Events",
+        "definition": "Named events (custom, conversion, instrument, video), each counted once. Counted over whole UTC days.",
+        "unit": "count",
+        "type": "count",
+        "additive": true,
+        "bots": "excluded",
+        "dimensions": [
+          "event_name",
+          "event_label"
+        ],
+        "granularities": [
+          "none",
+          "day"
+        ],
+        "wholeDays": true,
+        "polarity": "neutral"
+      },
+      {
+        "id": "revenue",
+        "label": "Revenue",
+        "definition": "Conversion values by event, always split by currency: amounts in different currencies are never added together. Counted over whole UTC days.",
+        "unit": "minor_units",
+        "type": "money",
+        "additive": true,
+        "bots": "excluded",
+        "dimensions": [
+          "event_name",
+          "event_label",
+          "currency"
+        ],
+        "granularities": [
+          "none",
+          "day"
+        ],
+        "wholeDays": true,
+        "polarity": "up_is_good"
+      },
+      {
+        "id": "bot_traffic",
+        "label": "Bot traffic",
+        "definition": "Non-human visits that were filtered out of the counts, by kind of bot. v1 serves page views by crawlers and other bots, the only metric that counts them; the split by kind of bot comes later.",
+        "unit": "count",
+        "type": "count",
+        "additive": true,
+        "bots": "only",
+        "dimensions": [
+          "path",
+          "browser"
+        ],
+        "granularities": [
+          "none",
+          "hour",
+          "day"
+        ],
+        "wholeDays": false,
+        "polarity": "neutral"
+      }
+    ],
+    "dimensions": [
+      {
+        "id": "path",
+        "label": "Page",
+        "valueType": "path"
+      },
+      {
+        "id": "source_host",
+        "label": "Source",
+        "valueType": "host"
+      },
+      {
+        "id": "campaign",
+        "label": "Campaign",
+        "valueType": "text"
+      },
+      {
+        "id": "utm_source",
+        "label": "Campaign source",
+        "valueType": "text"
+      },
+      {
+        "id": "utm_medium",
+        "label": "Campaign medium",
+        "valueType": "text"
+      },
+      {
+        "id": "country",
+        "label": "Country",
+        "valueType": "country"
+      },
+      {
+        "id": "device",
+        "label": "Device",
+        "valueType": "text"
+      },
+      {
+        "id": "browser",
+        "label": "Browser",
+        "valueType": "text"
+      },
+      {
+        "id": "os",
+        "label": "Operating system",
+        "valueType": "text"
+      },
+      {
+        "id": "event_name",
+        "label": "Event",
+        "valueType": "text"
+      },
+      {
+        "id": "event_label",
+        "label": "Event label",
+        "valueType": "text"
+      },
+      {
+        "id": "scroll_depth_bucket",
+        "label": "Deepest scroll",
+        "valueType": "scroll_bucket"
+      },
+      {
+        "id": "currency",
+        "label": "Currency",
+        "valueType": "currency"
+      }
+    ]
+  }
+}

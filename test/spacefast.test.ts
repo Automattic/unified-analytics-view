@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, formatDimension, formatValue, resolve, tldrProse, type Spec } from '@unified-analytics/core';
-import { adapt, adaptOverTime, type ApiResult } from '@unified-analytics/spacefast';
+import { boardSelect, boardViews, buildScene, formatDimension, formatValue, resolve, tldrProse, type Board, type Spec } from '@unified-analytics/core';
+import { adapt, adaptOverTime, apiQuery, catalogOf, query, resultFor, type ApiCatalog, type ApiQuery, type ApiResult } from '@unified-analytics/spacefast';
 import trends from './fixtures/spacefast/trends.response.json';
 import breakdowns from './fixtures/spacefast/breakdowns.response.json';
+import trendsAsked from './fixtures/spacefast/trends.request.json';
+import breakdownsAsked from './fixtures/spacefast/breakdowns.request.json';
+import catalogAnswer from './fixtures/spacefast/catalog.response.json';
 
 // The API's own examples (spacefast/monorepo, at b1e28cc), recorded from its store for a seeded site.
 const answers = [...trends.data.results, ...breakdowns.data.results] as unknown as ApiResult[];
 const answer = (id: string) => answers.find((a) => a.id === id)!;
+// The queries those answers were asked by, and the API's catalog as analyticsCatalog() gives it (at bb8d0de9).
+const requests = [...trendsAsked.queries, ...breakdownsAsked.queries] as ApiQuery[];
+const request = (id: string) => requests.find((r) => r.id === id)!;
+const apiCatalog = catalogAnswer.data as ApiCatalog;
 
 describe('one answer of the Spacefast query API, as a view takes it', () => {
   it('a daily series: the bucket is the time dimension, and a day the range only partly covers is partial, as is the one still filling', () => {
@@ -218,5 +225,79 @@ describe('the adapted answers draw', () => {
     const text = scene.nodes.flatMap((n) => ('text' in n && typeof n.text === 'string' ? [n.text] : []));
     expect(text).toContain('/trails/easy-loops-under-5-miles');
     expect(text).toContain('817');
+  });
+});
+
+describe('a board written before its answers, in the API\'s own terms', () => {
+  const drawn = ['traffic', 'headline', 'pages', 'countries'];
+  it('the catalog is the API\'s, and says each metric as an answer\'s columns do; money is left to its answers', () => {
+    const catalog = catalogOf(apiCatalog);
+    for (const id of drawn) {
+      const own = adapt(answer(id)).catalog;
+      // The definitions are each one's own words when it was recorded, and the catalog's have been reworded since.
+      for (const [m, def] of Object.entries(own.metrics)) expect(catalog.metrics[m], m).toEqual({ ...def, definition: expect.any(String) });
+      for (const [d, def] of Object.entries(own.dimensions)) expect(catalog.dimensions[d], d).toEqual(def);
+    }
+    expect(catalog.metrics.revenue).toBeUndefined();
+    expect(catalog.dimensions.scroll_depth_bucket).toEqual({ label: expect.any(String), type: 'number', unit: 'percent' });
+  });
+  it('a view\'s query is the one its answer would have said, with the limit it asked for; and apiQuery asks the API the same again', () => {
+    for (const id of drawn) {
+      const asked = request(id), q = query(asked, apiCatalog);
+      const { limit, ...rest } = q;
+      expect(rest, id).toEqual(adapt(answer(id)).query);
+      expect(limit, id).toBe(asked.limit);
+      expect(apiQuery(q, id), id).toEqual({ dimensions: undefined, filters: undefined, limit: undefined, compare: undefined, granularity: 'none', ...asked });
+    }
+  });
+  it('a filter is the view\'s where, and the API\'s again', () => {
+    const asked: ApiQuery = { id: 'mobile', metrics: ['page_views'], dimensions: ['path'], window: '7d', filters: [{ dimension: 'device', op: 'eq', value: 'mobile' }, { dimension: 'country', op: 'in', values: ['NZ', 'AU'] }, { dimension: 'scroll_depth_bucket', op: 'eq', value: '50' }] };
+    const q = query(asked, apiCatalog);
+    expect(q.where).toEqual({ device: 'mobile', country: ['NZ', 'AU'], scroll_depth_bucket: 50 });
+    expect(apiQuery(q, 'mobile').filters).toEqual(asked.filters);
+  });
+  it('what a view cannot ask is refused, and says what to ask instead', () => {
+    const asked = (more: Partial<ApiQuery>): ApiQuery => ({ id: 'q', metrics: ['page_views'], window: '7d', ...more });
+    const refused = (more: Partial<ApiQuery>) => expect(() => query(asked(more), apiCatalog));
+    refused({ metrics: ['revenue'] }).toThrow(/money.*adapt\(\)/);
+    refused({ metrics: ['page_view'] }).toThrow(/no metric by.*Name one of visitors, page_views/);
+    refused({ window: undefined, since: '2026-09-01T00:00:00Z', until: '2026-10-01T00:00:00Z' }).toThrow(/a fixed range.*Give `window`/);
+    refused({ granularity: 'hour' }).toThrow(/by the hour over 48h.*Ask by the day, or over 48h/);
+    refused({ granularity: 'day', window: '48h' }).toThrow(/Ask by the hour/);
+    refused({ granularity: 'day', dimensions: ['path'] }).toThrow(/adaptOverTime\(\)/);
+    refused({ dimensions: ['path', 'country'] }).toThrow(/one breakdown at a time/);
+    refused({ dimensions: ['path'], order: { metric: 'page_views', direction: 'asc' } }).toThrow(/smallest first.*leave `order` out/);
+    refused({ metrics: ['page_views', 'visitors'], order: { metric: 'visitors', direction: 'desc' } }).toThrow(/Put "visitors" first/);
+    refused({ filters: [{ dimension: 'path', op: 'prefix', value: '/blog' }] }).toThrow(/`prefix`.*with `in`/);
+    refused({ filters: [{ dimension: 'country', op: 'eq', value: null }] }).toThrow(/no value \(null\)/);
+    expect(query(asked({ dimensions: ['path'], order: { metric: 'page_views', direction: 'desc' } }), apiCatalog).by).toEqual(['path']);
+    expect(() => apiQuery({ metrics: ['page_views'], range: '28d' })).toThrow(/the API answers a window: 48h, 7d, 30d, 90d/);
+  });
+  it('a day picked on a board is the range of the views it filters, and a run of days dragged is too', () => {
+    const q = query(request('pages'), apiCatalog);
+    const day = apiQuery({ ...q, where: { bucket: '2026-10-01T00:00:00Z' } });
+    expect(day).toMatchObject({ since: '2026-10-01T00:00:00.000Z', until: '2026-10-02T00:00:00.000Z' });
+    expect(day.window).toBeUndefined();
+    expect(apiQuery({ ...q, range: '48h', where: { bucket: { from: '2026-10-01T03:00:00Z', to: '2026-10-01T05:00:00Z' } } })).toMatchObject({ since: '2026-10-01T03:00:00.000Z', until: '2026-10-01T06:00:00.000Z' });
+    expect(() => apiQuery({ ...q, where: { bucket: ['2026-10-01T00:00:00Z', '2026-10-03T00:00:00Z'] } })).toThrow(/one run of it/);
+    expect(apiQuery({ metrics: ['event_occurrences', 'revenue.eur', 'revenue.usd'], by: ['event_label'], range: '30d' }).metrics).toEqual(['event_occurrences', 'revenue']);
+  });
+  it('a board of the API\'s queries draws from the answers to them, and a selection reaches the API as a filter', () => {
+    const titles: Record<string, [string, string?]> = { traffic: ['Traffic', 'line'], headline: ['This week'], pages: ['Top pages', 'bar-list'], countries: ['Countries', 'bar-list'] };
+    const board: Board = { spec: 'board/0', title: 'Written ahead', views: drawn.map((id) => ({ spec: 'view/0', title: titles[id]![0], ...(titles[id]![1] && { use: titles[id]![1] }), query: query(request(id), apiCatalog) }) as Spec) };
+    const catalog = catalogOf(apiCatalog);
+    // What run does: ask the API what the view asks, and read the answer as of that query. Here the answers are the recorded ones.
+    const recorded = (asked: ApiQuery) => answers.find((a) => { const { id: _, ...was } = apiQuery(query(request(a.id), apiCatalog), a.id); const { id: __, ...now } = asked; return JSON.stringify(was) === JSON.stringify(now); });
+    for (const v of boardViews(board, catalog)) {
+      const asked = apiQuery(v.spec.query, v.key), got = recorded(asked)!;
+      expect(got, v.key).toBeDefined();
+      expect(() => resolve(v.spec, resultFor(v.spec.query, got), catalog), v.key).not.toThrow();
+    }
+    // A country picked filters the other views by it, and the API is asked so; its answer is said to be of that filter.
+    const picked = boardSelect(board, { where: { country: 'NZ' } }, catalog);
+    const pages = boardViews(picked, catalog).find((v) => v.key === 'Top pages')!;
+    expect(apiQuery(pages.spec.query, pages.key).filters).toEqual([{ dimension: 'country', op: 'eq', value: 'NZ' }]);
+    expect(resultFor(pages.spec.query, answer('pages')).meta.where).toEqual({ country: 'NZ' });
+    expect(() => resolve(pages.spec, resultFor(pages.spec.query, answer('pages')), catalog)).not.toThrow();
   });
 });

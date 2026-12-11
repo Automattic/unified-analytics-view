@@ -1,0 +1,23 @@
+{
+  "queries": [
+    {
+      "id": "traffic",
+      "metrics": ["page_views", "visitors", "bot_traffic"],
+      "granularity": "day",
+      "window": "30d"
+    },
+    {
+      "id": "headline",
+      "metrics": [
+        "page_views",
+        "unique_visitors_range",
+        "visitor_days",
+        "engaged_time",
+        "scroll_depth",
+        "bot_traffic"
+      ],
+      "window": "7d",
+      "compare": "previous"
+    }
+  ]
+}

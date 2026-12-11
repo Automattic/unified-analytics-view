@@ -17,12 +17,28 @@ board.catalog = catalog;
 board.run = (q: Query) => runQuery(q, scenario());
 board.board = boardSamples.traffic!.board;
 
+// A control of the page's own for one view stands in that view's card: a child of the board, with the view's key for
+// its slot. This one sets how many pages the Top pages view asks for, and sets the board again; only that view is
+// asked again, since only its query changed.
+const top = el('span', 'top-switch');
+top.slot = 'Top pages'; top.setAttribute('role', 'group'); top.setAttribute('aria-label', 'Pages to show');
+const shown = () => board.board?.views.find((v) => v.title === 'Top pages')?.query?.limit;
+for (const n of [5, 10]) {
+  const b = Object.assign(el('button', '', String(n)), { type: 'button' as const });
+  b.addEventListener('click', () => {
+    board.board = { ...board.board!, views: board.board!.views.map((v) => v.title === 'Top pages' ? { ...v, query: { ...v.query, limit: n } } : v) };
+  });
+  top.append(b);
+}
+board.append(top);
+
 // What the board holds, said under it each time it is drawn.
 board.addEventListener('ua-drawn', () => {
   const { where, ...rest } = board.board?.query ?? {}, said = filterSaid(where, catalog);
   filter.textContent = said ? 'Filtered to ' + said + '. ' : 'Nothing selected. Activate a row or a day, with a click or Enter, to filter the other views by it, and again to let it go. With Cmd or Ctrl it joins those picked; with Shift a run of days reaches to it.';
   if (said) filter.append(Object.assign(el('button', '', 'Let it all go'), { type: 'button', onclick: () => { board.board = { ...board.board!, query: rest }; } }));
   state.textContent = JSON.stringify(board.board, null, 2);
+  for (const b of top.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.textContent) === shown()));
 });
 // The board folds a proposal in itself. A touch has no modifier to hold, so this page has a switch that makes every
 // plain activation add to those picked: it takes the proposal over, as any host may, and sets the board it makes.

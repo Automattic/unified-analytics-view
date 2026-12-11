@@ -31,14 +31,16 @@ export interface BoardChange { board: Board; proposal: Proposal; view: string }
 export const BOARD_CSS = `@layer uab {
 :host { display: block; color: ${paintVar('ink')}; }
 :host([hidden]), [hidden] { display: none !important; }
-.uab { --uav-em: 1em; display: flex; flex-wrap: wrap; gap: ${BOARD_GAP}em; }
+/* The label face, worked out once where the board is its children's container, as a view works out its faces (view.ts). */
+.uab, .uab-error { --uav-em: 1em; --uav-font-label: ${token('font-size-label')}; }
+.uab { display: flex; flex-wrap: wrap; gap: ${BOARD_GAP}em; }
 .uab-card { box-sizing: border-box; flex: 1 1 min(100%, ${BOARD_LEAST}em); min-inline-size: 0; margin: 0; padding: ${BOARD_PAD}em;
   display: grid; grid-template-rows: auto auto; align-content: start; gap: ${BOARD_TITLE_GAP}em;
   border-radius: ${token('border-radius-card')}; background: ${token('color-card')}; box-shadow: inset 0 0 0 1px ${token('color-card-border')}; }
 .uab-card[data-wide] { flex-basis: 100%; }
-.uab-title { margin: 0; font-size: ${token('font-size-label')}; line-height: ${BOARD_TITLE_LINE}; font-weight: ${token('font-weight-heading')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uab-title { margin: 0; font-size: var(--uav-font-label); line-height: ${BOARD_TITLE_LINE}; font-weight: ${token('font-weight-heading')}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uab-card > ua-view { min-inline-size: 0; }
-.uab-error, .uab-card-error { margin: 0; font-size: ${token('font-size-label')}; overflow-wrap: anywhere; color: ${paintVar('delta.bad')}; }
+.uab-error, .uab-card-error { margin: 0; font-size: var(--uav-font-label); overflow-wrap: anywhere; color: ${paintVar('delta.bad')}; }
 }`;
 
 const sheets = new WeakMap<Document, CSSStyleSheet>();
@@ -58,19 +60,21 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 interface Card { el: HTMLElement; title: HTMLElement; view: UaView; error: HTMLElement; asked: string; turn: number; waiting: boolean; failed: boolean }
 
 const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
-let cards = 0;
 
 export class UaBoard extends Base {
   // The table switch is every view's: a host cannot reach the views inside, so the board hands it on.
   static observedAttributes = ['table'];
   #given: Partial<Record<Input, unknown>> = {};
   #run: Run | undefined;
-  // Bumped when what every view's answer depends on changes: the catalog, the rules, or the function that answers.
+  // Bumped when the function that answers changes: every view's answer is then asked again. Nothing else that is
+  // handed to the board changes an answer: a new catalog or new rules are handed on to the views as they stand.
   #epoch = 0;
+  // The catalog and the rules of the last draw, which an answer that comes later is drawn with.
+  #catalog: Catalog | null = null; #rules: Partial<ContainerRules> | undefined;
   #queued = false;
   #root: ShadowRoot; #grid: HTMLElement; #error: HTMLElement;
   #cards = new Map<string, Card>();
-  #children = new MutationObserver(() => { this.#epoch++; this.#queue(); });
+  #children = new MutationObserver(() => this.#queue());
 
   constructor() {
     super();
@@ -91,10 +95,10 @@ export class UaBoard extends Base {
   get board(): Board | undefined { return this.#given.board as Board | undefined; }
   set board(v: Board | undefined) { this.#given.board = v ?? undefined; this.#queue(); }
   get catalog(): Catalog | undefined { return this.#given.catalog as Catalog | undefined; }
-  set catalog(v: Catalog | undefined) { this.#given.catalog = v ?? undefined; this.#epoch++; this.#queue(); }
+  set catalog(v: Catalog | undefined) { this.#given.catalog = v ?? undefined; this.#queue(); }
   /** The rules of the context the board is in, handed to every view. */
   get rules(): Partial<ContainerRules> | undefined { return this.#given.rules as Partial<ContainerRules> | undefined; }
-  set rules(v: Partial<ContainerRules> | undefined) { this.#given.rules = v ?? undefined; this.#epoch++; this.#queue(); }
+  set rules(v: Partial<ContainerRules> | undefined) { this.#given.rules = v ?? undefined; this.#queue(); }
   /** The function that answers each view's query. Until it is set the board waits, as a view waits for its result. */
   get run(): Run | undefined { return this.#run; }
   set run(v: Run | undefined) { this.#run = typeof v === 'function' ? v : undefined; this.#epoch++; this.#queue(); }
@@ -112,7 +116,8 @@ export class UaBoard extends Base {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
     this.removeAttribute('state');                                          // what it shows is no longer what it was handed
-    queueMicrotask(() => { this.#queued = false; this.#draw(); });
+    // A board taken out of the page before its turn asks nothing: connectedCallback queues it again.
+    queueMicrotask(() => { this.#queued = false; if (this.isConnected) this.#draw(); });
   }
 
   #input(name: Input, required: boolean): unknown {
@@ -145,6 +150,9 @@ export class UaBoard extends Base {
       return;
     }
     this.#error.hidden = true; this.#grid.hidden = false;
+    // A new catalog or new rules reach a view that has its answer at once, and one still waiting with its answer.
+    const handed = catalog !== this.#catalog || JSON.stringify(rules) !== JSON.stringify(this.#rules);
+    this.#catalog = catalog; this.#rules = rules;
     if (board.title) this.#grid.setAttribute('aria-label', board.title); else this.#grid.removeAttribute('aria-label');
     const els = views.map((v) => {
       const card = this.#cards.get(v.key) ?? this.#card(v.key);
@@ -152,7 +160,8 @@ export class UaBoard extends Base {
       card.title.textContent = v.key;
       // The spec, the catalog and the rules go in with the answer, so no view is drawn from the answer to its last query.
       const asked = this.#epoch + ' ' + JSON.stringify(v.spec);
-      if (card.asked !== asked) this.#ask(card, v, catalog!, rules);
+      if (card.asked !== asked) this.#ask(card, v);
+      else if (handed && !card.waiting && card.view.result) Object.assign(card.view, { catalog, rules });
       card.view.selected = v.selected;
       return card.el;
     });
@@ -163,10 +172,11 @@ export class UaBoard extends Base {
   }
 
   #card(key: string): Card {
-    const doc = this.ownerDocument, id = 'uab-' + ++cards;
+    const doc = this.ownerDocument;
     const el = doc.createElement('section'), title = doc.createElement('h2'), error = doc.createElement('p');
-    el.className = 'uab-card'; el.setAttribute('part', 'card'); el.dataset.key = key; el.setAttribute('aria-labelledby', id);
-    title.className = 'uab-title'; title.setAttribute('part', 'title'); title.id = id;
+    // The card is not named by its title: the view in it is, with the same words (its spec's title), and a reader would hear them twice.
+    el.className = 'uab-card'; el.setAttribute('part', 'card'); el.dataset.key = key;
+    title.className = 'uab-title'; title.setAttribute('part', 'title');
     error.className = 'uab-card-error'; error.setAttribute('role', 'alert'); error.hidden = true;
     // Made by name and not by class, so a view is whatever this page defined as <ua-view> (defineUaView).
     const view = doc.createElement('ua-view') as UaView;
@@ -178,16 +188,19 @@ export class UaBoard extends Base {
   }
 
   /** Run one view's query. An answer to a query the view no longer asks is dropped: only the last one asked is drawn. */
-  #ask(card: Card, v: BoardView, catalog: Catalog, rules: Partial<ContainerRules> | undefined): void {
+  #ask(card: Card, v: BoardView): void {
     const turn = ++card.turn, run = this.#run!;
     card.asked = this.#epoch + ' ' + JSON.stringify(v.spec); card.waiting = true; card.failed = false;
     new Promise<Result>((done) => done(run(v.spec.query, { key: v.key, spec: v.spec }))).then((result) => {
       if (turn !== card.turn) return;
+      // No answer at all is the host's slip, and is said where the view would be: a view handed none would wait for ever.
+      if (!result || typeof result !== 'object') throw new Error('The view "' + v.key + '" has no answer: run() gave ' + (result === null ? 'null' : typeof result) + ' for its query. Return the result of the query it is handed, or a promise of one.');
       card.waiting = false; card.error.hidden = true; card.view.hidden = false;
       // Rules the board no longer has are taken from the view too: an input left out of `inputs` keeps what it had.
+      const catalog = this.#catalog!, rules = this.#rules;
       card.view.inputs = { spec: v.spec, result, catalog, ...(rules && { rules }) };
       if (!rules) card.view.rules = undefined;
-    }, (e: unknown) => {
+    }).catch((e: unknown) => {
       if (turn !== card.turn) return;
       // The host's own words for what went wrong, in the card, where the view would have been.
       card.waiting = false; card.failed = true; card.view.hidden = true;

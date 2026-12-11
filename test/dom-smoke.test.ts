@@ -342,8 +342,6 @@ describe('the element, in a document', () => {
   });
 });
 
-// A note with little room. happy-dom lays nothing out, so each label here is handed its box, and the measured pass is
-// held to what it writes for a stylesheet to read: how it looks is still the capture's.
 describe('a board, drawn whole', () => {
   // <ua-board> is handed a board, a catalog and the function that answers a query, and draws every view with no more
   // from its host (reference, Decided 99). It keeps the board: a view's proposal is folded in, and the views asked again.
@@ -369,10 +367,11 @@ describe('a board, drawn whole', () => {
     expect(cards(el).every((c) => c.querySelector('ua-view')!.getAttribute('state') === 'drawn')).toBe(true);
     expect(asked.sort()).toEqual(board.views.map((v) => v.title!).sort());
     expect(el.shadowRoot!.querySelector('[part="cards"]')!.getAttribute('aria-label')).toBe('Traffic');
-    // A view's title labels its card, and the card is the board's to place: a part of it, for a host's own layout.
+    // The card is the board's to place, a part of it for a host's own layout, and its view is named once: by the view.
     const card = cards(el)[2]!;
     expect(card.getAttribute('part')).toBe('card');
-    expect(el.shadowRoot!.getElementById(card.getAttribute('aria-labelledby')!)!.textContent).toBe('Channels');
+    expect(card.hasAttribute('aria-labelledby')).toBe(false);
+    expect(card.querySelector('ua-view')!.shadowRoot!.querySelector('.uav')!.getAttribute('aria-label')).toBe('Channels');
     el.remove();
   });
 
@@ -453,6 +452,21 @@ describe('a board, drawn whole', () => {
     el.remove();
   });
 
+  it('asks no view again for new rules, a new catalog or a child that is not an input, and says a missing answer in its card', async () => {
+    const { el, asked } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    asked.length = 0;
+    const again = said(el, 'ua-drawn');
+    el.rules = { locale: 'de' }; el.catalog = { ...catalog }; el.append(document.createComment('a framework\'s marker'));
+    await again;
+    expect(asked).toEqual([]);
+    expect(view(el, 'Channels').rules).toEqual({ locale: 'de' });
+    const missing = said(el, 'ua-drawn');
+    el.run = (q: Query, v: { key: string }) => (v.key === 'Devices' ? (undefined as unknown as Result) : runQuery(q));
+    await missing;
+    expect(el.shadowRoot!.querySelector('.uab-card[data-key="Devices"] > .uab-card-error')!.textContent).toMatch(/^The view "Devices" has no answer: run\(\) gave undefined for its query\. Return the result/);
+    el.remove();
+  });
+
   it('hands the table switch on to every view', async () => {
     const { el } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
     el.setAttribute('table', '');
@@ -461,6 +475,8 @@ describe('a board, drawn whole', () => {
   });
 });
 
+// A note with little room. happy-dom lays nothing out, so each label here is handed its box, and the measured pass is
+// held to what it writes for a stylesheet to read: how it looks is still the capture's.
 describe('a note with little room', () => {
   /** A plot's labels, 400 by 200 with an em of 10, each of these: where its point is, how wide its words are, and whether it is a note. */
   function labels(of: { x: number; t: number; w: number; note?: boolean }[], height = 200): HTMLElement[] {

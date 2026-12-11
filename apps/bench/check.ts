@@ -120,6 +120,8 @@ function rules(r: Record, say: (r: Record, check: string, part: string, detail: 
 const box = (b?: number[]) => (b ? { inline: b[2]!, block: b[3]! } : null);
 /** What a rule needs, in words: so many em, or for a need that is the content's own, what of the content it is. */
 const needOf = (f: FitRule) => {
+  if (f.of === 'beside') return `the number's width beside its marks, the gap, and ${Math.round((f.share ?? 0) * 100)}% of the ${f.container} for the marks`;
+  if (f.of === 'under') return `the number's height over its marks, the gap, and the least bare plot`;
   if (f.of) return `what the number's ${f.of === 'number' ? 'least form' : f.of === 'value' ? 'whole value' : f.of === 'short' ? 'short form' : f.of} takes`;
   const em = [f.needs.inline && `${f.needs.inline}em wide`, f.needs.block && `${f.needs.block}em tall`].filter(Boolean).join(' and ');
   return f.each ? `${em} for its first row and ${f.each}em for each after it` : em;

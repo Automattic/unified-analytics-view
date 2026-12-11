@@ -1,5 +1,5 @@
-import { declutter, type PathNode, type RectNode, type TextNode } from '@unified-analytics/core';
-import { AXES_HEIGHT, FILL, attr, em, ensure, ensureSvg, hits, IS, keyed, LABEL as PLOT_LABEL, cut, prop, registerPainter, text, thinLabels, token, type LayoutPainter } from '@unified-analytics/dom';
+import { type PathNode, type RectNode, type TextNode } from '@unified-analytics/core';
+import { AXES_HEIGHT, FILL, attr, em, ensure, ensureSvg, hits, IS, keyed, LABEL as PLOT_LABEL, cut, prop, registerPainter, settleLine, text, token, type LayoutPainter } from '@unified-analytics/dom';
 import { LABEL, NODE } from './index.ts';
 
 /* The `link` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -33,7 +33,7 @@ const css = `
  * Each is a plot label (chrome/label.ts) in its node's paint, cut at 45% of the part, where a line end's is cut at 14
  * characters. Its anchor is a column's edge, so it is placed by justify-self, not moved back by ANCHOR. */
 .uav[data-layout="link"] .uav-labels { grid-area: plot; display: grid; direction: ltr; pointer-events: none; }
-.uav[data-layout="link"] .uav-labels span { inset-block-start: clamp(0.7em, var(--uav-y) * 100%, 100% - 0.7em); translate: 0 -50%;
+.uav[data-layout="link"] .uav-labels span { inset-block-start: clamp(0.7em, var(--uav-y) * 100%, 100% - 0.7em); translate: 0 calc(-50% + var(--uav-shift, 0px));
   ${PLOT_LABEL} ${cut('45%')} padding-inline: ${em(NODE + LABEL)}; }
 .uav[data-layout="link"] .uav-labels span[data-anchor="end"] { justify-self: end; }`;
 
@@ -41,11 +41,16 @@ export const linkPainter: LayoutPainter = {
   layout: 'link',
   css,
 
-  // Labels that would meet, by their real sizes, in each column: the larger node's stands.
+  // Names down each column, settled as every stack of labels is (chrome/label.ts): each over its node, and where two
+  // would meet the smaller node's is marked, or given up where its marker would meet too. Read from where each stands,
+  // less the move the last pass gave it.
   measure(body) {
+    const holder = body.querySelector<HTMLElement>('.uav-labels');
+    if (!holder) return;
+    const top = holder.getBoundingClientRect().top, room = holder.getBoundingClientRect().height;
     for (const side of ['start', 'end']) {
-      thinLabels(body, '.uav-labels > span[data-anchor="' + side + '"]:not([data-exit])', (els) =>
-        declutter(els.map((el) => { const b = el.getBoundingClientRect(); return { x: 0, w: 1, y: b.top, h: b.height, rank: Number(el.dataset.rank) }; }), 0));
+      const labels = Array.from(holder.querySelectorAll<HTMLElement>(':scope > span[data-anchor="' + side + '"]:not([data-exit])')).filter((el) => el.getClientRects().length);
+      settleLine(labels, 'block', (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - top - (parseFloat(el.style.getPropertyValue('--uav-shift')) || 0); }, [0, room], 0);
     }
   },
 

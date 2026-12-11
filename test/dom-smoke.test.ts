@@ -1,18 +1,18 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { UaView, defineUaView } from '@unified-analytics/dom';
-import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+import { UaBoard, UaView, defineUaBoard, defineUaView, type BoardChange } from '@unified-analytics/dom';
+import { boardSamples, catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import type { Spec } from '@unified-analytics/core';
+import type { Board, Query, Result, Spec } from '@unified-analytics/core';
 import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
 
 // The one suite with a DOM: the element itself, painting every sample into a document that lays nothing out. It holds
 // that a view paints, says so, and puts each thing in the structure a stylesheet reads; where a thing lands in px is
 // still the capture's to show. A painter that throws, or that leaves a cell out of its column, fails here and not in
 // a host.
-defineUaView(); registerGeoPainters(); registerLinkPainter(); registerPartitionPainter();
+defineUaView(); defineUaBoard(); registerGeoPainters(); registerLinkPainter(); registerPartitionPainter();
 
 /** A view of these inputs, once it says where it stands: drawn or refused. */
 function drawn(inputs: { spec?: unknown; result?: unknown; catalog?: unknown; rules?: unknown }): Promise<UaView> {
@@ -344,6 +344,123 @@ describe('the element, in a document', () => {
 
 // A note with little room. happy-dom lays nothing out, so each label here is handed its box, and the measured pass is
 // held to what it writes for a stylesheet to read: how it looks is still the capture's.
+describe('a board, drawn whole', () => {
+  // <ua-board> is handed a board, a catalog and the function that answers a query, and draws every view with no more
+  // from its host (reference, Decided 99). It keeps the board: a view's proposal is folded in, and the views asked again.
+  const { board } = boardSamples.traffic!;
+  /** A board of these inputs, once it says it is drawn or refused; `asked` is every query the function was handed. */
+  function boarded(inputs: { board?: unknown; catalog?: unknown; run?: unknown }): Promise<{ el: UaBoard; asked: string[] }> {
+    const el = document.body.appendChild(new UaBoard()), asked: string[] = [];
+    return new Promise((done, fail) => {
+      const late = setTimeout(() => fail(new Error('the board said nothing in two seconds: state ' + el.getAttribute('state'))), 2000);
+      for (const said of ['ua-drawn', 'ua-refused']) el.addEventListener(said, () => { clearTimeout(late); done({ el, asked }); }, { once: true });
+      const run = inputs.run as ((q: Query, v: { key: string }) => Result) | undefined;
+      Object.assign(el, { ...inputs, ...(run && { run: (q: Query, v: { key: string; spec: Spec }) => { asked.push(v.key); return run(q, v); } }) });
+    });
+  }
+  const said = (el: UaBoard, name: string) => new Promise<CustomEvent>((r) => el.addEventListener(name, (e) => r(e as CustomEvent), { once: true }));
+  const cards = (el: UaBoard) => [...el.shadowRoot!.querySelectorAll<HTMLElement>('.uab-card')];
+  const view = (el: UaBoard, key: string) => el.shadowRoot!.querySelector<HTMLElement>(`.uab-card[data-key="${key}"] > ua-view`) as UaView;
+
+  it('draws a card for each view, titled, in the board\'s order, the one along time wide, and says once that it is drawn', async () => {
+    const { el, asked } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    expect(el.getAttribute('state')).toBe('drawn');
+    expect(cards(el).map((c) => [c.dataset.key, c.querySelector('h2')!.textContent, c.hasAttribute('data-wide')])).toEqual(board.views.map((v) => [v.title, v.title, v.title === 'Visitors by day']));
+    expect(cards(el).every((c) => c.querySelector('ua-view')!.getAttribute('state') === 'drawn')).toBe(true);
+    expect(asked.sort()).toEqual(board.views.map((v) => v.title!).sort());
+    expect(el.shadowRoot!.querySelector('[part="cards"]')!.getAttribute('aria-label')).toBe('Traffic');
+    // A view's title labels its card, and the card is the board's to place: a part of it, for a host's own layout.
+    const card = cards(el)[2]!;
+    expect(card.getAttribute('part')).toBe('card');
+    expect(el.shadowRoot!.getElementById(card.getAttribute('aria-labelledby')!)!.textContent).toBe('Channels');
+    el.remove();
+  });
+
+  it('keeps the board: a view\'s proposal is folded in, said as ua-change, the other views asked again, and the view marks it', async () => {
+    const { el, asked } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    let selects = 0;
+    document.addEventListener('ua-select', () => selects++);
+    asked.length = 0;
+    const changed = said(el, 'ua-change'), drawnAgain = said(el, 'ua-drawn');
+    view(el, 'Channels').shadowRoot!.querySelector('.uav-body')!.dispatchEvent(new CustomEvent('ua-select', { bubbles: true, composed: true, detail: { key: 'Search', where: { channel: 'Search' }, how: 'pick' } }));
+    const change = (await changed).detail as BoardChange;
+    expect(change).toMatchObject({ view: 'Channels', proposal: { where: { channel: 'Search' }, how: 'pick' }, board: { query: { where: { channel: 'Search' } } } });
+    await drawnAgain;
+    expect(el.board!.query!.where).toEqual({ channel: 'Search' });
+    // The list that made the selection keeps every value and marks it; the rest are asked again, filtered by it.
+    expect(asked.sort()).toEqual(['Devices', 'Top pages', 'Visitors', 'Visitors by day']);
+    expect(view(el, 'Channels').selected).toEqual({ channel: 'Search' });
+    expect(view(el, 'Devices').spec!.query.where).toEqual({ channel: 'Search' });
+    // The view's own proposal goes no further than the board, which is what keeps it.
+    expect(selects).toBe(0);
+    el.remove();
+  });
+
+  it('lets a host take a proposal over, and keeps no board it was not handed', async () => {
+    const { el } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    el.addEventListener('ua-change', (e) => e.preventDefault(), { once: true });
+    const changed = said(el, 'ua-change');
+    view(el, 'Devices').shadowRoot!.querySelector('.uav-body')!.dispatchEvent(new CustomEvent('ua-select', { bubbles: true, composed: true, detail: { key: 'Mobile', where: { device: 'Mobile' } } }));
+    expect((await changed).defaultPrevented).toBe(true);
+    expect(el.board).toBe(board);
+    el.remove();
+  });
+
+  it('draws only the answer to the last query a view asked, and says a query that failed in its card', async () => {
+    let slow: ((r: Result) => void) | null = null;
+    const first: Board = { ...board, views: board.views.slice(2, 4) };
+    const { el } = await boarded({ board: first, catalog, run: (q: Query, v: { key: string }) => (v.key === 'Devices' && q.where ? Promise.reject(new Error('The engine is down. Try again.')) : runQuery(q)) });
+    // A slow answer to an old query, and a quick one to the new: the old one is dropped when it comes.
+    el.run = (q: Query, v: { key: string }) => (q.range === '7d' ? runQuery(q) : new Promise<Result>((r) => { if (v.key === 'Channels') slow = r; }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(slow).not.toBeNull();
+    el.board = { ...first, query: { range: '7d' } };
+    await said(el, 'ua-drawn');
+    expect(view(el, 'Channels').spec!.query.range).toBe('7d');
+    slow!(runQuery({ ...board.views[2]!.query, range: '28d' }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(view(el, 'Channels').spec!.query.range).toBe('7d');
+    el.run = (q: Query) => (q.where ? Promise.reject(new Error('The engine is down. Try again.')) : runQuery(q));
+    el.board = { ...first, query: { where: { channel: 'Search' } } };
+    await said(el, 'ua-drawn');
+    const card = el.shadowRoot!.querySelector<HTMLElement>('.uab-card[data-key="Devices"]')!;
+    expect(card.querySelector<HTMLElement>('.uab-card-error')!.hidden).toBe(false);
+    expect(card.querySelector('.uab-card-error')!.textContent).toBe('The engine is down. Try again.');
+    expect(card.querySelector<HTMLElement>('ua-view')!.hidden).toBe(true);
+    el.remove();
+  });
+
+  it('waits for what it has not been handed, takes a board from markup, and refuses one no surface could draw, naming the fix', async () => {
+    const waiting = document.body.appendChild(new UaBoard());
+    waiting.catalog = catalog; waiting.board = board;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(waiting.getAttribute('state')).toBe('loading');
+    const drawn = said(waiting, 'ua-drawn');
+    waiting.run = (q: Query) => runQuery(q);
+    await drawn;
+    waiting.remove();
+    const marked = document.body.appendChild(document.createElement('ua-board')) as UaBoard;
+    marked.append(Object.assign(document.createElement('script'), { type: 'application/json', textContent: JSON.stringify(board) }));
+    marked.lastElementChild!.setAttribute('data-for', 'board');
+    const fromMarkup = said(marked, 'ua-drawn');
+    Object.assign(marked, { catalog, run: (q: Query) => runQuery(q) });
+    await fromMarkup;
+    expect(cards(marked).length).toBe(5);
+    marked.remove();
+    const { el } = await boarded({ board: { views: [] }, catalog, run: (q: Query) => runQuery(q) });
+    expect(el.getAttribute('state')).toBe('refused');
+    expect(el.shadowRoot!.querySelector('.uab-error')!.textContent).toMatch(/A board needs "views"/);
+    el.remove();
+  });
+
+  it('hands the table switch on to every view', async () => {
+    const { el } = await boarded({ board, catalog, run: (q: Query) => runQuery(q) });
+    el.setAttribute('table', '');
+    expect(cards(el).every((c) => c.querySelector('ua-view')!.hasAttribute('table'))).toBe(true);
+    el.remove();
+  });
+});
+
 describe('a note with little room', () => {
   /** A plot's labels, 400 by 200 with an em of 10, each of these: where its point is, how wide its words are, and whether it is a note. */
   function labels(of: { x: number; t: number; w: number; note?: boolean }[], height = 200): HTMLElement[] {

@@ -187,6 +187,14 @@
         "$value": "{color.neutral.700}",
         "$description": "The crosshair's word for a comparison: quieter than the surface, at the step the quieter text has, 700 in light and 800 in dark (charts.dark.tokens.json). A step of the ramp and not that text's token."
       },
+      "card": {
+        "$value": "{color.card}",
+        "$description": "The fill of a board's card, which a view stands in on <ua-board>: the page's card."
+      },
+      "card-border": {
+        "$value": "{color.border}",
+        "$description": "The hairline round a board's card: the page's border."
+      },
       "label-screen": {
         "$value": "{color.qual-chartreuse.400}",
         "$description": "The lit cells of a number in dots, and at a tenth of it the unlit ones: the last step of the first series' ramp in both themes, its hue at its deepest in light and the brand green itself in dark."
@@ -209,6 +217,9 @@
       },
       "tooltip": {
         "$value": "{radius.xs-sm}"
+      },
+      "card": {
+        "$value": "{radius.md}"
       }
     },
     "stroke-width": {

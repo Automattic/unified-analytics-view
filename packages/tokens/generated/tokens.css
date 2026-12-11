@@ -304,6 +304,7 @@
   --ua-charts-border-radius-bar: var(--ua-radius-xs);
   --ua-charts-border-radius-swatch: var(--ua-radius-xs);
   --ua-charts-border-radius-tooltip: var(--ua-radius-xs-sm);
+  --ua-charts-border-radius-card: var(--ua-radius-md);
   --ua-charts-font-family-tick: var(--ua-font-family-mono);
   --ua-charts-font-family-value: var(--ua-font-family-mono);
   --ua-charts-font-size-label: var(--ua-font-size-sm);
@@ -378,11 +379,13 @@
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-charts-color-focus: var(--ua-color-ring);
+  --ua-charts-color-card-border: var(--ua-color-border); /** The hairline round a board's card: the page's border. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-hover: var(--ua-color-row-hover);
+  --ua-charts-color-card: var(--ua-color-card); /** The fill of a board's card, which a view stands in on <ua-board>: the page's card. */
   --ua-charts-elevation-tooltip: var(--ua-elevation-2);
 }
 
@@ -664,11 +667,13 @@
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-charts-color-focus: var(--ua-color-ring);
+  --ua-charts-color-card-border: var(--ua-color-border); /** The hairline round a board's card: the page's border. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-hover: var(--ua-color-row-hover);
+  --ua-charts-color-card: var(--ua-color-card); /** The fill of a board's card, which a view stands in on <ua-board>: the page's card. */
 }
 }
 
@@ -949,9 +954,11 @@
   --ua-charts-color-trend-down: var(--ua-color-destructive-text);
   --ua-charts-color-label-axis: var(--ua-color-muted-foreground);
   --ua-charts-color-focus: var(--ua-color-ring);
+  --ua-charts-color-card-border: var(--ua-color-border); /** The hairline round a board's card: the page's border. */
   --ua-color-card-raised-90: color-mix(in srgb, var(--ua-color-card-raised) var(--ua-opacity-scrim), transparent);
   --ua-charts-color-label-secondary: var(--ua-color-foreground-70);
   --ua-charts-color-live: var(--ua-color-live);
   --ua-charts-color-background: var(--ua-color-background);
   --ua-charts-color-hover: var(--ua-color-row-hover);
+  --ua-charts-color-card: var(--ua-color-card); /** The fill of a board's card, which a view stands in on <ua-board>: the page's card. */
 }

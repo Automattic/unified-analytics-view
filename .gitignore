@@ -10,3 +10,4 @@ context-brief.md
 
 # the bench's captures (pnpm capture), taken locally
 apps/bench/captures/
+sketches/react-scene/node_modules/

@@ -1,0 +1,7 @@
+{
+  "name": "react-scene-spike",
+  "private": true,
+  "type": "module",
+  "description": "Spike: core's scene drawn by a React painter (the shared-core path from the Charts P2). Not a package.",
+  "scripts": { "demo": "node --experimental-strip-types demo.ts" }
+}

@@ -28,11 +28,11 @@ const said = (spec: Spec, res: Result) => {
 
 // [what it is, the spec, the result, the prose, and what the scene must say among its texts]
 const cases: [string, Spec, Result, string, string[]][] = [
-  ['an empty range of money, with marks', view('revenue', 'day', 'line'), result({ revenue: 0 }), 'Revenue: nothing recorded in the last 28 days.', ['Revenue: nothing in this period yet']],
+  ['an empty range of money, with marks', view('revenue', 'day', 'line'), result({ revenue: 0 }), 'Revenue: nothing recorded in the last 28 days.', ['Revenue: nothing recorded in the last 28 days']],
   ['an empty range of money, the number alone', view('revenue'), result({ revenue: 0 }), 'Revenue: nothing recorded in the last 28 days.', ['$0', 'Revenue: nothing yet']],
   ['an empty rate', view('bounce'), result({ bounce: null }), 'Bounce rate: nothing recorded in the last 28 days.', ['0%', 'Bounce rate: nothing yet']],
-  ['an empty range of a metric whose label is no noun', view('back', 'day', 'line'), result({ back: 0 }), 'Came back: nothing recorded in the last 28 days.', ['Came back: nothing in this period yet']],
-  ['an empty length of time, by a dimension', view('engaged', 'sku', 'bar-list'), result({ engaged: null }), 'Avg. engaged time: nothing recorded in the last 28 days.', ['Avg. engaged time: nothing in this period yet']],
+  ['an empty range of a metric whose label is no noun', view('back', 'day', 'line'), result({ back: 0 }), 'Came back: nothing recorded in the last 28 days.', ['Came back: nothing recorded in the last 28 days']],
+  ['an empty length of time, by a dimension', view('engaged', 'sku', 'bar-list'), result({ engaged: null }), 'Avg. engaged time: nothing recorded in the last 28 days.', ['No SKUs in the last 28 days']],
   ['money over a range', view('revenue'), result({ revenue: 4333 }, [{ revenue: 4333 }]), 'Revenue: $4,333 in the last 28 days. This is a sum of daily counts, not a unique count.', ['$4,333', 'Sum of daily counts']],
   ['an instant count, no dimension', view('carts'), result({ carts: 3 }, [], 'now'), 'Open carts: 3 right now.', ['3', 'right now']],
   ['an instant count of one', view('carts'), result({ carts: 1 }, [], 'now'), 'Open carts: 1 right now.', ['1', 'right now']],

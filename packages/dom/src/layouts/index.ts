@@ -1,21 +1,23 @@
-import { NOTICE_HEIGHT, type TextNode } from '@unified-analytics/core';
-import { keyed, text } from '../dom.ts';
-import type { LayoutPainter } from '../layout.ts';
+import type { TextNode } from '@unified-analytics/core';
+import { keyed, prop, text } from '../dom.ts';
+import { em, type LayoutPainter } from '../layout.ts';
 import { band } from './band.ts';
 import { cartesian } from './cartesian.ts';
 import { radial } from './radial.ts';
 import { matrix } from './matrix.ts';
-import { rows } from './rows.ts';
+import { PAD, rows } from './rows.ts';
 
-// The empty state: one line, centred in the room a plot would have taken.
+// The empty state: one quiet line, as tall as a list's row and set in by a cell's padding, as a list's names are, so it
+// takes no more room than one row would. A view handed a box keeps the box, and the line stands in the middle of it.
 const notice: LayoutPainter = {
   layout: 'notice',
   css: `
-.uav[data-layout="notice"] { --uav-body-block: ${NOTICE_HEIGHT}em; }
 .uav[data-layout="notice"] .uav-body { display: grid; }
-.uav-notice { place-self: center; text-align: center; color: var(--uav-paint); }`,
+.uav-notice { align-self: center; justify-self: start; display: flex; align-items: center; min-block-size: var(--uav-notice-block);
+  padding-inline: ${em(PAD)}; color: var(--uav-paint); }`,
   fit: { notice: { '.uav-body': 'display: none;' } },      // the room goes with the line
-  paint(body, scene) {
+  paint(body, scene, rules) {
+    prop(body, '--uav-notice-block', em(rules.rows.rowHeight));
     keyed(body, scene.nodes.filter((n): n is TextNode => n.part === 'notice' && n.kind === 'text'), () => 'div', (el, n) => { el.classList.add('uav-notice'); text(el, n); });
   },
 };

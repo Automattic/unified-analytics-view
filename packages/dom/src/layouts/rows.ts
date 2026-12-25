@@ -24,7 +24,7 @@ import { paintUnitKey } from '../chrome/unit.ts';
  * names the first, and a fit rule swaps them. Either comes out of the rows' room in a box. */
 /** A cell's padding at each side, in the view's em: a header in one face stands over values in another, so the two share it. A column's room as read here is its text and both: what it takes on the page, where
  * core's columnRooms() estimates 14 for it from no face. */
-const PAD = 0.6;
+export const PAD = 0.6;
 const short = '(100cqi - var(--uav-need) + 0.01px) * 999999';
 
 /** The room each column takes, as core reckons it (columnRooms), at the width a character has in this view. Core's is

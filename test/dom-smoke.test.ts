@@ -39,6 +39,16 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  it('paints an empty list as one line that says what it has none of, as tall as a row', async () => {
+    const spec = samples.pages!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'empty'), catalog });
+    const root = view.shadowRoot!, body = root.querySelector<HTMLElement>('.uav-body')!;
+    expect(root.querySelector('.uav')!.getAttribute('data-layout')).toBe('notice');
+    expect([...body.querySelectorAll('.uav-notice')].map((n) => n.textContent)).toEqual(['No pages in the last 28 days']);
+    // The line's room is a list row's, from the container's rules, and not a plot's.
+    expect(body.style.getPropertyValue('--uav-notice-block')).toBe('calc(var(--uav-em) * 2.1)');
+    view.remove();
+  });
+
   it('says it is refused, with what is wrong, and loading while an input is still to come', async () => {
     const spec = samples.pages!.spec, result = runQuery(spec.query, 'typical');
     const bad = await drawn({ spec: { ...spec, layers: [{ mark: 'wedge' }] }, result, catalog });

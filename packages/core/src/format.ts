@@ -1,5 +1,5 @@
 import type { DimensionDef, MetricDef, Polarity, Row, Unit } from './types.ts';
-import { WORDS, checkWords, many, type Word, type Words } from './words.ts';
+import { WORDS, checkWords, lower, many, type Word, type Words } from './words.ts';
 
 /* How a view says a number, a time and a name, and the words it says of its own. The forms are core's and the language
  * is where the view lands: a set of formatters is made for a locale and a table of words (`formats`), and whoever builds
@@ -133,7 +133,7 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     const w: Word = words[word] ?? WORDS[word], form = typeof w === 'string' ? w : (count != null && w[(word === 'nth' ? OR : PR).select(count)]) || w.other;
     // A full stop that ends the sentence after a name that ends one already ("Petroleum Eng.", "Who?") is not said twice.
     return form.replace(/\{(\w+)(?::(lower|plural))?\}(\.$)?/g, (_: string, name: string, as?: string, stop?: string) => {
-      const v = values[name] ?? '', said = as === 'plural' ? many(count ?? 0, v.toLowerCase()) : as ? v.toLowerCase() : v;
+      const v = values[name] ?? '', said = as === 'plural' ? many(count ?? 0, lower(v)) : as ? lower(v) : v;
       return said + (stop && !/[.?!…]$/.test(said) ? stop : '');
     });
   };

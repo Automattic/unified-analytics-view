@@ -10,7 +10,7 @@ describe('the rows layout', () => {
     const fig = '.uav[data-layout="rows"]';
     expect(css.split('\n').slice(0, 8)).toEqual([
       '/* rows marks */', '@container uav-view (inline-size < calc(6.75em - 0.5px)) {',
-      '  ' + fig + ' :is(.uav-rows, .uav-track, .uav-columns, .uav-legend, .uav-legend-top, .uav-unit-key) { display: none; }', '  ' + fig + ' .uav-number { display: block; }',
+      '  ' + fig + ' :is(.uav-rows, .uav-track, .uav-columns, .uav-legend, .uav-legend-top, .uav-ramp, .uav-unit-key) { display: none; }', '  ' + fig + ' .uav-number { display: block; }',
       '  ' + fig + ' { grid-template: "number" auto / minmax(0, 1fr); }', '  ' + fig + ' .uav-body { display: none; }', '  ' + fig + ' .uav-number { align-self: start; margin: 0; }',
       '}',
     ]);

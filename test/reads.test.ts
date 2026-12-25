@@ -20,7 +20,7 @@ describe('what each mark reads', () => {
 
   it('refuses what a channel holds where the mark takes no account of it, and says where that is read', () => {
     expect(err({ query: byPage, layers: [{ mark: 'line', encode: { x: 'page', y: 'pageviews', color: 'visitors' } }] }))
-      .toMatch(/^Layer 1 encodes "visitors", a metric, on color, and the "line" mark in a "cartesian" layout takes a dimension there\. Encode one, or remove "color"\. On color, a metric is read by: bar in cartesian, dot in cartesian, cell in matrix, dot in matrix, "geo", .*"partition"\.$/);
+      .toMatch(/^Layer 1 encodes "visitors", a metric, on color, and the "line" mark in a "cartesian" layout takes a dimension there\. Encode one, or remove "color"\. On color, a metric is read by: bar in cartesian, dot in cartesian, bar in rows, dot in rows, cell in matrix, dot in matrix, "geo", .*"partition"\.$/);
     expect(err({ query: byDay, layers: [{ mark: 'line', encode: { x: 'date.day', y: 1000 } }, { mark: 'bar', encode: { x: 'date.day', y: 'visitors' } }] }))
       .toBe('Layer 1 encodes 1000, a number, on y, and the "line" mark in a "cartesian" layout takes a metric there. Encode one, or remove "y". On y, a number is read by: bar in cartesian, rule in cartesian.');
   });
@@ -131,6 +131,8 @@ describe('every cell of the table is read', () => {
     ['rows tick detail dimension', one(byAgeSex, { mark: 'text', encode: { y: 'age', text: 'age' } }, { mark: 'tick', encode: { y: 'age', x: 'visitors', detail: 'sex' } }), series(2)],
     ['rows dot x number', one(byPage, row, { mark: 'dot', encode: { y: 'page', x: 1000 } }), one(byPage, row, { mark: 'dot', encode: { y: 'page', x: 2000 } })],
     ['rows dot color dimension', one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews', color: 'page' } }), one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews' } })],
+    ['rows bar color metric', one(byPage, { mark: 'bar', encode: { y: 'page', x: 'pageviews', color: 'visitors' } }), one(byPage, row)],
+    ['rows dot color metric', one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews', color: 'visitors' } }), one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews' } })],
     ['rows dot color companion', one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews', color: 'page@kind' } }), one(byPage, { mark: 'dot', encode: { y: 'page', x: 'pageviews' } }), kinds()],
     ['rows unit color dimension', one(byPage, { mark: 'unit', encode: { y: 'page', x: 'pageviews', color: 'page' } }), one(byPage, { mark: 'unit', encode: { y: 'page', x: 'pageviews' } })],
     ['rows unit color companion', one(byPage, { mark: 'unit', encode: { y: 'page', x: 'pageviews', color: 'page@kind' } }), one(byPage, { mark: 'unit', encode: { y: 'page', x: 'pageviews' } }), kinds()],

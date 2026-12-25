@@ -345,8 +345,8 @@ describe('fallbacks: under the room its glyphs need, a form becomes the preset o
       fallback: { cartesian: 'bar', rows: 'bar-list', band: ['share-bar', 'gauge'], radial: 'pie-semi-circle' } }]);
     // And it is the layout of every form: each sample's is one the rule names a preset for.
     expect(Object.values(FORMS).every(([layout, preset]) => [(FIT_RULES.find((r) => r.id === 'glyphs')!.fallback as Record<string, string | string[]>)[layout]].flat().includes(preset))).toBe(true);
-    // Five rules are left for one kind of view, where there were nine: a line's legend and an area's, points, a track, and glyphs.
-    expect(FIT_RULES.filter((r) => r.mark || r.has).map((r) => r.id)).toEqual(['legend', 'legend-area', 'points', 'track', 'glyphs']);
+    // Six rules are for one kind of view, where there were nine: a line's legend and an area's, points, a list's ramp, a track, and glyphs.
+    expect(FIT_RULES.filter((r) => r.mark || r.has).map((r) => r.id)).toEqual(['legend', 'legend-area', 'points', 'ramp', 'track', 'glyphs']);
   });
   it('so in a box every form draws its glyphs at 160 px tall, and a px under that none does', () => {
     for (const name of NAMES) {

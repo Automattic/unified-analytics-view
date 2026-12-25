@@ -1,4 +1,4 @@
-import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
+import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, RAMP_BLOCK, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
 import type { Layout } from './types.ts';
 
 /* Fit rules: one declaration per part. Each names a container, the room the part
@@ -114,12 +114,12 @@ export const LEAST = {
   glyphs: { inline: 21, block: 12 },
 };
 /** What stands over or under a list's rows takes of the view's height, in em, where that is the same whatever it
- * holds: the headers, the legend's one line, the key to a unit's glyphs. The track lies over the rows and takes none.
+ * holds: the headers, the legend's one line, the key to a unit's glyphs, the ramp. The track lies over the rows and takes none.
  * A part that is not here is as tall as its content, as a legend that wraps is, and the rows' room is then the surface's to say. */
-const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, track: 0 };
+const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, ramp: RAMP_BLOCK, track: 0 };
 /** Every part of a plot's body, and of a list's: what a rule takes where the view is its number alone. */
 const PLOT = ['plot', 'points', 'point-labels', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'legend', 'ramp', 'size', 'unit-key'];
-const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'unit-key'];
+const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'ramp', 'unit-key'];
 /** A legend's ladder, said once, for the layouts whose legend has nothing but its own one line to give way to: a list
  * divided into series, a band and a circle. It is whole while the view has its width, and its height where a rule can
  * say one (`whole`): a list's wraps, and the height it is given is picked. A band's and a circle's is a line for each
@@ -172,6 +172,10 @@ export const FIT_RULES: FitRule[] = [
   { id: 'under',     layout: 'cartesian', container: 'view', needs: {}, of: 'under', hide: PLOT, show: ['number'] },
   // A divided row's legend is whole while the rows have three of their own over it, and its one line goes where it would leave no two rows.
   ...legend('rows', 2 * LEAST.row + LEAST.rowGap, LEAST.dividedRows),
+  // Rows painted by a metric have the ramp for their key, under them. It goes with the rows and not before: short of
+  // a grid's keys' width it is the thin strip of every step, its two ends still numbered.
+  { id: 'ramp',      layout: 'rows',      has: 'ramp', container: 'view', needs: { inline: LEAST.gridKeys.inline },
+    hide: [], set: { ramp: 'strip' } },
   // After the legend's rules, as every layout's is: where two rules say otherwise of a part the later one wins, and the one that takes the marks has the last word.
   { id: 'marks',     layout: 'rows',      container: 'view', needs: { inline: LEAST.label, block: LEAST.row },        // the label, and one row: a surface shows whole rows, so a box shorter than one shows none. The value's room is measured, and each ranked column's
     hide: ROWS, show: ['number'] },

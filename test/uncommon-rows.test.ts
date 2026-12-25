@@ -68,9 +68,9 @@ describe('a row divided by a second dimension', () => {
   });
   it('is a stacked bar\'s alone: any other mark there is still painted by the row\'s own dimension', () => {
     const plain: Spec = { query: q, layers: [{ mark: 'bar', encode: { y: 'channel', x: 'visitors', color: 'device' } }, label('channel')] };
-    expect(err(plain)).toBe('Layer 1 is in rows by "channel" and encodes "device" on color. A row is painted by its own dimension, for a colour each, or by a companion the result returns with it, for rows that go together. Encode "channel" on color, or remove it. To divide each row\'s bar by "device", give the layer "stack".');
+    expect(err(plain)).toBe('Layer 1 is in rows by "channel" and encodes "device" on color. A row is painted by its own dimension, for a colour each, by a companion the result returns with it, for rows that go together, or by a metric, a step of the ramp for each row\'s value. Encode "channel" or one of the query\'s metrics on color, or remove it. To divide each row\'s bar by "device", give the layer "stack".');
     expect(err({ query: q, layers: [{ mark: 'dot', encode: { y: 'channel', x: 'visitors', color: 'device' } }, label('channel')] }))
-      .toBe('Layer 1 is in rows by "channel" and encodes "device" on color. A row is painted by its own dimension, for a colour each, or by a companion the result returns with it, for rows that go together. Encode "channel" on color, or remove it.');
+      .toBe('Layer 1 is in rows by "channel" and encodes "device" on color. A row is painted by its own dimension, for a colour each, by a companion the result returns with it, for rows that go together, or by a metric, a step of the ramp for each row\'s value. Encode "channel" or one of the query\'s metrics on color, or remove it.');
   });
   it('says the number and the leader of the first dimension, from the engine\'s totals', () => {
     expect(run(split()).plan.text).toBe('Visitors: 10.5k in the last 28 days. This is a sum of daily counts, not a unique count. The top channel is Search.');

@@ -32,10 +32,10 @@ export const READS: Record<string, Record<string, Reads>> = {
     unit: { x: [D],       y: [M] },
   },
   rows: {
-    bar:  { y: [D], x: [M, N], x2: [M, N], color: [D, C] },
+    bar:  { y: [D], x: [M, N], x2: [M, N], color: [D, M, C] },
     rule: { y: [D], x: [M, N], x2: [M, N] },
     tick: { y: [D], x: [M, N], detail: [D] },
-    dot:  { y: [D], x: [M, N], color: [D, C], detail: [D] },
+    dot:  { y: [D], x: [M, N], color: [D, M, C], detail: [D] },
     unit: { y: [D], x: [M],    color: [D, C] },
     text: { y: [D], text: [D, M, C] },
     line: { y: [D], x: [M] },

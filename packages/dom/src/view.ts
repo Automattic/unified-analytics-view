@@ -5,7 +5,7 @@ import { LEGEND_LINE } from './chrome/legend.ts';
 import { CHROME_CSS, swatch } from './chrome/index.ts';
 import { SWATCH } from './chrome/swatch.ts';
 import { X_AXIS_FACE } from './chrome/axes.ts';
-import { bindWhole } from './chrome/label.ts';
+import { bindWhole, isCut } from './chrome/label.ts';
 import { attr, ensure, keyed, paintVar, text } from './dom.ts';
 import { DOTS_CSS } from './dots.ts';
 import { PIXELS_CSS, pixels } from './pixels.ts';
@@ -375,7 +375,7 @@ export class UaView extends Base {
       const within = [...parts.values()].filter((q): q is HTMLElement => !!q && q !== el && el.contains(q));
       const labels = [...el.querySelectorAll<HTMLElement>('span, b, text')].filter((n) => n.getClientRects().length && !within.some((q) => q.contains(n))), thin = labels.filter((n) => n.hasAttribute('data-thin')).length;
       const marked = labels.filter((n) => n.dataset.label === 'mark').length, moved = labels.filter((n) => n.dataset.label === 'moved').length;
-      const cut = labels.filter((n) => n.dataset.label !== 'mark' && getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
+      const cut = labels.filter((n) => n.dataset.label !== 'mark' && isCut(n)).length;
       // The steps of every label's rules (core's labels.ts), as far as each went: moved, cut, marked, given up.
       if (moved) out.push({ part: p, what: moved + ' labels moved', from: from(p), why: 'measured: at their own place they would run past the view or meet the labels beside them, so they stand off it, over their point' });
       if (cut) out.push({ part: p, what: cut + ' labels cut short', from: from(p), why: 'measured: they are longer than the room they are given, and are said whole where the pointer is over them' });

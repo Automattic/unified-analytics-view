@@ -145,8 +145,19 @@ export function settleFree(labels: HTMLElement[], read: (el: HTMLElement) => Lab
   });
 }
 
-/** A label is cut short where its words run past its box: by the measured pass, or by its parent's own cut. */
-const isCut = (el: HTMLElement): boolean => el.dataset.label === 'cut' || el.dataset.label === 'mark' || (getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1);
+/** How far words may run past their box and be whole all the same, in px: what a browser rounds a length by, and a little over. */
+const HAIR = 0.05;
+/** Whether a label is cut short, its words running past its box: by the measured pass, or by its parent's own cut. The
+ * two widths a browser gives for that are in whole px, and a name cut by less than one wears its ellipsis all the same,
+ * so where they say nothing the words are measured as they run. */
+export function isCut(el: HTMLElement): boolean {
+  if (el.dataset.label === 'cut' || el.dataset.label === 'mark') return true;
+  if (getComputedStyle(el).textOverflow !== 'ellipsis') return false;
+  if (el.scrollWidth > el.clientWidth + 1) return true;
+  const words = document.createRange(); words.selectNodeContents(el);
+  const w = words.getBoundingClientRect(), box = el.getBoundingClientRect();
+  return w.left < box.left - HAIR || w.right > box.right + HAIR;
+}
 
 const bound = new WeakSet<Element>();
 /** Say a label cut short whole where the pointer is over it, on a tooltip chip over it, inside the view: any label in

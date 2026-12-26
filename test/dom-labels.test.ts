@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { settleFree, settleLine, settleStack } from '../packages/dom/src/chrome/label.ts';
-import { bindWhole } from '../packages/dom/src/chrome/label.ts';
+import { bindWhole, isCut } from '../packages/dom/src/chrome/label.ts';
 
 // The element's half of the rules every label gives way by (core's labels.ts): what the measured pass writes of what
 // core settled, read off sizes it is handed. This document lays nothing out, so each label is given its sizes, and how
@@ -73,5 +73,21 @@ describe('a label cut short', () => {
     whole.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
     expect(body.querySelector('.uav-whole')).toBeNull();
     body.remove();
+  });
+  it('is one whose words run past its box by less than a px as well, which its scroll width does not say', () => {
+    const el = label('/blog/analytics-without-cookies', 187), range = Range.prototype.getBoundingClientRect;
+    Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 187 });
+    let right = 187;
+    Range.prototype.getBoundingClientRect = () => ({ left: 0, right }) as DOMRect;
+    document.body.append(el);
+    try {
+      expect(isCut(el)).toBe(false);
+      right = 187.4;
+      expect(isCut(el)).toBe(false);                                       // it runs on past its box, and nothing cuts it there
+      el.style.textOverflow = 'ellipsis';
+      expect(isCut(el)).toBe(true);
+      right = 187;
+      expect(isCut(el)).toBe(false);
+    } finally { Range.prototype.getBoundingClientRect = range; el.remove(); }
   });
 });

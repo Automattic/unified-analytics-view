@@ -406,10 +406,12 @@ export class UaView extends Base {
     const out = (el: Element): Element | null => el.parentElement ?? (el.getRootNode() as Partial<ShadowRoot>).host ?? null;
     for (let el = out(this); el; el = out(el)) this.#sizes?.observe(el);
     // A web font that comes after the view was drawn changes what its labels take, where the room and the number can be
-    // as they were: so the next pass is a whole one.
-    // ponytail: whatever font the page loads. The event names the faces, if a page that loads many ever shows it.
-    this.#here = new AbortController();
-    if (this.#sizes) this.ownerDocument.fonts?.addEventListener('loadingdone', () => { this.#seen = ''; this.#soon(); }, { signal: this.#here.signal });
+    // as they were: so the next pass is a whole one. It waits on `ready`, and not for `loadingdone` to be said: WebKit
+    // says that fonts begin to load, and never that they have.
+    // ponytail: whatever font the page loads. FontFaceSet's faces say which, if a page that loads many ever shows it.
+    const { fonts } = this.ownerDocument, { signal } = (this.#here = new AbortController());
+    const come = (): void => void fonts.ready.then(() => { if (!signal.aborted) { this.#seen = ''; this.#soon(); } });
+    if (this.#sizes && fonts) { fonts.addEventListener('loading', come, { signal }); if (fonts.status === 'loading') come(); }
     this.#queue();
   }
   disconnectedCallback(): void {

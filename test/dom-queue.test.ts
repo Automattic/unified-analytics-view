@@ -1,0 +1,54 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UaView, defineUaView } from '@unified-analytics/dom';
+import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+
+// How a page of many views comes in: some to a frame, by what the frames before took (UaView.#flush). The clock here is
+// the test's own, and only the views move it: each takes OWN ms to be measured, and the first of a frame lays the page
+// out besides, which takes PAGE, more than a slice has while the screen is still coming in, and nothing on a small page.
+defineUaView();
+const OWN = 5, PAGE = 15, all = { ...samples, ...moreSamples };
+let clock = 0, page = PAGE, dirty = false, frames: FrameRequestCallback[] = [];
+
+beforeEach(() => {
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (dirty) { dirty = false; clock += page; }
+    if (this instanceof UaView) clock += OWN;
+    return new DOMRect(0, this instanceof UaView ? Number(this.dataset.top) : 0, 800, 300);
+  });
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.replaceChildren(); frames = []; page = PAGE; });
+
+/** Put so many views on the page at once, and give it frames until each is drawn: how many came in each. */
+async function come(count: number, top: number): Promise<number[]> {
+  const { spec } = all.total!, result = runQuery(spec.query, 'typical'), each: number[] = [];
+  const views = Array.from({ length: count }, () => Object.assign(document.body.appendChild(new UaView()), { spec, result, catalog }));
+  for (const v of views) v.dataset.top = String(top);
+  dirty = true;
+  await Promise.resolve();                                                  // the first come in the turn they were put there in
+  for (let left = count; left; clock += 16) {
+    const now = views.filter((v) => v.getAttribute('state') !== 'drawn').length;
+    if (now < left) each.push(left - now);
+    left = now; dirty = true;
+    for (const fn of frames.splice(0)) fn(clock);
+  }
+  return each;
+}
+
+describe('a page of many views', () => {
+  it('has the ones on screen come in a few to a frame, so that a line drawing in is not held up', async () => {
+    const each = await come(20, 0);
+    expect(each.reduce((a, b) => a + b)).toBe(20);
+    expect(each.slice(0, 4)).toEqual([4, 1, 1, 1]);
+    expect(each.slice(4).every((n) => n === 1)).toBe(true);
+  });
+
+  it('has them come in no more to a frame for having changed one at a time before, however quick each was', async () => {
+    page = 0;
+    for (let i = 0; i < 12; i++) expect(await come(1, 0)).toEqual([1]);
+    page = PAGE;
+    expect((await come(20, 0))[0]).toBeLessThan(3);
+  });
+});

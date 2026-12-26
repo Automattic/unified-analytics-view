@@ -419,7 +419,8 @@ export class UaView extends Base {
   // in the frames after, in the order they were queued. Each slice paints before it measures, so none is shown unfitted.
   // The measuring cannot stop halfway, so a slice is not timed as it goes: it takes as many views as the slices before
   // it found fit, painting and measuring together. Every slice also pays for one layout of the page whatever it holds,
-  // so the count is steered, not worked out per view: more after a slice under the mark, fewer after one over it.
+  // so the count is steered, not worked out per view: half as many again after a slice under the mark, fewer after one
+  // over it. It is steered by what the slice held: one view alone, however quick, does not say that a page of them fits.
   static #due = new Set<UaView>();
   static #next = 0;
   static #take = 4;
@@ -433,8 +434,8 @@ export class UaView extends Base {
         if (v.isConnected && v.#render()) painted.push(v);
       }
       for (const v of painted) v.#finish();
-      const took = performance.now() - start;
-      UaView.#take = Math.max(1, Math.min(256, UaView.#take * (took < SLICE ? 1.5 : SLICE / took)));
+      const took = performance.now() - start, held = slice.length;
+      UaView.#take = Math.max(1, Math.min(256, took < SLICE ? Math.max(UaView.#take, held * 1.5) : held * SLICE / took));
       if (UaView.#due.size && typeof requestAnimationFrame === 'function') { UaView.#next = requestAnimationFrame(() => UaView.#flush()); return; }
     }
   }

@@ -291,8 +291,9 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-readout[data-lines] { display: grid; grid-template-columns: ${em(SWATCH.readout)} minmax(0, 1fr) auto; column-gap: 0.5em; align-items: center; min-inline-size: min(20em, 100%); }
 .uav-readout[data-lines] > b { grid-column: 1 / -1; font-weight: inherit; }
 .uav-readout[data-lines] > span:nth-of-type(2n) { text-align: end; }
-/* In the top layer it is placed on the screen, over whatever holds the view, and is as wide as its words up to a width of its own. */
-.uav-readout[popover] { position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; max-inline-size: min(40em, 100vw - 1em); }
+/* In the top layer it is placed on the screen, over whatever holds the view, and is as wide as its words up to a width of
+ * its own. A browser gives a popover \`height: fit-content\`, which WebKit takes for the window's height where it is a grid. */
+.uav-readout[popover] { position: fixed; inset: auto; block-size: auto; margin: 0; border: 0; overflow: visible; max-inline-size: min(40em, 100vw - 1em); }
 /* A line is read against the axes, so at a point of one the readout is a crosshair: the rule that stands at the point,
  * one that lies at each line's value there, and that value said on the axis it is read from, with the point's own
  * name on the x axis. It is drawn in the plot's box and its words stand over the tick labels they are among. A value

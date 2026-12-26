@@ -14,6 +14,8 @@ export default defineConfig({
   test: {
     globalSetup: './setup.ts',
     testTimeout: 300_000,
+    // Several pages are at work in one browser, so on a slow machine one can take seconds to say how it stands.
+    expect: { poll: { timeout: 30_000 } },
     // A test spends its time in a page of its own, so those of a file run side by side.
     sequence: { concurrent: true }, maxConcurrency: 4,
     projects: (['chromium', 'firefox', 'webkit'] as const).map((browser) => ({ extends: true as const, test: { name: browser, provide: { browser } } })),

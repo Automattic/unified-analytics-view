@@ -30,6 +30,25 @@ export function pathD<P extends { x: number; y: number; y2?: number; w?: number 
   return d(curve === 'step' ? points.flatMap((p) => [{ ...p, x: p.x - (p.w || 0) / 2 }, { ...p, x: p.x + (p.w || 0) / 2 }]) : points);
 }
 
+/** The curve `monotone` draws through `points`, as straight stretches: `k` of them from each point to the next. For a
+ * painter that moves a line between two shapes: how a curve bends at a point hangs on the points beside it, so one that
+ * comes or goes there bends it at once, and a straight stretch hangs on its own two ends alone. */
+export function flatten(points: { x: number; y: number; y2?: number }[], k: number): { x: number; y: number; y2?: number }[] {
+  const read = (of: (p: (typeof points)[number]) => number): number[] => {
+    const ys: number[] = [];
+    const bend = (_ax: number, a: number, _bx: number, b: number, _x: number, y: number) => {
+      const from = ys[ys.length - 1]!;
+      for (let j = 1; j <= k; j++) { const t = j / k, u = 1 - t; ys.push(u ** 3 * from + 3 * u * u * t * a + 3 * u * t * t * b + t ** 3 * y); }
+    };
+    // Two points are a straight line, which is a bend that has none.
+    const curve = curveMonotoneX({ moveTo: (_, y) => { ys.push(y); }, lineTo: (x, y) => { const from = ys[ys.length - 1]!; bend(x, from + (y - from) / 3, x, y - (y - from) / 3, x, y); }, bezierCurveTo: bend, closePath() {} } as Parameters<typeof curveMonotoneX>[0]);
+    curve.lineStart(); points.forEach((p) => curve.point(p.x, of(p))); curve.lineEnd();
+    return ys;
+  };
+  const tops = read((p) => p.y), floors = points.some((p) => p.y2 != null) ? read((p) => p.y2 || 0) : null;
+  return tops.map((y, i) => { const a = points[Math.floor(i / k)]!, b = points[Math.ceil(i / k)]!; return { x: a.x + (b.x - a.x) * (i % k) / k, y, ...(floors && { y2: floors[i]! }) }; });
+}
+
 /** The path of an arc about the origin: `a0` to `a1` in turns, clockwise from the top, between `r0` and `r1` as ratios
  * of `radius`. The scene's `d` is drawn at a radius of 50, in a box from -50 to 50, as a line's is drawn in 100 by 100.
  * A surface with a size of its own passes its radius and moves the origin to the centre. */

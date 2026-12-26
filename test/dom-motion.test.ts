@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, pathD, resolve, type PathNode } from '@unified-analytics/core';
+import { buildScene, flatten, pathD, resolve, type PathNode } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
-import { MOTION_CSS, mix, paired, resample, type XV } from '../packages/dom/src/motion.ts';
+import { MOTION_CSS, fine, mix, paired, resample, scaleOf, type XV } from '../packages/dom/src/motion.ts';
 
 // A path's morph is points in and a string out, so it is held here with no DOM. That it runs, and what a
 // stylesheet moves, is checked in a browser on the bench.
@@ -49,16 +49,17 @@ describe('a line whose rows change', () => {
   const told = (ps: XV[]) => ps.map((p) => [p.row ?? null, +p.x.toFixed(6), +p.y.toFixed(6)]);
   const ends = (from: XV[], points: PathNode['points'], part: PathNode['part'] = 'plot') => paired(from, { part, points }).map(told);
   const every = { ...samples, ...moreSamples };
+  const scene = (name: string, range: string) => {
+    const { spec } = every[name]!, query = { ...spec.query, range }, result = runQuery(query, 'typical');
+    return buildScene(resolve({ ...spec, query }, result, catalog), query, result, catalog).nodes;
+  };
+  const drawn = (name: string, range: string) => scene(name, range).filter((n): n is PathNode => n.kind === 'path' && n.points.length > 0);
 
   // The dots, bars and labels of a row go from its old place to its new one by a transition on where they are. So the
   // line passes through each row both shapes have at every moment, and not only once it is there.
   it.each(Object.keys(every))('passes through its own rows all the way, as the marks beside it do: %s', (name) => {
-    const drawn = (range: string) => {
-      const { spec } = every[name]!, query = { ...spec.query, range }, result = runQuery(query, 'typical');
-      return buildScene(resolve({ ...spec, query }, result, catalog), query, result, catalog).nodes.filter((n): n is PathNode => n.kind === 'path' && n.points.length > 0);
-    };
-    const next = new Map(drawn('7d').map((n) => [n.key, n]));
-    for (const { key, points } of drawn('28d')) {
+    const next = new Map(drawn(name, '7d').map((n) => [n.key, n]));
+    for (const { key, points } of drawn(name, '28d')) {
       const n = next.get(key);
       if (!n) continue;
       const [from, to] = paired(points, n), half = told(mix(from, to, 0.5));
@@ -68,6 +69,28 @@ describe('a line whose rows change', () => {
         // A list's rows take their new places at once, and so do the points of a line down them.
         if (t) expect(half).toContainEqual(told([at(p.row!, n.part === 'track' ? t.x : (p.x + t.x) / 2, (p.y + t.y) / 2)])[0]);
       });
+    }
+  });
+
+  // A curve bends by the rows beside it, so one drawn through rows past the side of the plot is another curve where the line
+  // ends. What is drawn on the way is straight stretches along each shape's own curve (fine), and what lies between two rows goes with them.
+  it.each(Object.keys(every))('starts on the shape it leaves and ends on the one it comes to, with no step on the way that neither has: %s', (name) => {
+    const near = 0.005, steepest = (ps: XV[]) => Math.max(0, ...ps.slice(1).map((p, i) => Math.abs(p.y - ps[i]!.y)));
+    // Over bars a line stops at the middle of a band, and runs on to the plot's side while its rows slide.
+    const over = scene(name, '7d').some((n) => n.kind === 'rect' && n.part === 'plot');
+    for (const [r0, r1] of [['28d', '7d'], ['7d', '28d']] as const) {
+      const was = drawn(name, r0).filter((n) => n.part === 'plot'), is = drawn(name, r1), scale = scaleOf(was.map((to) => ({ to, now: to.points })), is);
+      for (const n of was) {
+        const t = is.find((o) => o.key === n.key);
+        if (!t) continue;
+        const k = t.curve === 'monotone' ? 12 : 1, [from, to] = paired(fine(n, k), t, scale, k);
+        for (const [line, rest] of [[from, fine(n, 60)], [to, fine(t, 60)]] as const) {
+          const [lo, hi] = [rest[0]!.x, rest[rest.length - 1]!.x], on = line.filter((p) => p.x >= lo && p.x <= hi), off = (a: XV[], b: XV[]) => resample(b, a).map((p, i) => Math.max(Math.abs(p.y - a[i]!.y), Math.abs((p.y2 || 0) - (a[i]!.y2 || 0))));
+          expect(Math.max(...off(on, rest), ...off(rest, line))).toBeLessThan(near);
+          if (!over) expect(line.filter((p) => p.x > 0 && p.x < 1 && (p.x < lo || p.x > hi))).toEqual([]);
+        }
+        expect(steepest(mix(from, to, 0.5))).toBeLessThan(Math.max(steepest(from), steepest(to)) + near);
+      }
     }
   });
 
@@ -83,6 +106,29 @@ describe('a line whose rows change', () => {
     const three = [at('mon', 0, 0.2), at('tue', 0.4, 0.6), at('thu', 1, 0.8)] as PathNode['points'];
     expect(ends(four, three)[1]).toEqual([['mon', 0, 0.2], ['tue', 0.4, 0.6], ['wed', 0.6, 0.666667], ['thu', 1, 0.8]]);
     expect(ends(three, four as PathNode['points'])[0]).toEqual([['mon', 0, 0.2], ['tue', 0.4, 0.6], ['wed', 0.6, 0.666667], ['thu', 1, 0.8]]);
+  });
+  // The plot holds the days from Monday to Friday before and after, so none slides. A piece of an area held three of them, and
+  // then holds one, with an end where the two lines now cross.
+  const week = [at('mon', 0, 0), at('tue', 0.25, 0), at('wed', 0.5, 0), at('thu', 0.75, 0), at('fri', 1, 0)];
+  it('closes onto the end of a line that stops short in the plot, and opens out of it', () => {
+    const long = [at('tue', 0.25, 0.7), at('wed', 0.5, 0.6), at('thu', 0.75, 0.8)], short = [at('tue', 0.25, 0.5), at(null, 0.4, 0.4)];
+    const go = (from: XV[], points: XV[]) => paired(from, { part: 'plot', points }, [week, week]).map(told);
+    expect(go(long, short)).toEqual([[['tue', 0.25, 0.7], [null, 0.4, 0.64], ['wed', 0.5, 0.6], ['thu', 0.75, 0.8]], [['tue', 0.25, 0.5], [null, 0.4, 0.4], ['wed', 0.4, 0.4], ['thu', 0.4, 0.4]]]);
+    expect(go(short, long)).toEqual([...go(long, short)].reverse());
+  });
+  it('slides a line that is new, or that goes, along with the rest of the plot, at its own values', () => {
+    const line: PathNode = { key: 'l', part: 'plot', kind: 'path', d: '', curve: 'monotone', points: [at('wed', 0, 0.3), at('thu', 1, 0.4)] as PathNode['points'], paint: 'series.1', width: 2, layer: 'data', role: 'primary' };
+    const scale = scaleOf([{ to: line, now: four }], [line])!;
+    expect(scale.map(told)).toEqual([told(four.slice(2)), told(line.points)]);
+    expect(paired([], { part: 'plot', points: [at('wed', 0, 0.9), at('thu', 1, 0.7)] }, scale).map(told)).toEqual([[['wed', 0.5, 0.9], ['thu', 1, 0.7]], [['wed', 0, 0.9], ['thu', 1, 0.7]]]);
+    expect(paired([at('tue', 0.25, 0.9), at('thu', 1, 0.7)], { part: 'plot', points: [] }, scale).map(told)).toEqual([[['tue', 0.25, 0.9], ['thu', 1, 0.7]], [['tue', -0.5, 0.9], ['thu', 1, 0.7]]]);
+    // It has its own bends from the first, and not once it is there.
+    const three = { part: 'plot' as const, curve: 'monotone' as const, points: [at('wed', 0, 0.3), at('thu', 1, 0.9), at('fri', 2, 0.4)] }, [from, to] = paired([], three, scale, 4);
+    expect(from.map((p) => p.y)).toEqual(to.map((p) => expect.closeTo(p.y, 12)));
+    expect(to.map((p) => p.y)).toEqual(fine(three, 4).map((p) => expect.closeTo(p.y, 12)));
+    // A rule from one place to another is no line of rows, and one row or none in common is nothing to slide along.
+    const { curve: _curve, ...rule } = line;
+    expect([scaleOf([{ to: rule, now: four }], [line]), scaleOf([{ to: line, now: four.slice(3) }], [line]), scaleOf([], [line])]).toEqual([undefined, undefined, undefined]);
   });
   it('is the rows\' own down a list: each takes its new place at once, and only its value moves', () => {
     // Two rows change places, and a third comes in between them: it is read off the line the others make.
@@ -112,6 +158,29 @@ describe('a line whose rows change', () => {
   it('goes on from where it is when the data changes again on the way', () => {
     const half = mix(...paired(four, { part: 'plot', points: [at('wed', 0, 0.3), at('thu', 1, 0.4)] as PathNode['points'] }), 0.5);
     expect(paired(half, { part: 'plot', points: four as PathNode['points'] })).toEqual([half, four]);
+  });
+});
+
+describe('a smoothed line, as straight stretches', () => {
+  const line = paths('28d')[2]!, k = 7, ps = flatten(line.points, k);
+  it('has each row where it is, and lies on the curve that is drawn between two', () => {
+    expect(ps.length).toBe((line.points.length - 1) * k + 1);
+    line.points.forEach((p, i) => expect([ps[i * k]!.x, ps[i * k]!.y]).toEqual([expect.closeTo(p.x, 12), expect.closeTo(p.y, 12)]));
+    // Core's own path, bend by bend: `x1,y1,x2,y2,x,y` in a box 100 by 100, down from the top.
+    const [start, ...bends] = line.d!.slice(1).split('C').map((c) => c.split(',').map(Number));
+    let from = start!;
+    bends.forEach((c, i) => {
+      for (let j = 1; j <= k; j++) {
+        const t = j / k, u = 1 - t, on = (at: 0 | 1) => u ** 3 * from[at]! + 3 * u * u * t * c[at]! + 3 * u * t * t * c[2 + at]! + t ** 3 * c[4 + at]!, p = ps[i * k + j]!;
+        expect([100 * p.x, 100 * (1 - p.y)]).toEqual([expect.closeTo(on(0), 2), expect.closeTo(on(1), 2)]);
+      }
+      from = c.slice(4);
+    });
+  });
+  it('is the line itself where it has no bend: one point, two, and none', () => {
+    expect(flatten([], 3)).toEqual([]);
+    expect(flatten([{ x: 0.5, y: 0.2 }], 3)).toEqual([{ x: 0.5, y: 0.2 }]);
+    expect(flatten([{ x: 0, y: 0 }, { x: 1, y: 0.8, y2: 0.4 }], 4)).toEqual([0, 0.25, 0.5, 0.75, 1].map((x) => ({ x, y: expect.closeTo(0.8 * x, 12), y2: expect.closeTo(0.4 * x, 12) })));
   });
 });
 

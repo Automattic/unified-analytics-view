@@ -90,10 +90,11 @@ export const matrix: LayoutPainter = {
   fit: { ramp: { ...RAMP_STRIP, ...SIZE_MOST }, marks: NUMBER_ALONE },
 
   // Labels that would meet, by their real sizes, along each axis, settled as every label is (chrome/axes.ts): one that
-  // would run past the view is moved in, and down the side they may stand line on line.
+  // would run past the view is moved in, and down the side they may stand line on line. The side goes first: a row's
+  // name that is marked is shorter, so its column narrows, and the room the names along the foot have is what is left.
   measure(body) {
-    thinAxis(body, 'x');
     thinAxis(body, 'y', { gap: 0 });
+    thinAxis(body, 'x');
     // A value is said in every pair or in none. One wider or taller than its cell would lie over the next, and a few
     // left standing would say nothing of the rest: so where any does not fit, all go.
     const holder = body.querySelector<HTMLElement>('.uav-point-labels'), grid = grids.get(body.querySelector<HTMLElement>('.uav-cells')!);

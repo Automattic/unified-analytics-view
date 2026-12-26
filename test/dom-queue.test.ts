@@ -7,7 +7,7 @@ import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixt
 // the test's own, and only the views move it: each takes OWN ms to be measured, and the first of a frame lays the page
 // out besides, which takes PAGE, more than a slice has while the screen is still coming in, and nothing on a small page.
 defineUaView();
-const OWN = 5, PAGE = 15, all = { ...samples, ...moreSamples };
+const OWN = 5, PAGE = 15, BELOW = 5000, all = { ...samples, ...moreSamples };
 let clock = 0, page = PAGE, dirty = false, frames: FrameRequestCallback[] = [];
 
 beforeEach(() => {
@@ -50,5 +50,19 @@ describe('a page of many views', () => {
     for (let i = 0; i < 12; i++) expect(await come(1, 0)).toEqual([1]);
     page = PAGE;
     expect((await come(20, 0))[0]).toBeLessThan(3);
+  });
+
+  it('has the ones below it come in as many to a frame as 50 ms hold, once the screen has settled', async () => {
+    const each = await come(120, BELOW), first = each.findIndex((n) => n > 1), most = Math.max(...each);
+    expect(each.reduce((a, b) => a + b)).toBe(120);
+    // One to a frame for as long as a line may be drawing on screen, and then as many as take 50 ms, or near it.
+    expect(first * (PAGE + OWN + 16)).toBeGreaterThan(1400);
+    expect(PAGE + most * OWN).toBeGreaterThan(40);
+    expect(PAGE + most * OWN).toBeLessThan(65);
+    // And the next to come on screen come as they did, from the first: a page that is handed new data is not held up.
+    expect(await come(20, 0)).toEqual(Array(20).fill(1));
+    // Nor is one that has been still for longer than a line takes to draw.
+    clock += 60_000;
+    expect(await come(20, 0)).toEqual(Array(20).fill(1));
   });
 });

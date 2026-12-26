@@ -246,6 +246,10 @@ function paintNumber(el: HTMLElement, nodes: SceneNode[]): void {
 /** Milliseconds a slice of painting and measuring aims at, before the page is handed a frame (UaView.#flush). Left room
  * in a frame, the lines drawing in on screen keep near the display's rate while the views below are still coming. */
 const SLICE = 10;
+/** And what one aims at once nothing has come on screen for `DRAWN_IN`, by when a line has drawn itself: no motion is
+ * left to keep smooth, and a page that works for no longer than this at a time still answers a click at once.
+ * ponytail: both are fixed; a theme whose lines take longer to draw than that has the end of them less smooth. */
+const UNSEEN = 50, DRAWN_IN = 1500;
 
 /** An input the view has not been handed yet: it loads, where any other refusal is an error. */
 class Missing extends Error {}
@@ -421,21 +425,30 @@ export class UaView extends Base {
   // it found fit, painting and measuring together. Every slice also pays for one layout of the page whatever it holds,
   // so the count is steered, not worked out per view: half as many again after a slice under the mark, fewer after one
   // over it. It is steered by what the slice held: one view alone, however quick, does not say that a page of them fits.
+  // On a page of hundreds that layout alone is over the mark, and one view to a slice waits for a layout and a frame of
+  // the whole page. So the mark is further off once what is on screen has come in. The views out of sight have a count of
+  // their own, since whatever is queued next may be on screen: it comes by the count that the last on screen left.
   static #due = new Set<UaView>();
   static #next = 0;
   static #take = 4;
+  static #unseen = 4;
+  static #shown = 0;                                                        // when a view last came on screen, or the first of those due was queued
   static #flush(): void {
     UaView.#next = 0;
     // A view painted here can queue another, as one that gives way does its fallback: it is painted in the next slice.
     while (UaView.#due.size) {
-      const start = performance.now(), slice = [...UaView.#due].slice(0, Math.round(UaView.#take)), painted: UaView[] = [];
+      const start = performance.now(), unseen = start - UaView.#shown >= DRAWN_IN, count = unseen ? UaView.#unseen : UaView.#take;
+      const slice = [...UaView.#due].slice(0, Math.round(count)), painted: UaView[] = [];
       for (const v of slice) {
         UaView.#due.delete(v); v.#queued = false;
         if (v.isConnected && v.#render()) painted.push(v);
       }
-      for (const v of painted) v.#finish();
-      const took = performance.now() - start, held = slice.length;
-      UaView.#take = Math.max(1, Math.min(256, took < SLICE ? Math.max(UaView.#take, held * 1.5) : held * SLICE / took));
+      let seen = false;
+      for (const v of painted) seen = v.#finish() || seen;
+      const now = performance.now(), took = now - start, mark = unseen ? UNSEEN : SLICE, held = slice.length;
+      UaView.#unseen = Math.max(1, Math.min(256, took < mark ? Math.max(count, held * 1.5) : held * mark / took));
+      if (!unseen) UaView.#take = UaView.#unseen;
+      if (seen) UaView.#shown = now;
       if (UaView.#due.size && typeof requestAnimationFrame === 'function') { UaView.#next = requestAnimationFrame(() => UaView.#flush()); return; }
     }
   }
@@ -443,7 +456,7 @@ export class UaView extends Base {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
     this.removeAttribute('state');                                          // what it shows is no longer what it was handed
-    if (!UaView.#due.size && !UaView.#next) queueMicrotask(() => UaView.#flush());
+    if (!UaView.#due.size && !UaView.#next) { UaView.#shown = performance.now(); queueMicrotask(() => UaView.#flush()); }
     UaView.#due.add(this);
   }
 
@@ -571,8 +584,8 @@ export class UaView extends Base {
     return false;
   }
 
-  /** After every view queued with this one has painted: what reads sizes. */
-  #finish(): void {
+  /** After every view queued with this one has painted: what reads sizes. It says whether the view is on screen. */
+  #finish(): boolean {
     try {
       settle(this.#fig);
       // At once, not a frame later: new data is never shown unfitted. This is not an observer's callback, so nothing
@@ -582,10 +595,11 @@ export class UaView extends Base {
       // What would play as it loads is ended before a frame starts it where no one sees it: always in the ruler, whose
       // copies of the number are never shown, and everywhere in a view painted out of sight, which comes in drawn.
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
-      if (win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth)) still(this.#root);
-      else for (const copy of this.#ruler) still(copy);
+      const out = !!win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth);
+      if (out) still(this.#root); else for (const copy of this.#ruler) still(copy);
       this.#state('drawn');
-    } catch (e) { this.#fail(e, true); }
+      return !out && box.width > 0;                                          // one that is not displayed has no box
+    } catch (e) { this.#fail(e, true); return false; }
   }
 
   #fail(e: unknown, painting: boolean): void {

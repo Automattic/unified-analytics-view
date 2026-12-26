@@ -303,11 +303,13 @@ const rule: MarkFn = (l, { id, series, role, rows, k, unit, ends, v, xv, at }) =
 export const SIZES = 4;    // the steps a value on `size` falls into. How big each is, in pixels, is the painter's
 /** The step for a value, 1 to SIZES, by area: the square root of its share of the most. */
 export const sizeStep = (n: number, top: number) => Math.min(SIZES, Math.max(1, Math.ceil(Math.sqrt(Math.max(0, n) / top) * SIZES)));
-// A point for each row, at its values on x and y. One that is sized lets what is under it show.
+// A point for each row, at its values on x and y. One that is sized lets what is under it show. One whose size there is
+// no figure for has its place all the same: it has no size, since the least step would say it is known to be little, and
+// it is in muted ink, no one's colour. The paint of no value, which a grid gives it, is too faint with no cell round it.
 const dot: MarkFn = (l, { id, series, role, paint, rows, k, unit, ends, size, points, part }) => {
   const sized = l.encode!.size != null && size;
   return rows.map((r): SceneNode => ({ ...markOf(id, k(r), series), part: part ?? (points ? 'points' : 'plot'), kind: 'circle', pulse: false, x: unit.cx(k(r)), y: ends(r)[1],
-    ...(sized && { size: sizeStep(num(r, sized.field), sized.top), opacity: 0.7 }), paint, layer: 'data', role }));
+    ...(sized && r[sized.field] != null && { size: sizeStep(num(r, sized.field), sized.top), opacity: 0.7 }), paint: sized && r[sized.field] == null ? 'ink.muted' : paint, layer: 'data', role }));
 };
 // A label on each row's point, in a part of its own over the plot, so a rule can give them all up. Each has its place
 // among them, the largest point first: by the metric the dots are sized by, or else by its own y. A painter gives up

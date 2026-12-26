@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, expand, explain, facets, resolve, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { buildScene, expand, explain, facets, resolve, type CircleNode, type Result, type Row, type Spec } from '@unified-analytics/core';
 import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 
 /* A row with no value along a time or a quantity. A null is no value and never zero (reference, section 4), so such a
@@ -88,5 +88,20 @@ describe('a value the engine\'s totals leave out', () => {
       expect(views.at(-1)!.result.rows.length, name).toBeGreaterThan(0);
       expect(Object.values(views.at(-1)!.result.totals).every((t) => t === null), name).toBe(true);
     }
+  });
+});
+
+/* A dot sized by a metric that its row has no figure for. It has its place, by its two others, and no size: the least
+ * step is a figure's, and says a little where nothing is known. So it is drawn with no size, as a grid draws one, and in
+ * no one's colour. */
+describe('a dot with no value for its size', () => {
+  const { spec } = moreSamples.bubble!, whole = answer(spec), f = spec.layers!.find((l) => l.mark === 'dot')!.encode!.size as string, result = { ...whole, rows: whole.rows.map((r, i) => (i ? r : { ...r, [f]: null })) };
+  const dots = (r: Result) => drawn(spec, r).scene.nodes.filter((n): n is CircleNode => n.kind === 'circle' && n.part === 'points');
+  it('has no size, and is in muted ink, where it stands', () => {
+    const [none, ...rest] = dots(result), [was, ...others] = dots(whole);
+    expect(was!.size).toBeGreaterThan(0);
+    expect([none!.key, none!.x, none!.y, none!.size, none!.paint, none!.opacity]).toEqual([was!.key, was!.x, was!.y, undefined, 'ink.muted', undefined]);
+    expect(rest.map((n) => n.paint)).toEqual(others.map((n) => n.paint));
+    expect(rest.every((n) => n.size! >= 1)).toBe(true);
   });
 });

@@ -153,8 +153,9 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   const DF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC', ...own });            // Sep 8
   const HF = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC', ...own });   // Sep 8, 3 PM
   const RN = new Intl.DisplayNames(locale, { type: 'region' });                                                        // US: United States
-  // ponytail: the small k is the house's, put on whatever the locale writes for a thousand. A locale that writes a "K" of another meaning would want it left.
-  const short = (f: Intl.NumberFormat, v: number) => f.format(v).replace('K', 'k');
+  // The small k is the house's, put on what the locale writes for a thousand and on nothing beside it: a currency keeps the K of its own, "SEK 12.3k".
+  // ponytail: a locale that writes a "K" of another meaning there would want it left.
+  const short = (f: Intl.NumberFormat, v: number) => f.formatToParts(v).map((p) => (p.type === 'compact' ? p.value.replace('K', 'k') : p.value)).join('');
   const fmt: Formats['fmt'] = (v, compact) => (v == null ? '–' : compact || Math.abs(v) >= 10000 ? short(CF, v) : NF.format(v));
   // Percent points, as a rate is said: whole from ten, a decimal under it. Exact keeps two. The rounding is done here, so the locale only writes it.
   const pct = (x: number, exact?: boolean) => PF.format((exact ? +x.toFixed(2) : x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) / 100);

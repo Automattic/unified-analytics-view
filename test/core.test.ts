@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
-import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatValue, partialNote, pathD, resolve, type PathNode, type Spec, type Unit } from '@unified-analytics/core';
+import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatUnit, formatValue, partialNote, pathD, resolve, type PathNode, type Spec, type Unit } from '@unified-analytics/core';
 import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { catalog, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
@@ -102,6 +102,11 @@ describe('what a painter says with: values and dimensions in catalog format', ()
     expect(say('ms', 1234)[2]).toBe('1,234 ms');
     expect([512, 1234567, 5e12].map((v) => say('bytes', v))).toEqual([['512 B', '512 B', '512 B'], ['1.2 MB', '1.2 MB', '1,234,567 B'], ['5 TB', '5 TB', '5,000,000,000,000 B']]);
     expect(UNITS.map((u) => formatValue(null, { label: '', unit: u, polarity: 'none' }))).toEqual(UNITS.map(() => '–'));
+  });
+  it('the small k of a thousand is the number\'s: a currency with a K in its name keeps it', () => {
+    const codes = Intl.supportedValuesOf('currency').map((c) => c.toLowerCase());
+    expect(codes.map((c) => formatUnit(1234, c, 'compact'))).toEqual(codes.map((c) => formatUnit(1234, c, 'exact').replace(/[\d.,]+$/, '1.2k')));
+    expect([formatUnit(12345, 'sek'), formatUnit(12345, 'hkd')]).toEqual(['SEK\u00a012.3k', 'HK$12.3k']);
   });
   it('a unit with no format is an error that names the units there are', () => {
     expect(() => formatValue(1, { label: '', unit: 'sec' as Unit, polarity: 'none' })).toThrow(/The unit "sec" has no format\. Give the metric one of count, ratio, percent, ms, s, bytes, rank in the catalog, or a currency's ISO 4217 code in lower case/);

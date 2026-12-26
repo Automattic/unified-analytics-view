@@ -72,6 +72,11 @@ describe('a value the engine\'s totals leave out', () => {
     if (so) expect(() => drawn(spec, result)).toThrow('The result has a row for the "' + d + '" "' + v + '", and totalsBy["' + d + '"] has no total for it, so there is ' + so + '. Return a total for every "' + d + '" the rows hold.');
     else expect(marks(spec, result)).toEqual(marks(spec, whole));
   });
+  it('is refused in a list whose bars are shares of its row\'s total, as in a plot', () => {
+    const { spec } = moreSamples.divided!, shares = { ...spec, layers: spec.layers!.map((l) => (l.mark === 'bar' ? { ...l, stack: 'normalize' as const } : l)) }, { v, result } = cut(answer(spec), 'channel');
+    expect(() => drawn(shares, result)).toThrow('The result has a row for the "channel" "' + v + '", and totalsBy["channel"] has no total for it, so there is nothing for it to be a share of. Return a total for every "channel" the rows hold.');
+    expect(marks(shares, answer(spec))).toEqual(marks(spec, answer(spec)));
+  });
   it('comes after the values the totals say, and leaves their paint as it was', () => {
     const spec = moreSamples.series!.spec, { v, result } = cut(answer(spec), 'device');
     expect(drawn(spec, result).scene.series).toEqual([...result.totalsBy!.device!.map((r) => r.device), v]);

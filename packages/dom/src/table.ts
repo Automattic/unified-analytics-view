@@ -21,7 +21,7 @@ export function tableRow(parent: HTMLElement, cells: Cell[]): HTMLTableRowElemen
 /** A field's column label: its metric's, and after it the period before or a companion's own name, as the readout says it. */
 export function fieldLabel(f: string, catalog: Catalog, F: Formats = formats()): string {
   const [m, of] = f.split('@');
-  return catalog.metrics[m!]!.label + (of == null ? '' : ', ' + (of === 'previous' ? F.say('previous') : companionLabel(f, catalog)));
+  return catalog.metrics[m!]!.label + (of == null ? '' : ', ' + (of === 'previous' ? F.say('previous') : companionLabel(f, catalog, F)));
 }
 
 /** A field's value in a table: exact, in its own unit. */

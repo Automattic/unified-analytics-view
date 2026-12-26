@@ -3,9 +3,10 @@
  * (`rules.words`), any of these and no others, and English is said for the rest.
  *
  * An entry is a template: `{name}` is filled with what the view has for it, already in the container's locale. A name
- * may ask for an English form of what fills it, which a translation simply does not ask for: `{dimension:lower}` in
- * lower case, but for a word in capitals, and `{dimension:plural}` so and, of any count but one, the plural. An entry that depends on
- * a count gives a form for each plural category the language has (Intl.PluralRules), and `other` for the rest.
+ * may ask for a form of what fills it: `{dimension:lower}` is a label as it stands inside a sentence (`lower`, below),
+ * and `{dimension:plural}` is that in English and, of any count but one, its plural, which a translation simply does
+ * not ask for. An entry that depends on a count gives a form for each plural category the language has
+ * (Intl.PluralRules), and `other` for the rest.
  *
  * ponytail: the clauses of the sentence come in English's order, each from its own template. A language that orders
  * them otherwise needs the sentence as one template, which this is not yet. And the letters of a unit ("ms", "kB",
@@ -57,9 +58,18 @@ export type Words = Record<keyof typeof WORDS, Word>;
 
 /** More than one of a dimension's values, by its label, in English: "pages", "countries", "statuses". */
 export const plural = (label: string) => label.replace(/(s|x|z|ch|sh)$/i, '$1e').replace(/([^aeiou])y$/, '$1ie') + 's';
-/** A label in lower case, as English says it inside a sentence: "search term". A word in capitals, an initialism
- * such as "SKU" or "UTM", keeps them. */
-export const lower = (label: string) => label.replace(/\p{L}[\p{L}\p{N}]*/gu, (w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
+/** The languages that write every noun with a capital wherever it stands: German and Luxembourgish. */
+const NOUNS = ['de', 'lb'];
+/** The capitals a label has for standing at the head of a column: the only one of a word, before its small letters
+ * ("Landing Page") or before a hyphen and a word that has some ("E-mail"), and a first word of one letter ("L'appareil"). */
+const HEADS = /(?:^|[^\p{L}\p{N}])\p{Lu}(?=\p{Ll}[\p{Ll}\p{N}]*(?![\p{L}\p{N}])|-\p{Lu}?\p{Ll})|^\p{Lu}(?=[\s'’]\p{L}*\p{Ll})/gu;
+/** A label as it stands inside a sentence: "landing page" for the catalog's "Landing Page". Any other capital is as the
+ * catalog wrote it: an initialism's ("SKU", "UTM source"), one inside a name ("iOS", "WordPress"), a letter that stands
+ * alone ("A/B"). So is all of a label in a language that writes every noun with one.
+ * ponytail: a proper noun is told from no other word, so "Google campaign" is "google campaign": only the catalog could
+ * say which it is. And the small letters are the ones most languages share, since a page's language is no sign of the
+ * catalog's: a Turkish label with a capital I has the dot it should not. */
+export const lower = (label: string, locale: string) => (NOUNS.includes(new Intl.Locale(locale).language) ? label : label.normalize().replace(HEADS, (head) => head.toLowerCase()));
 /** A label for `n` of a thing, in English: itself for one, its plural for any other number. */
 export const many = (n: number, label: string) => (n === 1 ? label : plural(label));
 

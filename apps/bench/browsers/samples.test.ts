@@ -35,6 +35,25 @@ for (const [page, query] of [['with no theme', ''], ['with the theme', '?theme']
     expect(wrong).toEqual([]);
   });
 
+  it('says what a point is in a tooltip as tall as its words', async ({ open }) => {
+    const { page } = await open(inject('host') + query, { reducedMotion: 'reduce' });
+    const { said, wrong } = await page.evaluate(async () => {
+      const said: string[] = [], wrong: string[] = [];
+      host.showAll(); await host.settled();
+      for (const [name, view] of host.shown) {
+        const points = view.shadowRoot!.querySelectorAll('.uav-body [data-row]'), tip = view.shadowRoot!.querySelector<HTMLElement>('.uav-readout');
+        points[points.length >> 1]?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+        if (!tip?.getClientRects().length) continue;
+        const words = document.createRange(); words.selectNodeContents(tip);
+        const tall = tip.getBoundingClientRect().height, of = words.getBoundingClientRect().height, em = parseFloat(getComputedStyle(tip).fontSize);
+        said.push(name); if (tall > of + em) wrong.push(`${name}: ${tall} px for ${of} px of words`);
+      }
+      return { said, wrong };
+    });
+    expect(wrong).toEqual([]);
+    expect(said).toContain('stacked');
+  });
+
   // A view out of sight does not move, so the ones that are to move are boxes, on a screen that holds them all.
   for (const [how, room, screen] of [
     ['at once', { width: 480 }, { reducedMotion: 'reduce' }],

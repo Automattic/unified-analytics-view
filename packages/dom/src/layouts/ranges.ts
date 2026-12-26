@@ -22,8 +22,10 @@ export const RANGES_CSS = `
 .uav-ranges i { position: absolute; background: var(--uav-paint);
   inset-inline-start: calc(min(var(--uav-x), var(--uav-x2)) * 100%); inline-size: max(${RULE}, ${span('--uav-x2', '--uav-x')});
   inset-block-end: calc(min(var(--uav-t), var(--uav-t2)) * 100%); block-size: max(${RULE}, ${span('--uav-t2', '--uav-t')}); }
-.uav-ranges i[data-upright] { translate: -50%; }
-.uav-ranges i:not([data-upright]) { translate: 0 50%; }
+/* Set back by half its stroke in its place and not by a translate: a box is drawn from a whole px of the screen to a
+ * whole px, and one that is translated is drawn where it falls, so a line of one px was two of half its paint. */
+.uav-ranges i[data-upright] { inset-inline-start: calc(var(--uav-x) * 100% - ${RULE} / 2); }
+.uav-ranges i:not([data-upright]) { inset-block-end: calc(var(--uav-t) * 100% - ${RULE} / 2); }
 /* A stroke of a rug is drawn light, so that many together read darker. The one whose point is chosen is Highlighted, and drawn whole. */
 .uav-ranges i${IS.highlighted} { opacity: 1 !important; }
 /* One the scene sets before the bars lies under them, as it does where the scene is painted in order: a whisker

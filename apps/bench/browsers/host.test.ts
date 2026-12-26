@@ -61,6 +61,23 @@ describe('a view in a host', () => {
     });
     expect([...new Set(said)]).toEqual([]);
   });
+
+  for (const room of [{ width: 480 }, { width: 250, height: 120 }]) it(`settles its labels again when a web font comes late, ${room.width} px wide`, async ({ open }) => {
+    const { page } = await open(inject('host') + '?late', { reducedMotion: 'reduce' });
+    // The face of the ticks is held back until every view is drawn without it. The number's own is not.
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/ans-mono.woff2', async (route) => { await held; await route.continue(); });
+    expect(await page.evaluate(async (room) => { host.showAll(room); await host.drawn(); await document.fonts.load('32px "Ans Mono Scroll"'); return document.fonts.status; }, room)).toBe('loading');
+    release();
+    const wrong = await page.evaluate(async (room) => {
+      await host.settled();
+      const late = host.looks();
+      host.showAll(room); await host.settled();                          // and as they are drawn with the face there from the start
+      return host.differs(host.looks(), late);
+    }, room);
+    expect(wrong).toEqual([]);
+  });
 });
 
 /* What a reader does, by each way in. The filter a mark is is what the view proposes, and the host keeps it. */

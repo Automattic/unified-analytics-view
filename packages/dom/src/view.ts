@@ -285,6 +285,8 @@ export class UaView extends Base {
   // reports a "ResizeObserver loop" error to the page's window. So a view that crosses a threshold paints one frame
   // in the old state. However many callbacks come before the frame, it reads once, then, and writes once.
   #soon = (): void => { this.#frame ||= requestAnimationFrame(() => { this.#frame = 0; this.#measure(false); }); };
+  // What the view listens to outside itself, for as long as it stands where it does.
+  #here = new AbortController();
   // Markup can arrive after the element does, when a parser is still streaming its children.
   #children = new MutationObserver(() => { this.#changed = true; this.#queue(); });
 
@@ -403,10 +405,15 @@ export class UaView extends Base {
     // room too and stops there where that is as it was.
     const out = (el: Element): Element | null => el.parentElement ?? (el.getRootNode() as Partial<ShadowRoot>).host ?? null;
     for (let el = out(this); el; el = out(el)) this.#sizes?.observe(el);
+    // A web font that comes after the view was drawn changes what its labels take, where the room and the number can be
+    // as they were: so the next pass is a whole one.
+    // ponytail: whatever font the page loads. The event names the faces, if a page that loads many ever shows it.
+    this.#here = new AbortController();
+    if (this.#sizes) this.ownerDocument.fonts?.addEventListener('loadingdone', () => { this.#seen = ''; this.#soon(); }, { signal: this.#here.signal });
     this.#queue();
   }
   disconnectedCallback(): void {
-    this.#children.disconnect(); this.#sizes?.disconnect(); clearTimeout(this.#late);
+    this.#children.disconnect(); this.#sizes?.disconnect(); this.#here.abort(); clearTimeout(this.#late);
     if (this.#frame) { cancelAnimationFrame(this.#frame); this.#frame = 0; }
     // A readout left showing listens for a scroll on the window, and would hold the view there until one came.
     hideReadout(readoutOf(this.#fig));
@@ -616,10 +623,10 @@ export class UaView extends Base {
     this.#state('refused', this.#error.textContent ?? '');
   }
 
-  /* The measured pass: after each paint, and in the frame after the room or the ruler changes size. It reads sizes
-   * and writes data-fit, on the number for its size and forms and on the figure for the prose rung, then hands the
-   * body to its layout. Nothing it reads depends on what it writes, so one run settles it. What the number's data-fit
-   * is at those sizes is the fit rules' to say (fitNumber): the pass reads, and decides nothing of it. */
+  /* The measured pass: after each paint, and in the frame after the room or the ruler changes size or a font has come.
+   * It reads sizes and writes data-fit, on the number for its size and forms and on the figure for the prose rung, then
+   * hands the body to its layout. Nothing it reads depends on what it writes, so one run settles it. What the number's
+   * data-fit is at those sizes is the fit rules' to say (fitNumber): the pass reads, and decides nothing of it. */
   #measure(painted: boolean): void {
     pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);

@@ -159,8 +159,9 @@ export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][];
     const of = new Map(by.length === 1 ? [...rowKeys(result.rows, by[0]!)].map(([r, k]) => [k, r]) : []);
     return { rows: keys.map((k, i) => { const r = of.get(k) ?? result.rows[i]; return r ? [r] : []; }), x: by[0] };
   }
-  // The first row that has a point says which of the two is along x.
-  const x = result.rows.reduce<string | undefined>((d, r) => d ?? by.find((f) => r[f] != null && keys.includes(String(r[f]))), undefined) ?? by[0]!, split = by.find((d) => d !== x)!;
+  // Along x is the dimension every point is a value of. The other may share some of them, so one row does not say which it is.
+  const has = (d: string) => new Set([...rowKeys(result.rows, d, by.find((o) => o !== d)).values(), ...(result.totalsBy?.[d] ?? []).map((t) => String(t[d]))]);
+  const x = by.find((d) => { const own = has(d); return keys.every((k) => own.has(k)); }) ?? by[0]!, split = by.find((d) => d !== x)!;
   const rank = (r: Row) => order.indexOf(String(r[split])), at = new Map([...rowKeys(result.rows, x, split)].map(([r, k]) => [r, keys.includes(k) ? k : String(r[x])]));
   return { rows: keys.map((k) => result.rows.filter((r) => at.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
 }

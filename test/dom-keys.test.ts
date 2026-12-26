@@ -226,6 +226,17 @@ describe('two rows of one value', () => {
     expect(rowsAt(scene, q, res).rows).toEqual([[rows[0], rows[2]], [rows[1]], [rows[3], rows[4]]]);
     expect(scene.nodes.filter((n) => n.part === 'x-axis' && n.kind === 'text').map((n) => n.kind === 'text' && n.text)).toEqual(['A', 'A', 'B']);
   });
+  it('finds the dimension along x by all of its values, though the other shares one and the first row has no name', () => {
+    const q = { metrics: ['v'], by: ['src', 'dev'] }, spec: Spec = { query: q, use: 'grouped-bar' };
+    const rows = [[null, 'Other', 5], [null, 'Mobile', 3], ['Other', 'Other', 8], ['Other', 'Mobile', 2], ['Search', 'Mobile', 4]].map(([src, dev, v]) => ({ src, dev, v })) as unknown as typeof result.rows;
+    const res = { rows, totals: { v: 22 }, totalsBy: { src: [{ src: null, v: 8 }, { src: 'Other', v: 10 }, { src: 'Search', v: 4 }], dev: [{ dev: 'Other', v: 13 }, { dev: 'Mobile', v: 9 }] }, meta } as unknown as typeof result;
+    for (const by of [['src', 'dev'], ['dev', 'src']]) {
+      const { scene } = sceneOf({ ...spec, layers: [{ mark: 'bar', encode: { x: 'src', y: 'v', color: 'dev' } }], use: undefined, query: { ...q, by } } as Spec, res), at = rowsAt(scene, { ...q, by }, res);
+      expect(scene.rows).toEqual(['null', 'Other', 'Search']);
+      expect([at.x, at.split]).toEqual(['src', 'dev']);
+      expect(at.rows).toEqual([[rows[0], rows[1]], [rows[2], rows[3]], [rows[4]]]);
+    }
+  });
   it('changes nothing where no value is said twice', () => {
     for (const { spec } of Object.values(samples)) {
       const res = runQuery(spec.query), scene = buildScene(resolve(spec, res, catalog), spec.query, res, catalog);

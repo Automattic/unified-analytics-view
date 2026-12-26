@@ -22,7 +22,8 @@ const PAGE = (sheet: string) => `<!doctype html><html lang="en"><head><meta char
 /** Each frame has a place of its own, on whole px, so that none moves another as it changes size. The places are for the
  * widest frame a test asks for, and for the tallest view, or where every frame is a box, for that box (showAll). */
 const CSS = `body { margin: 0; font: 14px sans-serif; display: grid; grid: auto-flow 1120px / repeat(auto-fill, 480px); align-items: start; justify-items: start; }
-body.boxes { grid-auto-rows: 120px; }`;
+body.boxes { grid-auto-rows: 120px; }
+body[hidden] { display: none; }`;
 /** Nothing but what the page's own origin serves, and no string made into script or markup anywhere. */
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 

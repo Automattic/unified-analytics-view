@@ -26,6 +26,7 @@ for (const [page, query] of [['with no theme', ''], ['with the theme', '?theme']
     const { page } = await open(inject('host') + query, { reducedMotion: 'reduce' });
     const wrong = await page.evaluate(async () => {
       document.body.hidden = true; host.showAll(); await host.settled();
+      if ([...host.shown.values()].some((view) => view.getClientRects().length)) throw new Error('a view that is to be hidden has a box');
       document.body.hidden = false; await host.settled();
       const shown = host.looks();
       host.showAll(); await host.settled();

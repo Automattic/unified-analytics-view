@@ -214,6 +214,21 @@ describe('tldr prose for several metrics by one dimension', () => {
   });
 });
 
+describe('a long list', () => {
+  const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews'], by: ['page'], range: '28d' }, layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews', color: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }] };
+  /** The paints of a list of `n` rows, and how often the rows were asked for their page on the way. */
+  const drawn = (n: number) => {
+    let asked = 0;
+    const rows = Array.from({ length: n }, (_, i) => Object.defineProperty({ pageviews: n - i }, 'page', { enumerable: true, get: () => (asked++, '/' + i) })), result = { rows, totals: { pageviews: n * (n + 1) / 2 }, meta: runQuery(spec.query).meta };
+    return { paints: buildScene(resolve(spec, result, catalog), spec.query, result, catalog).nodes.filter((r) => r.kind === 'rect').map((r) => r.paint), asked };
+  };
+  it('gives each row the colour of its place, and finds the places once: twice the rows are asked twice as often, and not four times', () => {
+    const { paints, asked } = drawn(100);
+    expect(paints).toEqual(Array.from({ length: 100 }, (_, i) => 'series.' + (i % 6 + 1)));
+    expect(drawn(200).asked / asked).toBeCloseTo(2, 1);
+  });
+});
+
 describe('with no size', () => {
   it('a plan for a container with no limits drops nothing, and its scene has every column', () => {
     for (const spec of [conversions, league, funnel]) {

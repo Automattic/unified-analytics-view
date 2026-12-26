@@ -17,7 +17,7 @@ import { FACES, token } from './tokens.ts';
 const TOKEN = (kind: string) => token('motion-duration-' + kind) + ' ' + token('motion-easing-' + kind);
 const UPDATE = TOKEN('update'), EXIT = TOKEN('exit');
 /** The ratios, and `--uav-p`, which a path's morph is timed by. */
-const MOVED = ['--uav-x', '--uav-w', '--uav-v', '--uav-v0', '--uav-t', '--uav-p', '--uav-x2', '--uav-t2'];
+const MOVED = ['--uav-x', '--uav-w', '--uav-v', '--uav-v0', '--uav-t', '--uav-p', '--uav-x2', '--uav-t2'], MOVES = MOVED.map((p) => p + ' ' + UPDATE).join(', ');
 
 let registered = false;
 /** Register them as numbers, which is what lets them animate. `@property` is ignored in a shadow root, so this is
@@ -43,7 +43,7 @@ export function register(): void {
 /** It joins the base sheet inside `@layer uav`. With reduced motion none of it applies, so nothing moves. */
 export const MOTION_CSS = `
 @media (prefers-reduced-motion: no-preference) {
-  .uav[data-moving] [data-key] { transition: ${MOVED.map((p) => p + ' ' + UPDATE).join(', ')}, opacity ${TOKEN('entrance')}; }
+  .uav[data-moving] [data-key] { transition: ${MOVES}, opacity ${TOKEN('entrance')}; }
   /* Inline values are the end state, so the start has to outrank them. A bar grows from where it starts, a segment from nothing. */
   @starting-style {
     .uav[data-moving] [data-key] { opacity: 0 !important; }
@@ -52,18 +52,23 @@ export const MOTION_CSS = `
      * starts at nothing, as that of a line that comes does: it comes from where its rows were (paired). */
     .uav[data-moving] .uav-radial > svg > [data-row] { opacity: var(--uav-o, 1) !important; --uav-p: 0 !important; }
     .uav[data-moving] .uav-plot > svg > path { --uav-p: 0 !important; }
+    /* A dot that comes along with its line, its label and a segment start where the point of their row does (along). */
+    .uav[data-moving] .uav-plot [data-from] { --uav-x: var(--uav-from) !important; --uav-x2: var(--uav-from2) !important; }
   }
   /* Leaving. Only what is placed by a ratio is kept to fade: --uav-leaving says so, and settle() reads it. */
   .uav[data-moving] :is(.uav-plot, .uav-band, .uav-radial > .uav-dots) [data-exit],
-  .uav[data-moving] .uav-radial > svg > [data-exit]:not([data-row]) { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}, --uav-p ${UPDATE}; }
+  .uav[data-moving] .uav-radial > svg > [data-exit]:not([data-row]) { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: ${MOVES}, opacity ${EXIT}, --uav-v ${EXIT}; }
   /* A slice does not fade: it closes between its neighbours, as one that comes opens (radial.ts). */
   .uav[data-moving] .uav-radial > svg > [data-exit][data-row] { --uav-leaving: 1; pointer-events: none; }
-  /* A line slides along with its rows, and what comes or goes does it past the sides of the plot (paired), but for a stroke's width at each. */
+  /* A line slides along with its rows, and what comes or goes does it past the sides of the plot (paired), but for a stroke's
+   * width at each, or a dot's. What is out there is no part of the plot's size: a page never scrolls for it. */
+  .uav[data-moving][data-layout="cartesian"] .uav-plot { contain: layout; }
   .uav[data-moving][data-layout="cartesian"] .uav-plot > svg { clip-path: inset(-1em -0.15em); }
+  .uav[data-moving][data-layout="cartesian"] .uav-plot > :is(.uav-dots, .uav-point-labels) { clip-path: inset(-9em -1em); }
   .uav[data-moving] :is(.uav-bars, .uav-band) [data-exit] { --uav-v: var(--uav-v0, 0) !important; }
   /* An axis changes in order, so no two of its labels ever stand on each other: the ones that go leave at once, the
    * ones that stay move with the marks, and the new ones come in when that move is over. So do the names round a circle. */
-  .uav[data-moving] :is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2, .uav-rim) [data-key] { transition: ${MOVED.map((p) => p + ' ' + UPDATE).join(', ')}, opacity ${TOKEN('entrance')} ${token('motion-duration-update')}; }
+  .uav[data-moving] :is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2, .uav-rim) [data-key] { transition: ${MOVES}, opacity ${TOKEN('entrance')} ${token('motion-duration-update')}; }
   /* A change's arrow, every so often, goes the way it points: out of its box and in again from the other side, in
    * steps as the face's pixels are. Most of the time it stands still. */
   .uav-trend > b { animation: uav-beat-up 9s steps(6) var(--uav-beat, 0s) infinite; }
@@ -182,7 +187,7 @@ function between(rows: [XV, XV][], lines: [XV[], XV[]], k: number): [XV[], XV[]]
 }
 
 /** Rows as a plot had them and as it has them, in its order: what it slides along by. */
-type Scale = readonly [XV[], XV[]];
+export type Scale = readonly [XV[], XV[]];
 /** Whether two sets of the same rows are a scale to slide along: two rows or more, in one order across. */
 const slides = (scale: Scale): boolean => scale.every((ps) => ps.length > 1 && ps.every((p, i) => !i || p.x > ps[i - 1]!.x));
 /** The scale a plot's lines slide along together: every row that one of the lines there `was` is drawn through and one of
@@ -299,6 +304,25 @@ export function away(el: SVGElement, scale: Scale): void {
   const m = morphs.get(el);
   if (m?.to.part === 'plot') go(el, m, m.to, [], scale);
 }
+/** Send what comes or goes in a plot along with its lines, once they are painted: a dot, its label or a segment is across
+ * where the point of its row is, all the way. One that goes does it while it fades, and one that comes starts there, by the
+ * stylesheet (`data-from`). `had` is what the plot held before it was painted. Up and down each keeps its own value. */
+export function along(plot: Element, had: ReadonlySet<Element>): void {
+  const rows = new Map<string | undefined, [number, number]>();
+  for (const el of Array.from(plot.querySelectorAll(':scope > svg > path'))) {
+    const m = morphs.get(el);
+    if (m?.frame && m.to.part === 'plot') m.goal.forEach((p, i) => { if (p.row != null) rows.set(p.row, [m.from[i]!.x, p.x]); });
+  }
+  for (const el of Array.from(plot.querySelectorAll<HTMLElement>(':scope > :is(.uav-dots, .uav-ranges, .uav-point-labels) > [data-row]'))) {
+    const goes = el.hasAttribute('data-exit'), to = goes || !had.has(el) ? rows.get(el.dataset.row)?.[goes ? 1 : 0] : undefined;
+    el.toggleAttribute('data-from', to != null && !goes);
+    if (to == null) continue;
+    // Its other end, where it has one, stays as far from it as it is.
+    const x2 = el.style.getPropertyValue('--uav-x2'), long = Number(x2) - Number(el.style.getPropertyValue('--uav-x'));
+    el.style.setProperty(goes ? '--uav-x' : '--uav-from', String(to));
+    if (x2) el.style.setProperty(goes ? '--uav-x2' : '--uav-from2', String(to + long));
+  }
+}
 /* One on its way keeps the stretches it has, so its rows are found again. A row it passed on the way stays with it
  * until it is at rest. ponytail: so rows gather for as long as changes come faster than a move is over. */
 function go(el: SVGElement, was: Morph | undefined, n: PathNode, points: PathNode['points'], scale?: Scale): void {
@@ -306,7 +330,8 @@ function go(el: SVGElement, was: Morph | undefined, n: PathNode, points: PathNod
   const [from, goal] = paired(!was ? [] : was.frame ? was.now : fine(was.to, k), { ...n, points }, scale, k);
   const m = was ?? { now: from, from, goal, to: n, k, frame: 0 };
   if (!was) { morphs.set(el, m); el.setAttribute('d', drawn(from, n)); }
-  Object.assign(m, { from, goal, to: points.length ? n : { ...n, points: goal, d: drawn(goal, n) }, k, clock: undefined });
+  // Where a line that goes ends up is its rows and their curve, as any shape at rest is: it may be asked back while it fades.
+  Object.assign(m, { now: from, from, goal, to: points.length ? n : { ...n, points: goal.filter((_, i) => i % k === 0), d: drawn(goal, n) }, k, clock: undefined });
   el.style.setProperty('--uav-p', String(++turn));
   m.frame ||= requestAnimationFrame(() => step(el, m));
 }

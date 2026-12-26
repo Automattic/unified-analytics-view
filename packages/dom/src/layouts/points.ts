@@ -4,7 +4,7 @@ import { attr, ensure, keyed, prop, text } from '../dom.ts';
 import { token } from '../tokens.ts';
 import { RULE } from '../chrome/rule.ts';
 import { thinLabels } from '../measure.ts';
-import { away, morph, scaleOf, standing } from '../motion.ts';
+import { away, morph, type Scale } from '../motion.ts';
 import { ANCHOR, LABEL, cut, settleFree } from '../chrome/label.ts';
 import { DOT } from '../chrome/swatch.ts';
 import { centred } from '../chrome/tip.ts';
@@ -129,9 +129,8 @@ export function pathTargets(paths: PathNode[]): CircleNode[] {
 // them (chrome/pattern.ts): a dash has nothing to run along there, and would leave the point undrawn.
 const lone = (n: PathNode) => !n.fill && n.points.length === 1;
 /** A path for each line and area of `paths`, under `holder`, which is an SVG of a 100 by 100 box or a group in one: the
- * one painter of a path, for a plot's lines and for the ones a list has down its rows. */
-export function paintPaths(holder: Element, paths: PathNode[]): void {
-  const scale = scaleOf(standing(holder), paths);
+ * one painter of a path, for a plot's lines and for the ones a list has down its rows. `scale` is what a plot's slide along by. */
+export function paintPaths(holder: Element, paths: PathNode[], scale?: Scale): void {
   keyed(holder, paths, () => 'path', (el, n) => {
     morph(el as SVGElement, n, scale); el.toggleAttribute('data-fill', !!n.fill);
     // A scene's width is a weight, against the 2 it gives a line of the data: the line token is that line's width here,

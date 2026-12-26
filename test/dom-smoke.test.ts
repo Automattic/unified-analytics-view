@@ -5,7 +5,9 @@ import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-
 import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import { arcD, buildScene, resolve, type ArcNode, type Spec } from '@unified-analytics/core';
+import { arcD, buildScene, resolve, type ArcNode, type Layer, type PathNode, type Query, type Scene, type Spec } from '@unified-analytics/core';
+import type { LayoutPainter } from '../packages/dom/src/layout.ts';
+import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
 import { radial } from '../packages/dom/src/layouts/radial.ts';
 import { settle } from '../packages/dom/src/motion.ts';
@@ -183,25 +185,24 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
+  /** A view's body in a figure, painted by hand and played by hand: in the next frame everything on its way is `p` of it. */
+  const stage = (painter: LayoutPainter) => {
+    const frames: FrameRequestCallback[] = [], fig = document.createElement('div'), body = fig.appendChild(document.createElement('div')), clock = { p: 1 };
+    class Clock { transitionProperty = '--uav-p'; effect = { getComputedTiming: () => ({ progress: clock.p }) }; }
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f)); vi.stubGlobal('cancelAnimationFrame', () => {}); vi.stubGlobal('CSSTransition', Clock);
+    fig.className = 'uav'; document.body.append(fig);
+    const at = (row: string) => body.querySelector<SVGElement>(`path[data-row="${row}"]`)!;
+    const play = (p = 1) => { clock.p = p; body.querySelectorAll('path').forEach((el) => { el.getAnimations = () => [new Clock() as unknown as Animation]; }); frames.splice(0).forEach((f) => f(0)); };
+    return { fig, body, at, play, paint: (s: Scene) => painter.paint(body, s, {} as never, {} as never), strike: () => { vi.unstubAllGlobals(); fig.remove(); } };
+  };
   describe('a circle on the move', () => {
     const { spec } = moreSamples.donut!, scene = (device?: string[]) => {
       const query = { ...spec.query, ...(device && { where: { device } }) }, result = runQuery(query, 'typical');
       return buildScene(resolve({ ...spec, query }, result, catalog), query, result, catalog);
     };
-    type S = ReturnType<typeof scene>;
-    const slice = (s: S, row: string) => s.nodes.find((n): n is ArcNode => n.kind === 'arc' && n.row === row)!, shut = (n: ArcNode, a: number) => arcD({ ...n, a0: a, a1: a });
-    const stage = () => {
-      const frames: FrameRequestCallback[] = [], fig = document.createElement('div'), body = fig.appendChild(document.createElement('div'));
-      vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f)); vi.stubGlobal('cancelAnimationFrame', () => {});
-      fig.className = 'uav'; document.body.append(fig);
-      const at = (row: string) => body.querySelector<SVGElement>(`path[data-row="${row}"]`)!;
-      // No slice has a clock here, so each is where it is going in the next frame.
-      const play = () => { body.querySelectorAll('path').forEach((el) => { el.getAnimations = () => []; }); frames.splice(0).forEach((f) => f(0)); };
-      return { fig, at, play, paint: (s: S) => radial.paint(body, s, {} as never, {} as never), strike: () => { vi.unstubAllGlobals(); fig.remove(); } };
-    };
-
+    const slice = (s: Scene, row: string) => s.nodes.find((n): n is ArcNode => n.kind === 'arc' && n.row === row)!, shut = (n: ArcNode, a: number) => arcD({ ...n, a0: a, a1: a });
     it('keeps a slice that goes until it has closed between its neighbours, and opens one that comes where they part', () => {
-      const all = scene(), two = scene(['Desktop', 'Tablet']), { fig, at, play, paint, strike } = stage();
+      const all = scene(), two = scene(['Desktop', 'Tablet']), { fig, at, play, paint, strike } = stage(radial);
       paint(all);
       const mobile = at('Mobile'), gap = slice(two, 'Desktop').a1;
       fig.setAttribute('data-moving', '1');
@@ -216,15 +217,27 @@ describe('the element, in a document', () => {
       strike();
     });
     it('sends a slice still closing along with the rest when the data changes again, so the circle stays whole', () => {
-      const all = scene(), { fig, at, play, paint, strike } = stage();
+      const all = scene(), { fig, at, play, paint, strike } = stage(radial);
       paint(all); fig.setAttribute('data-moving', '1');
       // Mobile was going to where Desktop ends. With Desktop going too, that is no place on the circle: both close where Tablet starts.
       paint(scene(['Desktop', 'Tablet'])); paint(scene(['Tablet'])); play();
       expect(['Mobile', 'Desktop'].map((row) => at(row).getAttribute('d'))).toEqual(['Mobile', 'Desktop'].map((row) => shut(slice(all, row), 0)));
       strike();
     });
+    it('closes a slice at an angle whatever the hole does, and along its edge: a pie on its way to a donut is no set of rings', () => {
+      const of = (radius: number, device: string[]) => {
+        const query: Query = { ...spec.query, where: { device } }, result = runQuery(query, 'typical');
+        return buildScene(resolve({ spec: 'view/0', query, layers: [{ mark: 'arc', encode: { angle: 'visitors', color: 'device', radius } }] }, result, catalog), query, result, catalog);
+      };
+      const { fig, at, play, paint, strike } = stage(radial);
+      paint(of(0, ['Desktop', 'Mobile', 'Tablet'])); fig.setAttribute('data-moving', '1');
+      paint(of(0.6, ['Desktop', 'Tablet'])); play(0.5);
+      paint(of(0.6, ['Tablet'])); play();
+      expect(['Mobile', 'Desktop'].map((row) => at(row).getAttribute('d'))).toEqual(Array(2).fill(arcD({ a0: 0, a1: 0, r0: 0.6, r1: 1 })));
+      strike();
+    });
     it('leaves a slice that a later change sent on to that change: the clock it was waiting on ended there', async () => {
-      const { fig, strike } = stage(), el = fig.appendChild(document.createElement('i')), clocks: { effect: { target: Element }; finished: Promise<void>; end: () => void }[] = [];
+      const { fig, strike } = stage(radial), el = fig.appendChild(document.createElement('i')), clocks: { effect: { target: Element }; finished: Promise<void>; end: () => void }[] = [];
       class Clock { effect = { target: el }; end = () => {}; finished = new Promise<void>((_, cancel) => { this.end = cancel; }); constructor() { clocks.push(this); } }
       vi.stubGlobal('CSSTransition', Clock);
       el.setAttribute('data-exit', ''); el.style.setProperty('--uav-leaving', '1');
@@ -234,6 +247,63 @@ describe('the element, in a document', () => {
       expect(el.isConnected).toBe(true);
       fig.getAnimations = () => []; second.end(); await new Promise((r) => setTimeout(r));
       expect([el.isConnected, fig.dataset.moving]).toEqual([false, undefined]);
+      strike();
+    });
+  });
+
+  describe('a line on the move', () => {
+    const line: Layer = { mark: 'line', encode: { x: 'date.day', y: 'visitors' } }, dot: Layer = { ...line, mark: 'dot' }, shade: Layer = { ...line, mark: 'area', role: 'context' };
+    const scene = (range: string, layers: Layer[], more: Partial<Query> = {}) => {
+      const query: Query = { metrics: ['visitors'], by: ['date.day'], range, ...more }, result = runQuery(query, 'typical');
+      return buildScene(resolve({ spec: 'view/0', query, layers }, result, catalog), query, result, catalog);
+    };
+    const rows = (s: Scene, key = '') => s.nodes.find((n): n is PathNode => n.kind === 'path' && !!n.curve && n.key.includes(key))!.points;
+    /** The places a path is drawn through now, as the scene says a place. */
+    const drawnAt = (el: Element) => [...el.getAttribute('d')!.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => ({ x: Number(x) / 100, y: 1 - Number(y) / 100 }));
+    const at = ({ x, y }: { x: number; y: number }) => ({ x: expect.closeTo(x, 3), y: expect.closeTo(y, 3) });
+
+    it('goes on from the shape that stands where the data changes twice before a frame is drawn', () => {
+      const month = scene('28d', [line]), { fig, body, play, paint, strike } = stage(cartesian);
+      paint(month); fig.setAttribute('data-moving', '1');
+      paint(scene('14d', [line])); paint(scene('7d', [line])); play(0);
+      const now = drawnAt(body.querySelector('path[data-key]')!);
+      for (const p of rows(month)) expect(now).toContainEqual(at(p));
+      strike();
+    });
+    it('takes a line back that was on its way out, from where it had gone to', () => {
+      const by = { by: ['date.day', 'device'] }, lines: Layer[] = [{ ...line, encode: { ...line.encode, color: 'device' } }];
+      const both = scene('28d', lines, by), { fig, body, play, paint, strike } = stage(cartesian), goes = () => body.querySelector('path[data-series="Mobile"]')!;
+      paint(both); fig.setAttribute('data-moving', '1');
+      // Its slide is over, and it is still fading.
+      paint(scene('14d', lines, { ...by, where: { device: ['Desktop'] } })); play();
+      expect(goes().hasAttribute('data-exit')).toBe(true);
+      paint(both); play(0.5);
+      // The last 14 days had the plot to themselves, so the first day stood 14 days' width to the left of it.
+      const now = drawnAt(goes());
+      rows(both, 'Mobile').forEach((p, i) => expect(now).toContainEqual(at({ x: (p.x + (i - 14) / 13) / 2, y: p.y })));
+      strike();
+    });
+    it('slides shading that is new along with the line it comes under, though each is in an SVG of its own', () => {
+      const week = scene('7d', [shade, line]), { fig, body, play, paint, strike } = stage(cartesian);
+      paint(scene('28d', [line])); fig.setAttribute('data-moving', '1');
+      paint(week); play(0);
+      const now = drawnAt(body.querySelector('.uav-ground path')!);
+      rows(week).forEach((p, i) => expect(now).toContainEqual(at({ x: (21 + i) / 27, y: p.y })));
+      strike();
+    });
+    it('sends a dot, its label and a segment that come or go with it, where the point of their row goes', () => {
+      const layers: Layer[] = [line, dot, { ...line, mark: 'text', encode: { ...line.encode, text: 'visitors' } }, { ...line, mark: 'rule', encode: { ...line.encode, y2: 0 } }];
+      const month = scene('28d', layers), week = scene('7d', layers), days = month.rows!, { fig, body, play, paint, strike } = stage(cartesian);
+      const marks = (day: string) => ['.uav-dots', '.uav-point-labels', '.uav-ranges'].map((holder) => body.querySelector<HTMLElement>(holder + ` > [data-row="${day}"]`)!);
+      const said = (day: string, name: string) => marks(day).map((el) => (el.style.getPropertyValue(name) ? Number(el.style.getPropertyValue(name)) : null));
+      paint(month); fig.setAttribute('data-moving', '1'); paint(week); play();
+      // A week is as wide as the month was, so the first day of the month is three weeks off to the left. It keeps its height.
+      expect(marks(days[0]!).every((el) => el.hasAttribute('data-exit'))).toBe(true);
+      expect([said(days[0]!, '--uav-x'), said(days[0]!, '--uav-x2')]).toEqual([Array(3).fill(expect.closeTo(-21 / 6, 9)), [null, null, expect.closeTo(-21 / 6, 9)]]);
+      // They go as settle() has them go, and come back from there. The days that stay are where they were, and need no telling.
+      body.querySelectorAll('[data-exit]').forEach((el) => el.remove()); paint(month);
+      expect([said(days[0]!, '--uav-x'), said(days[0]!, '--uav-from'), said(days[0]!, '--uav-from2')]).toEqual([[0, 0, 0], Array(3).fill(expect.closeTo(-21 / 6, 9)), [null, null, expect.closeTo(-21 / 6, 9)]]);
+      expect([days[0]!, days[27]!].map((day) => marks(day).map((el) => el.hasAttribute('data-from')))).toEqual([[true, true, true], [false, false, false]]);
       strike();
     });
   });

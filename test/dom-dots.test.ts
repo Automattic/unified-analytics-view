@@ -93,9 +93,11 @@ describe('the dot-matrix face', () => {
     expect(DOTS_CSS).toContain('inline-size: round(down, 100% + 0.5px, var(--uav-u)); block-size: round(down, 100% + 0.5px, var(--uav-u)); overflow: hidden;');
     // The value's own screen draws no cells there, or they would be drawn twice.
     expect(DOTS_CSS).toContain('.uav-number .uav-glyphs::before { content: none; }');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * 5); }');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * 4); }');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }');
+    // The lines under it are handed their heights, and a row between, which each takes in its own rule.
+    expect(DOTS_CSS).toContain('--uav-line-delta: calc(var(--uav-u) * 5); --uav-line-note: calc(var(--uav-u) * 4); --uav-line-gap: var(--uav-u); }');
+    expect(BASE_CSS).toMatch(/\.uav-number > span \{ display: block; line-height: var\(--uav-line-delta, calc\(1\.35 \/ [\d.]+\)\);/);
+    expect(BASE_CSS).toMatch(/\.uav-number > \.uav-f-tick \{ line-height: var\(--uav-line-note, calc\(1\.2 \/ [\d.]+\)\); \}/);
+    expect(BASE_CSS).toContain('.uav-number > b + span { margin-block-start: var(--uav-line-gap, 0px); }');
   });
   it('draws the unlit cells in the face itself, its full cell at the lit characters\' size and optical size, in rows no screen outruns', () => {
     const field = /\.uav-glyphs::before, [^{]*\{([^}]*)\}/.exec(DOTS_CSS)![1]!;
@@ -124,11 +126,8 @@ describe('the dot-matrix face', () => {
   it('is written from core\'s cells, slots and lines, which a number\'s room is reckoned from', () => {
     expect([CELL, SLOT, NARROW, DOT_LINES, SCREEN_LEAST]).toEqual([0.3, 6, { '.': [4, 0], ',': [4, 0], ' ': [3, 0] }, { value: 7, delta: 5, note: 4 }, 11]);
     expect(DOTS_CSS).toContain('.uav-glyph-run i { position: relative; flex: none; inline-size: calc(var(--uav-u) * 6); block-size: calc(var(--uav-u) * 7);');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * 5); }');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * 4); }');
-    // A cell clear on every side, and one between the value and the words under it.
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); }');
-    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }');
+    // A cell clear on every side, the lines' cells, and one between the value and the words under it.
+    expect(DOTS_CSS.replace(/\s+/g, ' ')).toContain('.uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); --uav-line-delta: calc(var(--uav-u) * 5); --uav-line-note: calc(var(--uav-u) * 4); --uav-line-gap: var(--uav-u); }');
     // The pulse with its margins, and the gap under a number that stands over its marks.
     expect(BASE_CSS).toContain('inline-size: calc(100% - calc(var(--uav-em) * ' + PULSE_ROOM + ')); }');
     expect(BASE_CSS).toContain('.uav-number { margin-block-end: ' + NUMBER_GAP + 'em; }');

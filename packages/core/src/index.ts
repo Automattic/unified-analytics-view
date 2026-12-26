@@ -3,7 +3,7 @@ export { CONTAINER_RULES } from './container.ts';
 export { checkInputs, checkRules, rulesOver } from './inputs.ts';
 export { FIT_RULES, SLACK, applies, fitTo, hasOf, needAt, type Fit, type FitRule, type FitView, type Room, type Rooms } from './fit.ts';
 export { PRESETS, customPresets, expand, fills, registerPreset } from './presets.ts';
-export { facets, layoutOf, resolve, viewAt, type Facet, type LayoutChoice } from './plan.ts';
+export { facets, layoutOf, planScene, resolve, viewAt, type Facet, type LayoutChoice } from './plan.ts';
 export { explain, facetBecause, selectedBecause, type Because, type Explanation, type ExplainRoom } from './explain.ts';
 export { buildScene, detailOf, isDim, isMetric, layerKeys, metricOf, notesOf, roleOf, rowKeys, uniqueKeys, unitsOf } from './scene.ts';
 export { COLUMNS_BLOCK, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, columnRooms, declutter, facetColumns, facetRoom, inColumn, type LabelBox } from './sizes.ts';

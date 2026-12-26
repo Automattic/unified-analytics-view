@@ -4,9 +4,9 @@ import { EM, type NumberSizes } from './sizes.ts';
 import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
-import { alongTime, facets, layoutOf, resolve } from './plan.ts';
+import { alongTime, facets, layoutOf, planScene } from './plan.ts';
 import { filterSaid } from './prose.ts';
-import { buildScene, layerKeys, measuresOf } from './scene.ts';
+import { layerKeys, measuresOf } from './scene.ts';
 import { baseOf } from './types.ts';
 import type { Catalog, ContainerRules, Layout, PresetLibrary, Result, Spec, Where } from './types.ts';
 
@@ -79,7 +79,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
   const spec = expand(spec0, presets), layers = spec.layers ?? [], q = spec.query;
   // A layer of a preset is named through it, as the preset's own layers[i].
   const at = (i: number) => (spec0.layers ? '' : 'use "' + spec0.use + '": ') + 'layers[' + i + ']';
-  const plan = resolve(spec0, result, catalog, given, presets), scene = buildScene(plan, q, result, catalog);
+  const { plan, scene } = planScene(spec0, result, catalog, given, presets);
   const out: Because[] = [];
 
   // A plan's layers are copies, with their roles: each is found again in the spec by what it is.

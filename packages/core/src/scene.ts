@@ -824,8 +824,9 @@ function listOf(catalog: Catalog, layers: Layer[], result: Result): { dim: strin
   if (!split) return { dim, split, own, items: rows.map((r) => ({ k: own.get(r)!, row: r, pairs: [r] })) };
   const totals = result.totalsBy && result.totalsBy[dim];
   if (rows.length && !totals) throw new Error('These rows are divided by "' + split + '", so each is a value of "' + dim + '" and reads the engine\'s total for it, and this result has no totalsBy["' + dim + '"]. Return it from the query layer, or take "' + split + '" off the layers and out of query.by.');
-  const total = new Map((totals || []).map((t) => [str(t, dim), t]));
-  return { dim, split, own, items: [...new Set(rows.map((r) => own.get(r)!))].map((k) => { const pairs = rows.filter((r) => own.get(r) === k); return { k, row: total.get(str(pairs[0]!, dim)) || { [dim]: pairs[0]![dim] }, pairs }; }) };
+  const total = new Map((totals || []).map((t) => [str(t, dim), t])), pairsOf = new Map<string, Row[]>();
+  for (const r of rows) { const k = own.get(r)!, pairs = pairsOf.get(k); if (pairs) pairs.push(r); else pairsOf.set(k, [r]); }
+  return { dim, split, own, items: [...pairsOf].map(([k, pairs]) => ({ k, row: total.get(str(pairs[0]!, dim)) || { [dim]: pairs[0]![dim] }, pairs })) };
 }
 
 // A dimension on y: a row for each of its values, with a track that has a metric on x. The ranked bar list is the first of these.
@@ -890,8 +891,11 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
     nodes.push({ key: 'column:' + ids[layers.indexOf(l)], part: 'columns', kind: 'text', text: columnLabel(catalog, l, F), anchor: 'end', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide', ...rank(l), ...(note && { note }) });
   });
   // A mark with a field on color is painted by it, row by row: rows that share a value share a series colour, in the
-  // order the values first come. The row's own dimension there is a colour for each row.
-  const shade = (l: Layer, r: Row) => { const c = l.encode!.color; return typeof c === 'string' ? 'series.' + ([...new Set(rows.map((x) => x[c]))].indexOf(r[c]) % SERIES + 1) : undefined; };
+  // order the values first come. The row's own dimension there is a colour for each row. A field's order is found once,
+  // and not again for every row.
+  const orders = new Map<string, Map<unknown, number>>();
+  const orderIn = (c: string) => orders.get(c) ?? orders.set(c, new Map([...new Set(rows.map((x) => x[c]))].map((v, i) => [v, i]))).get(c)!;
+  const shade = (l: Layer, r: Row) => { const c = l.encode!.color; return typeof c === 'string' ? 'series.' + ((orderIn(c).get(r[c]) ?? -1) % SERIES + 1) : undefined; };
   items.forEach(({ k, row: r, pairs }) => {
     // The row itself: what a painter keys, and what is chosen and named when the row is.
     nodes.push({ key: 'row:' + k, part: 'rows', kind: 'row', row: k, paint: 'ink', layer: 'data' });

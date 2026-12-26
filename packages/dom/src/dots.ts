@@ -122,12 +122,13 @@ export const DOTS_CSS = `
 /* A view's number is on one screen with what is said under it: the unlit cells run under the value, its change and
  * its note, a row past the last of them, to a whole cell each way. Every line there is a whole number of cells, a
  * row parts the value from the words, and so the words sit on the screen's rows as the value's cells do. */
-/* A cell of the screen is left clear on every side of what is set on it, so nothing is hard against its edge. */
-.uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); }
+/* A cell of the screen is left clear on every side of what is set on it, so nothing is hard against its edge.
+ * The lines under the value are handed their heights and the row between, and take them in their own rules (view.ts). A
+ * rule that reached them past the :has() would have a span for its subject, and Chromium keeps the subjects of all such
+ * rules together: it would style every span in the view again, a long list's thousands, each time a row is held. */
+.uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u);
+  --uav-line-delta: calc(var(--uav-u) * ${DOT_LINES.delta}); --uav-line-note: calc(var(--uav-u) * ${DOT_LINES.note}); --uav-line-gap: var(--uav-u); }
 .uav-number .uav-glyphs::before { content: none; }
-.uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * ${DOT_LINES.delta}); }
-.uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * ${DOT_LINES.note}); }
-.uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }
 .uav-glyph-run { display: flex; flex: none; min-inline-size: 100%; position: relative; left: round(to-zero, calc(var(--uav-e, 0) * 100%), var(--uav-u)); translate: round(to-zero, calc(var(--uav-s, 0) * -100%), var(--uav-u)) 0; }
 @keyframes uav-run { 0%, 10% { --uav-s: 0; --uav-e: 0; } 55% { --uav-s: 1; --uav-e: 0; } 55.001% { --uav-s: 0; --uav-e: 1; } 100% { --uav-s: 0; --uav-e: 0; } }
 .uav-glyphs[data-over]:hover .uav-glyph-run { animation: uav-run 6s linear infinite; }
@@ -189,9 +190,17 @@ export function declared(faces: Iterable<{ family: string }>): boolean {
 // which lays the page's style out again, and a page of many views has a number in each.
 // ponytail: a face taken off the page after it came is not noticed; the numbers stay in dots of no face.
 const ready = new WeakSet<FontFaceSet>();
+// And those that declare no such face, for the rest of the turn: nothing else runs in it that could declare one. A face
+// that is declared is asked after each time, since one written into the stylesheet itself comes as soon as it is asked for.
+const without = new WeakSet<FontFaceSet>();
 export function dots(el: Element, s: string): void {
   const chars = dotted(s), had = el.getAttribute('data-dots'), fonts = el.ownerDocument.fonts as FontFaceSet | undefined;
-  const face = `32px "${FAMILY}"`, here = () => !!fonts && (ready.has(fonts) || (declared(fonts) && fonts.check(face) && !!ready.add(fonts)));
+  const face = `32px "${FAMILY}"`, here = () => {
+    if (!fonts || without.has(fonts)) return false;
+    if (ready.has(fonts)) return true;
+    if (!declared(fonts)) { without.add(fonts); queueMicrotask(() => without.delete(fonts)); return false; }
+    return fonts.check(face) && !!ready.add(fonts);
+  };
   if (!chars || !here()) {
     // Without the face there is no screen: the words stand as they are, and are set again when the face has come.
     el.removeAttribute('data-dots'); el.textContent = s;

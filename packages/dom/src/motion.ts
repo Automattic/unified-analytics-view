@@ -34,6 +34,9 @@ export function register(): void {
   add('--uav-em', '<length>', true, '0px');
   // A node's own opacity, which Dimmed takes its share of (keys.ts). Not handed down: what is in a mark has its own.
   add('--uav-o', '<number>', false, '1');
+  // What a plot and its axes are moved by, to stand on whole px (pixels.ts). Not handed down: no mark in them reads it.
+  add('--uav-mx', '<length>', false, '0px');
+  add('--uav-my', '<length>', false, '0px');
   // How far a number in dots has run along its screen (dots.ts). A number, so that it moves and does not jump.
   add('--uav-s', '<number>', true, '0');
   add('--uav-e', '<number>', true, '0');
@@ -74,9 +77,11 @@ export interface XV { x: number; y: number; y2?: number; w?: number }
  * when they do, this is `from` itself. */
 export function resample(from: XV[], to: XV[]): XV[] {
   const based = from.some((p) => p.y2 != null);
+  let i = 0;
   return to.map(({ x }) => {
-    const i = from.findIndex((p) => p.x >= x), a = from[i - 1], b = from[i] ?? from[from.length - 1];
-    const at = (of: (p: XV) => number) => (!b ? 0 : !a || b.x <= x ? of(b) : of(a) + (of(b) - of(a)) * (x - a.x) / (b.x - a.x));
+    if (i && from[i - 1]!.x >= x) i = 0;                                 // the places run in order but for a line that does not
+    while (i < from.length && from[i]!.x < x) i++;
+    const a = from[i - 1], b = from[i] ?? a, at = (of: (p: XV) => number) => (!b ? 0 : !a || b.x <= x ? of(b) : of(a) + (of(b) - of(a)) * (x - a.x) / (b.x - a.x));
     return { x, y: at((p) => p.y), ...(based && { y2: at((p) => p.y2 || 0) }) };
   });
 }
@@ -119,9 +124,10 @@ export function settle(fig: HTMLElement): void {
   if (!run) return;
   // Every leaving node is read before any is removed, and the transitions are asked for once: a removal between two
   // reads lays the page out again for each node, and a node's own getAnimations() slows with every transition running.
-  const fades = new Map<Element, Animation[]>();
-  for (const t of transitions(fig, true)) { const e = t.effect as KeyframeEffect | null; if (e?.target && !e.pseudoElement) fades.set(e.target, (fades.get(e.target) ?? []).concat(t)); }
-  const leaving = Array.from(fig.querySelectorAll('[data-exit]'), (el) => [el, getComputedStyle(el).getPropertyValue('--uav-leaving') ? fades.get(el) ?? [] : []] as const);
+  // Where nothing leaves they are not asked for here at all: a long list has thousands, and rest() asks for them too.
+  const exits = fig.querySelectorAll('[data-exit]'), fades = new Map<Element, Animation[]>();
+  if (exits.length) for (const t of transitions(fig, true)) { const e = t.effect as KeyframeEffect | null; if (e?.target && !e.pseudoElement) fades.set(e.target, (fades.get(e.target) ?? []).concat(t)); }
+  const leaving = Array.from(exits, (el) => [el, getComputedStyle(el).getPropertyValue('--uav-leaving') ? fades.get(el) ?? [] : []] as const);
   for (const [el, fading] of leaving) {
     // A key that comes back takes its element back, and the mark with it.
     if (fading.length) over(fading).then(() => { if (el.hasAttribute('data-exit')) el.remove(); }); else el.remove();

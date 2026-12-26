@@ -180,7 +180,13 @@ function checkReadout(readout: unknown, q: Query, catalog: Catalog, result: Resu
 /** The plan for a spec: its layout, its layers with their roles, its guides and its sentence. It takes no size, so
  * it is everything the spec asks for. What a room is short of is the fit rules' to say (`fitTo`, `viewAt`), and a
  * surface's to act on. `rules` are a context's own. Throws, with a message that names the fix, when the spec is invalid. */
-export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS): Plan {
+export function resolve(spec: Spec, result: Result, catalog: Catalog, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS): Plan {
+  return planScene(spec, result, catalog, rules, presets).plan;
+}
+
+/** The plan for a spec, as `resolve` gives it, and the scene `buildScene` makes of it. A spec is known to be valid only
+ * once its scene is built, so there is one by then, and whoever draws the view asks here and builds no second. */
+export function planScene(spec0: Spec, result: Result, catalog: Catalog, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS): { plan: Plan; scene: Scene } {
   if (spec0.facet != null) throw new Error('This spec has "facet": ' + JSON.stringify(spec0.facet) + ', so it is a view for each value of that dimension and has no one plan. Ask facets(spec, result, catalog) for the views and resolve each, or remove "facet".');
   const spec = expand(spec0, presets), q = spec.query || ({} as Query);
   // A field that nothing reads is refused by name, where it was once read past: a view was drawn without the size, the
@@ -261,25 +267,26 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
   }
   // The headers of a row's columns are the key to the columns under them, and a list of one column has none.
   if (p.layout === 'rows' && columnsOf(catalog, p.layers).length < 2) delete p.guides.columns;
-  // The scene's own errors come first: they know more of the form. Where it breaks on what no one foresaw, what the
-  // layers encode that nothing reads is the likelier cause, and is said in its place.
-  try { buildScene(p, q, result, catalog); } catch (e) { if (e instanceof TypeError) read(); throw e; }
-  read();
-  return {
+  const plan: Plan = {
     preset: spec0.use && !spec0.layers ? spec0.use : null, layout: p.layout,
     layers: p.layers.map((l) => Object.assign({}, l, { role: roleOf(l) })),
     guides: p.guides, tldrValue: p.tldrValue, share: p.share, dropped, text: p.text, ...(p.locale != null && { locale: p.locale }), ...(p.words && { words: p.words }), ...(readout.length > 0 && { readout }),
   };
+  // The scene's own errors come first: they know more of the form. Where it breaks on what no one foresaw, what the
+  // layers encode that nothing reads is the likelier cause, and is said in its place.
+  let scene: Scene;
+  try { scene = buildScene(plan, q, result, catalog); } catch (e) { if (e instanceof TypeError) read(); throw e; }
+  read();
+  return { plan, scene };
 }
 
-/** A view at a room, with no browser: what resolve() and buildScene() make of the spec with no limits, and what the fit
+/** A view at a room, with no browser: what planScene() makes of the spec with no limits, and what the fit
  * rules make of that at the room (`fitTo`). Where a rule's `fallback` holds there, this is the view the spec gives way
  * to, read the same way, and `gave` says what it gave way from. A plot's room is the first view's own, and so is the
  * room a list's rows have, so the view it gives way to is asked nothing of either. Its number is the same query's, and
  * what a surface read of it is asked of both. */
 export function viewAt(spec: Spec, result: Result, catalog: Catalog, room: Rooms, rules: ContainerRules = CONTAINER_RULES, presets: PresetLibrary = PRESETS, via: string[] = []): { spec: Spec; plan: Plan; scene: Scene; fit: Fit; gave: string[] } {
-  const plan = resolve(spec, result, catalog, rules, presets), full = expand(spec, presets), q = full.query;
-  const scene = buildScene(plan, q, result, catalog), custom = customMarks().get(plan.layout);
+  const { plan, scene } = planScene(spec, result, catalog, rules, presets), q = expand(spec, presets).query, custom = customMarks().get(plan.layout);
   const fit = fitTo(scene, room, custom ? rules.fit.concat(custom.rules) : rules.fit, { marks: plan.layers.map((l) => l.mark), fills: (use) => fills(use, q, presets), via });
   if (!fit.fallback) return { spec, plan, scene, fit, gave: via };
   const { layers: _layers, ...rest } = spec;
@@ -312,7 +319,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
     const totals = Object.fromEntries(Object.keys(result.totals).map((m) => [m, typeof total[m] === 'number' ? (total[m] as number) : null]));
     return { key: v, label: F.dimension(v, dim), spec: { ...spec, title: F.dimension(v, dim) }, result: { rows, totals, meta: rows.length ? result.meta : { ...result.meta, empty: true } } };   // a value the result has no rows for says so
   });
-  const domains = widest(() => views.forEach((v) => buildScene(resolve(v.spec, v.result, catalog, rules, presets), expand(v.spec, presets).query, v.result, catalog)));
+  const domains = widest(() => views.forEach((v) => planScene(v.spec, v.result, catalog, rules, presets)));
   for (const v of views) v.result.domains = domains;
   return views;
 }

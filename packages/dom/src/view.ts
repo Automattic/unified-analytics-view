@@ -1,4 +1,4 @@
-import { CONTAINER_RULES, DELTA_FULL, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, planScene, rulesOver, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
@@ -93,8 +93,10 @@ ${IN_BOX} { .uav-loading { block-size: 100%; } }
 :not(.uav-ruler) > .uav-number > b:has(.uav-glyphs) { display: block; }
 /* Beside a pulse it is what the pulse and its margins leave. */
 :not(.uav-ruler) > .uav-number > .uav-pulse + b:has(.uav-glyphs) { display: inline-block; inline-size: calc(100% - ${em(SWATCH.pulse + PULSE_MARGIN[0] + PULSE_MARGIN[1])}); }
-.uav-number > span { display: block; line-height: ${lineOf('label', 1.35)}; overflow: hidden; text-overflow: ellipsis; }
-.uav-number > .uav-f-tick { line-height: ${lineOf('tick', 1.2)}; }
+/* Under a number in dots each line is a whole number of the screen's cells, and a row of them parts it from the value (dots.ts). */
+.uav-number > span { display: block; line-height: var(--uav-line-delta, ${lineOf('label', 1.35)}); overflow: hidden; text-overflow: ellipsis; }
+.uav-number > .uav-f-tick { line-height: var(--uav-line-note, ${lineOf('tick', 1.2)}); }
+.uav-number > b + span { margin-block-start: var(--uav-line-gap, 0px); }
 .uav-pulse { vertical-align: middle; margin-inline: ${PULSE_MARGIN[0]}em ${PULSE_MARGIN[1]}em; }
 .uav-short { display: none; }
 /* What the number's fit rules say at the sizes the measured pass read, as data-fit on the number: its size, its forms, and whether its note fits. */
@@ -244,6 +246,10 @@ function paintNumber(el: HTMLElement, nodes: SceneNode[]): void {
 /** Milliseconds a slice of painting and measuring aims at, before the page is handed a frame (UaView.#flush). Left room
  * in a frame, the lines drawing in on screen keep near the display's rate while the views below are still coming. */
 const SLICE = 10;
+/** And what one aims at once nothing has come on screen for `DRAWN_IN`, by when a line has drawn itself: no motion is
+ * left to keep smooth, and a page that works for no longer than this at a time still answers a click at once.
+ * ponytail: both are fixed; a theme whose lines take longer to draw than that has the end of them less smooth. */
+const UNSEEN = 50, DRAWN_IN = 1500;
 
 /** An input the view has not been handed yet: it loads, where any other refusal is an error. */
 class Missing extends Error {}
@@ -417,22 +423,32 @@ export class UaView extends Base {
   // in the frames after, in the order they were queued. Each slice paints before it measures, so none is shown unfitted.
   // The measuring cannot stop halfway, so a slice is not timed as it goes: it takes as many views as the slices before
   // it found fit, painting and measuring together. Every slice also pays for one layout of the page whatever it holds,
-  // so the count is steered, not worked out per view: more after a slice under the mark, fewer after one over it.
+  // so the count is steered, not worked out per view: half as many again after a slice under the mark, fewer after one
+  // over it. It is steered by what the slice held: one view alone, however quick, does not say that a page of them fits.
+  // On a page of hundreds that layout alone is over the mark, and one view to a slice waits for a layout and a frame of
+  // the whole page. So the mark is further off once what is on screen has come in. The views out of sight have a count of
+  // their own, since whatever is queued next may be on screen: it comes by the count that the last on screen left.
   static #due = new Set<UaView>();
   static #next = 0;
   static #take = 4;
+  static #unseen = 4;
+  static #shown = 0;                                                        // when a view last came on screen, or the first of those due was queued
   static #flush(): void {
     UaView.#next = 0;
     // A view painted here can queue another, as one that gives way does its fallback: it is painted in the next slice.
     while (UaView.#due.size) {
-      const start = performance.now(), slice = [...UaView.#due].slice(0, Math.round(UaView.#take)), painted: UaView[] = [];
+      const start = performance.now(), unseen = start - UaView.#shown >= DRAWN_IN, count = unseen ? UaView.#unseen : UaView.#take;
+      const slice = [...UaView.#due].slice(0, Math.round(count)), painted: UaView[] = [];
       for (const v of slice) {
         UaView.#due.delete(v); v.#queued = false;
         if (v.isConnected && v.#render()) painted.push(v);
       }
-      for (const v of painted) v.#finish();
-      const took = performance.now() - start;
-      UaView.#take = Math.max(1, Math.min(256, UaView.#take * (took < SLICE ? 1.5 : SLICE / took)));
+      let seen = false;
+      for (const v of painted) seen = v.#finish() || seen;
+      const now = performance.now(), took = now - start, mark = unseen ? UNSEEN : SLICE, held = slice.length;
+      UaView.#unseen = Math.max(1, Math.min(256, took < mark ? Math.max(count, held * 1.5) : held * mark / took));
+      if (!unseen) UaView.#take = UaView.#unseen;
+      if (seen) UaView.#shown = now;
       if (UaView.#due.size && typeof requestAnimationFrame === 'function') { UaView.#next = requestAnimationFrame(() => UaView.#flush()); return; }
     }
   }
@@ -440,7 +456,7 @@ export class UaView extends Base {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
     this.removeAttribute('state');                                          // what it shows is no longer what it was handed
-    if (!UaView.#due.size && !UaView.#next) queueMicrotask(() => UaView.#flush());
+    if (!UaView.#due.size && !UaView.#next) { UaView.#shown = performance.now(); queueMicrotask(() => UaView.#flush()); }
     UaView.#due.add(this);
   }
 
@@ -487,8 +503,7 @@ export class UaView extends Base {
       const doc = this.ownerDocument, all = Object.values(LAYOUTS);
       const fits = [...rules.fit, ...all.flatMap((p) => customMarks().get(p.layout)?.rules ?? [])];
       const fit = sheet(doc, compileFitRules(fits, Object.fromEntries(all.map((p) => [p.layout, p.fit ?? {}]))));
-      const plan = resolve(spec, result, catalog, rules);
-      const scene = buildScene(plan, spec.query, result, catalog), fig = this.#fig;
+      const { plan, scene } = planScene(spec, result, catalog, rules), fig = this.#fig;
 
       painting = true; this.#fits = fits; this.#drawn = { scene, marks: plan.layers.map((l) => l.mark) };
       this.#root.adoptedStyleSheets = [sheet(doc, allStyles()), sheet(doc, FALLBACK_CSS), fit];
@@ -569,8 +584,8 @@ export class UaView extends Base {
     return false;
   }
 
-  /** After every view queued with this one has painted: what reads sizes. */
-  #finish(): void {
+  /** After every view queued with this one has painted: what reads sizes. It says whether the view is on screen. */
+  #finish(): boolean {
     try {
       settle(this.#fig);
       // At once, not a frame later: new data is never shown unfitted. This is not an observer's callback, so nothing
@@ -580,10 +595,11 @@ export class UaView extends Base {
       // What would play as it loads is ended before a frame starts it where no one sees it: always in the ruler, whose
       // copies of the number are never shown, and everywhere in a view painted out of sight, which comes in drawn.
       const box = this.getBoundingClientRect(), win = this.ownerDocument.defaultView;
-      if (win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth)) still(this.#root);
-      else for (const copy of this.#ruler) still(copy);
+      const out = !!win && (box.bottom < 0 || box.top > win.innerHeight || box.right < 0 || box.left > win.innerWidth);
+      if (out) still(this.#root); else for (const copy of this.#ruler) still(copy);
       this.#state('drawn');
-    } catch (e) { this.#fail(e, true); }
+      return !out && box.width > 0;                                          // one that is not displayed has no box
+    } catch (e) { this.#fail(e, true); return false; }
   }
 
   #fail(e: unknown, painting: boolean): void {

@@ -190,9 +190,17 @@ export function declared(faces: Iterable<{ family: string }>): boolean {
 // which lays the page's style out again, and a page of many views has a number in each.
 // ponytail: a face taken off the page after it came is not noticed; the numbers stay in dots of no face.
 const ready = new WeakSet<FontFaceSet>();
+// And those that declare no such face, for the rest of the turn: nothing else runs in it that could declare one. A face
+// that is declared is asked after each time, since one written into the stylesheet itself comes as soon as it is asked for.
+const without = new WeakSet<FontFaceSet>();
 export function dots(el: Element, s: string): void {
   const chars = dotted(s), had = el.getAttribute('data-dots'), fonts = el.ownerDocument.fonts as FontFaceSet | undefined;
-  const face = `32px "${FAMILY}"`, here = () => !!fonts && (ready.has(fonts) || (declared(fonts) && fonts.check(face) && !!ready.add(fonts)));
+  const face = `32px "${FAMILY}"`, here = () => {
+    if (!fonts || without.has(fonts)) return false;
+    if (ready.has(fonts)) return true;
+    if (!declared(fonts)) { without.add(fonts); queueMicrotask(() => without.delete(fonts)); return false; }
+    return fonts.check(face) && !!ready.add(fonts);
+  };
   if (!chars || !here()) {
     // Without the face there is no screen: the words stand as they are, and are set again when the face has come.
     el.removeAttribute('data-dots'); el.textContent = s;

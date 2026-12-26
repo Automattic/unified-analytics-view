@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UaView, defineUaView } from '@unified-analytics/dom';
+import { FAMILY } from '../packages/dom/src/dots.ts';
 import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 
 // How a page of many views comes in: some to a frame, by what the frames before took (UaView.#flush). The clock here is
@@ -64,5 +65,26 @@ describe('a page of many views', () => {
     // Nor is one that has been still for longer than a line takes to draw.
     clock += 60_000;
     expect(await come(20, 0)).toEqual(Array(20).fill(1));
+  });
+
+  // A page's faces: `faces` are declared, and one that is has come where `came`.
+  const fonts = (over: object) => { const set = { asked: 0, faces: [] as { family: string }[], came: true, load: () => new Promise(() => {}), check: () => set.came, [Symbol.iterator]: () => (set.asked++, set.faces[Symbol.iterator]()), ...over }; Object.defineProperty(document, 'fonts', { configurable: true, value: set }); return set; };
+  const inDots = () => document.body.lastElementChild!.shadowRoot!.querySelectorAll('[data-dots]').length;
+  afterEach(() => { Reflect.deleteProperty(document, 'fonts'); });
+
+  it('asks a page that has no face for a number once in a turn, and not for each copy the view keeps to measure by, and again in the next', async () => {
+    const page = fonts({});
+    await come(1, 0);
+    expect([inDots(), page.asked]).toEqual([0, 1]);
+    page.faces = [{ family: FAMILY }];
+    await come(1, 0);
+    expect([inDots(), page.asked]).toEqual([4, 2]);
+  });
+
+  it('has a face that comes as it is asked for in the turn it comes in: the copies are measured in it', async () => {
+    const page = fonts({ faces: [{ family: FAMILY }], came: false, load: () => { page.came = true; return new Promise(() => {}); } });
+    await come(1, 0);
+    // The one that asked is set in it when it is answered, which this page never does.
+    expect(inDots()).toBe(3);
   });
 });

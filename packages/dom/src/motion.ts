@@ -34,6 +34,9 @@ export function register(): void {
   add('--uav-em', '<length>', true, '0px');
   // A node's own opacity, which Dimmed takes its share of (keys.ts). Not handed down: what is in a mark has its own.
   add('--uav-o', '<number>', false, '1');
+  // What a plot and its axes are moved by, to stand on whole px (pixels.ts). Not handed down: no mark in them reads it.
+  add('--uav-mx', '<length>', false, '0px');
+  add('--uav-my', '<length>', false, '0px');
   // How far a number in dots has run along its screen (dots.ts). A number, so that it moves and does not jump.
   add('--uav-s', '<number>', true, '0');
   add('--uav-e', '<number>', true, '0');

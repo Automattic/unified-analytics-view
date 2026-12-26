@@ -1330,9 +1330,12 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
 }
 
 /* A metric's value, and a companion's, is a finite number or null, in a row and in the totals. Anything else is refused
- * here, once, before any scene is built: NaN would reach a path's `d`, a bar's ratios, the scale and the number as itself. */
-function checkValues(result: Result, catalog: Catalog): void {
-  const check = (has: Row, where: string) => {
+ * here, once, before any scene is built: NaN would reach a path's `d`, a bar's ratios, the scale and the number as itself.
+ * And each row, the totals and a dimension's rows of totals have every field of the query's they answer for: null is a
+ * value there is none of, and a key that is not there a field lost on the way. Of what a limit left out (`other`) and of
+ * a companion nothing is asked: the period before is rightly missing from a row that is new. */
+export function checkValues(q: Query, result: Result, catalog: Catalog): void {
+  const check = (has: Row, where: string, asked: Partial<Query> = {}) => {
     for (const f in has) {
       const v = has[f], of = baseOf(f);
       if (v === null || Number.isFinite(v)) continue;
@@ -1340,11 +1343,16 @@ function checkValues(result: Result, catalog: Catalog): void {
       if ((f === of || f === of + '@end') && Object.hasOwn(catalog.dimensions, of) && catalog.dimensions[of]!.type === 'number') throw new Error('The result has "' + f + '": ' + (typeof v === 'string' ? JSON.stringify(v) : String(v)) + ' in ' + where + ', and a number dimension\'s value is a finite number or null. Send the bin\'s start and end as numbers from the query layer, or give the dimension "type": "categorical" in the catalog where its values are names.');
       if (Object.hasOwn(catalog.metrics, of)) throw new Error('The result has "' + f + '": ' + (typeof v === 'string' ? JSON.stringify(v) : String(v)) + ' in ' + where + ', and a metric\'s value is a finite number or null. Send null from the query layer where there is no figure: it is drawn as a gap and written as a dash.');
     }
+    const lacks = (f: string, kind: string, fix: string) => { if (has[f] === undefined) throw new Error('The result has no "' + f + '" in ' + where + ', and ' + (has === result.totals ? 'they have' : 'a row has') + ' a value for each of the query\'s ' + kind + '. Send null from the query layer where ' + fix); };
+    for (const f of asked.by ?? []) lacks(f, 'dimensions', 'the row has no value of it.');
+    for (const f of asked.metrics ?? []) lacks(f, 'metrics', 'there is no figure: it is drawn as a gap and written as a dash.');
   };
-  result.rows.forEach((r, i) => check(r, 'row ' + (i + 1)));
-  check(result.totals, 'its totals');
+  const { by = [], metrics } = q;
+  result.rows.forEach((r, i) => check(r, 'row ' + (i + 1), { by, metrics }));
+  check(result.totals, 'its totals', { metrics });
   if (result.other) check(result.other, 'its other');
-  for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]'));
+  // Totals by a dimension the query is not by are read by nothing.
+  for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]', by.includes(d) ? { by: [d], metrics } : {}));
 }
 
 /* The plot's marks that a grid draws too, by the plot's own functions: the ones that need no quantity to stand at.
@@ -1383,7 +1391,7 @@ const TURN = 2 * Math.PI;
 
 /** The scene for a plan, in ratios. Neither takes a size, so this is everything the spec asks for. */
 export function buildScene(p: PlanShape, q: Query, result: Result, catalog: Catalog): Scene {
-  checkValues(result, catalog);
+  checkValues(q, result, catalog);
   const F = formats(p.locale, p.words), number = sceneNumber(catalog, F, q, result, p.share);
   const parts: Part[] = p.tldrValue || p.layout === 'none' ? ['number'] : [];
   let body: Body = { nodes: [] };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, facets, resolve } from '@unified-analytics/core';
+import { buildScene, expand, facets, resolve } from '@unified-analytics/core';
 import type { Result, Row } from '@unified-analytics/core';
 import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { errOf as err } from './helpers.ts';
@@ -55,6 +55,46 @@ describe('a value that is not a finite number', () => {
     const result = runQuery(samples.pages!.spec.query, 'typical');
     result.rows[0]!.page = 'NaN';
     expect(() => resolve(samples.pages!.spec, result, catalog)).not.toThrow();
+  });
+});
+
+// A row has a value for each of the query's dimensions and metrics, and null is one. A key that is not there is a field
+// lost on the way: read past, it was "undefined" on an axis, a bar at no place, or a share of "NaN%", by what drew it.
+describe('a row that lacks a field of the query', () => {
+  const metric = ' of the query\'s metrics. Send null from the query layer where there is no figure: it is drawn as a gap and written as a dash.';
+  const dimension = ' of the query\'s dimensions. Send null from the query layer where the row has no value of it.';
+  const all = { ...samples, ...moreSamples };
+  it.each(Object.keys(all))('%s is refused by field and row, past the first row as in it', (name) => {
+    const s = all[name]!.spec, query = expand(s).query;
+    for (const i of [0, 2]) for (const [fields, tail] of [[query.by || [], dimension], [query.metrics, metric]] as const) for (const f of fields) {
+      const result = structuredClone(runQuery(query, 'typical'));
+      if (!result.rows[i]) continue;
+      delete result.rows[i]![f];
+      expect(err(() => resolve(s, result, catalog))).toBe('The result has no "' + f + '" in row ' + (i + 1) + ', and a row has a value for each' + tail);
+    }
+  });
+  it('is refused in the totals, and in the totals for each value of a dimension the query is by', () => {
+    const result = fresh();
+    delete result.totals.visitors;
+    expect(err(() => resolve(spec, result, catalog))).toBe('The result has no "visitors" in its totals, and they have a value for each' + metric);
+    const two = moreSamples.marimekko!.spec, split = structuredClone(runQuery(two.query, 'typical')), [, d] = two.query.by!;
+    delete split.totalsBy![d!]![1]!.visitors;
+    expect(err(() => resolve(two, split, catalog))).toBe('The result has no "visitors" in row 2 of totalsBy["' + d + '"], and a row has a value for each' + metric);
+  });
+  it('is refused by a facet, by the row it is in the whole answer', () => {
+    const multiples = facetSamples.multiples!.spec, f = multiples.facet as string;
+    for (const [field, tail] of [[f, dimension], [multiples.query.metrics[0]!, metric]] as const) {
+      const result = structuredClone(runQuery(multiples.query, 'typical')), last = result.rows.length;
+      delete result.rows[last - 1]![field];
+      expect(err(() => facets(multiples, result, catalog))).toBe('The result has no "' + field + '" in row ' + last + ', and a row has a value for each' + tail);
+    }
+  });
+  it('a companion is not asked for: the period before is rightly missing from a row that is new', () => {
+    const s = moreSamples.league!.spec, result = structuredClone(runQuery(expand(s).query, 'typical')), previous = expand(s).query.metrics[0] + '@previous';
+    expect(Object.keys(result.rows[2]!)).toContain(previous);
+    delete result.rows[2]![previous];
+    const plan = resolve(s, result, catalog), said = JSON.stringify(buildScene(plan, expand(s).query, result, catalog).nodes);
+    expect(said).not.toMatch(/NaN|undefined/);
   });
 });
 

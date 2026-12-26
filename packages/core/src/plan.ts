@@ -6,7 +6,7 @@ import { notInCatalog } from './inputs.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, presetNames, usesPrevious } from './presets.ts';
 import { checkReads } from './reads.ts';
-import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, xDimOf } from './scene.ts';
+import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, checkValues, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, xDimOf } from './scene.ts';
 import { filterSaid, tldrProse } from './prose.ts';
 import { LAYER_FIELDS, MARKS, QUERY_FIELDS, SPEC_FIELDS, baseOf } from './types.ts';
 import type { Catalog, ContainerRules, Layer, Layout, Plan, PlanShape, PresetLibrary, Query, Result, Scene, Spec, Where } from './types.ts';
@@ -304,6 +304,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
     if (held === f) throw new Error('Layer ' + (i + 1) + ' encodes "' + f + '" on ' + channel + ', and "' + f + '" is the facet: each view holds one value of it. Take it off the layer, or remove "facet" and keep it there.');
   }));
   checkResult(result);
+  checkValues(rest.query, result, catalog);                              // of the whole answer, so a row is named by its place in it
   // The engine's total for a value: its row of totalsBy where the query has a second dimension, and its own row where it has none.
   const whole = result.totalsBy && result.totalsBy[f], values = [...new Set((whole || result.rows).map((r) => String(r[f])))], F = formats(rules.locale, rules.words);
   if (!values.length) return [{ key: '', label: dim.label, spec, result }];

@@ -170,6 +170,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **A comparison is a companion,** `metric@previous`, row by row and in the totals. It is null where there is no period before.
 - **Statistics come the same way:** `metric@p25`, `metric@lower`, `metric@running`, `metric@rank`, and `dimension@end` for a bin. Core computes none. A query cannot yet ask for one by name.
 - **A value is a finite number or null.** `NaN`, an infinity or a string is refused, by field and row.
+- **A row has every field of the query, and so do the totals.** One that lacks a dimension or a metric is refused, by field and row. A figure there is none of is sent as null. A companion is not asked for.
 - **A total may be null.** It is written as a dash, no change is said of it, and a share view says each value in place of its percentage.
 - **`partial: true`** marks an unfinished bucket, and **`meta.empty: true`** a period with no data.
 - **A spec may be drawn against an answer that already exists.** It names metrics that answer has, and its `by`, `range` and `compare` are the answer's.

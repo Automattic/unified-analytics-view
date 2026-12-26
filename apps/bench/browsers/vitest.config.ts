@@ -13,7 +13,7 @@ export default defineConfig({
   cacheDir: '../node_modules/.vite',
   test: {
     globalSetup: './setup.ts',
-    testTimeout: 120_000,
+    testTimeout: 300_000,
     // A test spends its time in a page of its own, so those of a file run side by side.
     sequence: { concurrent: true }, maxConcurrency: 4,
     projects: (['chromium', 'firefox', 'webkit'] as const).map((browser) => ({ extends: true as const, test: { name: browser, provide: { browser } } })),

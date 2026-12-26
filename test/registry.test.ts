@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, customMarks, customPresets, expand, registerMark, registerPreset, resolve, seqScale } from '@unified-analytics/core';
+import { PRESETS, buildScene, customMarks, customPresets, expand, explain, planScene, registerMark, registerPreset, resolve, seqScale, viewAt } from '@unified-analytics/core';
 import type { CustomMark, FitRule, Part, PresetLibrary, RectNode, Spec } from '@unified-analytics/core';
 import { catalog, runQuery, samples } from '@unified-analytics/fixtures';
 import { errOf as err, run, shown, validView as view } from './helpers.ts';
@@ -54,6 +54,19 @@ describe('a custom mark in a view', () => {
     expect(ratio.nodes.filter((n) => n.part === 'plot').map((n) => n.paint)).toEqual(['seq.10', 'seq.6', 'seq.5', 'seq.4', 'seq.2', 'seq.1', 'seq.1', 'seq.1']);
     expect(ratio.nodes.filter((n) => n.part === 'number').map((n) => n.key)).toEqual(['value', 'sub']);
     expect(plan.text).toBe('Page views: 25.1k in the last 28 days. The top page is /.');
+  });
+  it('has its scene built once for a plan, a room and an explanation: the one its spec was checked by', () => {
+    let built = 0;
+    registerMark('toy', { ...toy, scene: (view) => (built++, toy.scene(view)) });
+    try {
+      const result = runQuery(tiles.query), times = (f: () => unknown) => { built = 0; f(); return built; };
+      expect(times(() => planScene(tiles, result, catalog))).toBe(1);
+      expect(times(() => viewAt(tiles, result, catalog, { view: { inline: 346, block: null } }))).toBe(1);
+      expect(times(() => explain(tiles, result, catalog))).toBe(1);
+      const { plan, scene } = planScene(tiles, result, catalog);
+      expect(plan).toEqual(resolve(tiles, result, catalog));
+      expect(scene).toEqual(buildScene(plan, tiles.query, result, catalog));
+    } finally { registerMark('toy', toy); }
   });
   it('gives up its guides under its `guides` rule', () => {
     const at = (w: number, h: number | null = null) => { const r = run(tiles, w, h); return [r.plan.layout, r.fit.parts.join(' '), shown(r).rules.join(' ')]; };

@@ -1,4 +1,4 @@
-import { CONTAINER_RULES, DELTA_FULL, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, buildScene, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, resolve, rulesOver, selectedBecause } from '@unified-analytics/core';
+import { CONTAINER_RULES, DELTA_FULL, EM, FACET_GAP, FACET_LEAST, FACET_NAME_GAP, FACET_NAME_LINE, NOTE_LEAST, NUMBER_FITS, NUMBER_GAP, NUMBER_SHORT, checkInputs, checkRules, customMarks, expand, explain, facetBecause, facets, fallbackOf, fallbackRule, fills, formats, gaveWay, hasOf, planScene, rulesOver, selectedBecause } from '@unified-analytics/core';
 import type { Because, Catalog, ContainerRules, Explanation, FitRule, Formats, Layout, Result, SceneNode, Spec, Where } from '@unified-analytics/core';
 import { compileFitRules } from './compile.ts';
 import { LEGEND_LINE } from './chrome/legend.ts';
@@ -489,8 +489,7 @@ export class UaView extends Base {
       const doc = this.ownerDocument, all = Object.values(LAYOUTS);
       const fits = [...rules.fit, ...all.flatMap((p) => customMarks().get(p.layout)?.rules ?? [])];
       const fit = sheet(doc, compileFitRules(fits, Object.fromEntries(all.map((p) => [p.layout, p.fit ?? {}]))));
-      const plan = resolve(spec, result, catalog, rules);
-      const scene = buildScene(plan, spec.query, result, catalog), fig = this.#fig;
+      const { plan, scene } = planScene(spec, result, catalog, rules), fig = this.#fig;
 
       painting = true; this.#fits = fits; this.#drawn = { scene, marks: plan.layers.map((l) => l.mark) };
       this.#root.adoptedStyleSheets = [sheet(doc, allStyles()), sheet(doc, FALLBACK_CSS), fit];

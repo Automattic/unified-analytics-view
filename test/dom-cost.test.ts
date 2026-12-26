@@ -5,7 +5,7 @@ import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixt
 import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import { buildScene, expand, resolve, type Spec, type TextNode } from '@unified-analytics/core';
+import { buildScene, customMarks, expand, registerMark, resolve, type Spec, type TextNode } from '@unified-analytics/core';
 import { text } from '../packages/dom/src/dom.ts';
 import { Keys, crossMarks, rowsAt } from '../packages/dom/src/keys.ts';
 import { resample } from '../packages/dom/src/motion.ts';
@@ -27,6 +27,20 @@ function drawn(inputs: { spec: unknown; result: unknown; catalog: unknown }): Pr
 const all = { ...samples, ...moreSamples };
 
 describe('a view as it is drawn', () => {
+  it('builds its scene once each time it draws', async () => {
+    let built = 0;
+    const spec = moreSamples.treemap!.spec, mark = customMarks().get('partition')!, hold = { spec, result: runQuery(spec.query, 'typical'), catalog };
+    registerMark('partition', { ...mark, scene: (view) => (built++, mark.scene(view)) });
+    try {
+      const view = await drawn(hold), again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+      expect(built).toBe(1);
+      view.result = { ...hold.result };
+      await again;
+      expect(built).toBe(2);
+      view.remove();
+    } finally { registerMark('partition', mark); }
+  });
+
   /** A list of two columns of figures, under headers shorter than any of them: a column's room is then its figures' own. */
   const columns = () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },

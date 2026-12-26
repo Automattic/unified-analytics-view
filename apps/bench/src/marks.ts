@@ -1,7 +1,7 @@
 import type { Catalog, Spec } from '@unified-analytics/core';
 import { UaView } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
-import { declared, el } from './page.ts';
+import { declared, el, wholeFrame } from './page.ts';
 import { register, samples } from './setup.ts';
 
 /* The marks: each one on its own, at a size where nothing has been given up, for tuning how it looks. A mark is
@@ -89,7 +89,7 @@ if (both) {
   for (const t of ['light', 'dark']) {
     const frame = el('iframe');
     frame.src = '?theme=' + t + '&embed=1'; frame.title = t;
-    frame.addEventListener('load', () => { const root = frame.contentDocument!.documentElement; new ResizeObserver(() => { frame.style.blockSize = root.scrollHeight + 'px'; }).observe(root); });
+    wholeFrame(frame);
     main.append(frame);
   }
 } else {

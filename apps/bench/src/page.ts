@@ -33,3 +33,12 @@ export function heading(title: string, note: string): HTMLHeadingElement {
   h2.append(el('small', '', note));
   return h2;
 }
+
+/** Keep a frame as tall as the page in it, so that this page scrolls it and it never does. The observer is the frame's
+ * own: one of this page's, watching what is laid out in another, is told of it too late, and reported as a loop. */
+export function wholeFrame(frame: HTMLIFrameElement): void {
+  frame.addEventListener('load', () => {
+    const inside = frame.contentWindow as Window & typeof globalThis, root = inside.document.documentElement;
+    new inside.ResizeObserver(() => { frame.style.blockSize = root.scrollHeight + 'px'; }).observe(root);
+  });
+}

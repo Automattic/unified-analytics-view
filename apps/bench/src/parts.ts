@@ -2,7 +2,7 @@ import { buildScene, expand, hasOf, resolve, rulesOver, type Catalog, type Conta
 import { UaView, readNumber, rowsRoom } from '@unified-analytics/dom';
 import { catalog, runQuery, type Scenario } from '@unified-analytics/fixtures';
 import { registerGeo, type Shapes } from '@unified-analytics/geo';
-import { el } from './page.ts';
+import { el, wholeFrame } from './page.ts';
 import { resizable } from './resizer.ts';
 import { boxIn, focus, register, samples } from './setup.ts';
 
@@ -109,7 +109,7 @@ if (!embed) {
   const halves = ['light', 'dark'].map((theme) => {
     const frame = el('iframe');
     frame.title = theme;
-    frame.addEventListener('load', () => { const root = frame.contentDocument!.documentElement; new ResizeObserver(() => { frame.style.blockSize = root.scrollHeight + 'px'; }).observe(root); });
+    wholeFrame(frame);
     main.append(el('h2', '', theme), frame);
     return [theme, frame] as const;
   });

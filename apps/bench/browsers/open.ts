@@ -6,9 +6,10 @@ import { expect, inject, test } from 'vitest';
 export interface Opened { page: Page; said: string[] }
 
 const pictures = new URL('../captures/failed/', import.meta.url).pathname;
-/** What Firefox says of itself and of no view: that a policy refused the icon it asks every site for, and that a page's
- * script read a size before the page had loaded, which a view does as soon as it has its data. */
-const FIREFOX = /favicon\.ico|Layout was forced before the page was fully loaded/;
+/** What Firefox says of itself and of no view: that a policy refused the icon it asks every site for, that a page's
+ * script read a size before the page had loaded, which a view does as soon as it has its data, and that a site left with
+ * nobody's click in it, as the bench is here, may be there to track its reader. */
+const FIREFOX = /favicon\.ico|Layout was forced before the page was fully loaded|a bounce tracker/;
 
 /** A test with a browser. `open` is handed an address, of the bench or of the host, and a page is held to say nothing: a
  * test that means one to takes what was said out of `said`. */

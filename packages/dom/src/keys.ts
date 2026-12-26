@@ -480,6 +480,8 @@ export class Keys {
   // At each point of a plot split into series painted apart, the readout's lines, and the paint of each series.
   #lines: (ReturnType<typeof readoutLines> | null)[] = []; #paints = new Map<string, string>();
   #at: string | null = null;
+  /** The words of the held row that could be read when its readout was last decided, where it is a row of a list. */
+  #words: string | undefined;
   // What the host keeps selected: a filter, and every atom whose rows all hold it is marked. The element only proposes one (#activate).
   #selected: Where | null = null;
   // The dimension a series is a value of, whether or not a point has series to step through.
@@ -782,6 +784,10 @@ export class Keys {
       this.#call(el, !on ? undefined : pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i], pair);
       if (!on) attr(el, 'aria-selected', null);
     }
+    // What a held row can say for itself goes by its room, which the pass has just settled: a name that is cut there
+    // now, or whole again, has its readout decided again, with no move of the pointer or the keys to ask for it.
+    const at = this.#at == null ? undefined : [...shown].find((el) => el.getAttribute('data-row') === this.#at), cells = at && cellsOf(at);
+    if (cells && cells.words.join('\n') !== this.#words) this.#show(this.#at, this.#series);
     this.#say();
   }
 
@@ -832,6 +838,7 @@ export class Keys {
     if (!point || cross) return;
     // A row that has its name and every value in writing is its own readout. The option's name above still says it to a screen reader.
     const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]), cells = cellsOf(point);
+    this.#words = cells?.words.join('\n');
     if (row && cells && written(cells.words, row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
     tip.toggleAttribute('data-cut', !!cells?.cut.some((c) => c.classList.contains('uav-f-label') && says.includes(c.textContent ?? '')));
     const lines = pair ? null : this.#lines[i];

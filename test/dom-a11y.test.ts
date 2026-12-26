@@ -144,6 +144,25 @@ describe('a row of a list whose name is cut short', () => {
     expect(tip.hasAttribute('data-cut')).toBe(false);                      // it says its name and its first value, so this one waits
     view.remove();
   });
+  it('has it as soon as the view\'s room cuts the name of a row that is held, and none once the name is whole again', async () => {
+    // What tells a view that its room has changed, and a room to change.
+    const Observer = globalThis.ResizeObserver;
+    let told = () => {};
+    globalThis.ResizeObserver = class { constructor(f: () => void) { told = f; } observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+    try {
+      const { view, root, cells, says } = await list('pages'), room = root.querySelector('.uav-room')!, holder = root.querySelector<HTMLElement>('[data-hits]')!;
+      const resize = (width: number) => { Object.defineProperty(room, 'getBoundingClientRect', { configurable: true, value: () => ({ ...box, width, right: width }) }); told(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+      for (let i = 0; i < 7; i++) holder.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      expect(says()).toBeNull();
+      cells(6)[0]!.dataset.label = 'cut';
+      await resize(170);
+      expect(says()).toBe(said);
+      delete cells(6)[0]!.dataset.label;
+      await resize(346);
+      expect(says()).toBeNull();
+      view.remove();
+    } finally { globalThis.ResizeObserver = Observer; }
+  });
 });
 
 describe('the table', () => {

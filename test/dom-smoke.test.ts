@@ -236,6 +236,18 @@ describe('the element, in a document', () => {
       expect(['Mobile', 'Desktop'].map((row) => at(row).getAttribute('d'))).toEqual(Array(2).fill(arcD({ a0: 0, a1: 0, r0: 0.6, r1: 1 })));
       strike();
     });
+    it('closes a ring at a radius to the end, though the data changes again when only one is left', () => {
+      const of = (range: string, channel?: string[]) => {
+        const query: Query = { metrics: ['visitors'], by: ['channel'], range, ...(channel && { where: { channel } }) }, result = runQuery(query, 'typical');
+        return buildScene(resolve({ spec: 'view/0', query, layers: [{ mark: 'arc', encode: { radius: 'channel', angle: 'visitors' } }] }, result, catalog), query, result, catalog);
+      };
+      const all = of('28d'), { fig, at, play, paint, strike } = stage(radial), gone = slice(all, 'Direct');
+      paint(all); fig.setAttribute('data-moving', '1');
+      paint(of('28d', ['Search'])); play(0.5); paint(of('7d', ['Search'])); play();
+      const edge = slice(of('7d', ['Search']), 'Search').r0;
+      expect(at('Direct').getAttribute('d')).toBe(arcD({ ...gone, r0: edge, r1: edge }));
+      strike();
+    });
     it('leaves a slice that a later change sent on to that change: the clock it was waiting on ended there', async () => {
       const { fig, strike } = stage(radial), el = fig.appendChild(document.createElement('i')), clocks: { effect: { target: Element }; finished: Promise<void>; end: () => void }[] = [];
       class Clock { effect = { target: el }; end = () => {}; finished = new Promise<void>((_, cancel) => { this.end = cancel; }); constructor() { clocks.push(this); } }
@@ -304,6 +316,20 @@ describe('the element, in a document', () => {
       body.querySelectorAll('[data-exit]').forEach((el) => el.remove()); paint(month);
       expect([said(days[0]!, '--uav-x'), said(days[0]!, '--uav-from'), said(days[0]!, '--uav-from2')]).toEqual([[0, 0, 0], Array(3).fill(expect.closeTo(-21 / 6, 9)), [null, null, expect.closeTo(-21 / 6, 9)]]);
       expect([days[0]!, days[27]!].map((day) => marks(day).map((el) => el.hasAttribute('data-from')))).toEqual([[true, true, true], [false, false, false]]);
+      strike();
+    });
+    it('keeps a tick across its band about the point of its row, though it is placed by the side of the band', () => {
+      const layers: Layer[] = [line, { ...line, mark: 'tick' }], month = scene('28d', layers), week = scene('7d', layers), day = month.rows![0]!, { fig, body, play, paint, strike } = stage(cartesian);
+      const middle = (...ends: string[]) => { const of = body.querySelector<HTMLElement>(`.uav-ranges > [data-row="${day}"]`)!.style; return ends.map((name) => Number(of.getPropertyValue(name))).reduce((a, b) => a + b) / 2; };
+      // The first day of the month, where the days of the week would have it: three weeks before the first of them.
+      const [first, next] = rows(week), here = rows(month)[0]!.x, gone = first!.x - 21 * (next!.x - first!.x);
+      paint(month); fig.setAttribute('data-moving', '1');
+      expect(middle('--uav-x', '--uav-x2')).toBeCloseTo(here, 9);
+      // The data changes again on the way: what goes was to be on the scale of 14 days, and is sent on from there.
+      paint(scene('14d', layers)); play(0.5); paint(week);
+      expect(middle('--uav-x', '--uav-x2')).toBeCloseTo(gone, 9);
+      play(); body.querySelectorAll('[data-exit]').forEach((el) => el.remove()); paint(month);
+      expect([middle('--uav-x', '--uav-x2'), middle('--uav-from', '--uav-from2')]).toEqual([expect.closeTo(here, 9), expect.closeTo(gone, 9)]);
       strike();
     });
   });

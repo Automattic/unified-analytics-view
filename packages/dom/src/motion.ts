@@ -61,10 +61,11 @@ export const MOTION_CSS = `
   /* A slice does not fade: it closes between its neighbours, as one that comes opens (radial.ts). */
   .uav[data-moving] .uav-radial > svg > [data-exit][data-row] { --uav-leaving: 1; pointer-events: none; }
   /* A line slides along with its rows, and what comes or goes does it past the sides of the plot (paired), but for a stroke's
-   * width at each, or a dot's. What is out there is no part of the plot's size: a page never scrolls for it. */
+   * width at each, or a dot's. Segments that lie under the bars are not cut, which would lift them over. What is out
+   * there is no part of the plot's size: a page never scrolls for it. */
   .uav[data-moving][data-layout="cartesian"] .uav-plot { contain: layout; }
   .uav[data-moving][data-layout="cartesian"] .uav-plot > svg { clip-path: inset(-1em -0.15em); }
-  .uav[data-moving][data-layout="cartesian"] .uav-plot > :is(.uav-dots, .uav-point-labels) { clip-path: inset(-9em -1em); }
+  .uav[data-moving][data-layout="cartesian"] .uav-plot > :is(.uav-dots, .uav-point-labels, .uav-ranges:not(:has(> [data-under]))) { clip-path: inset(-9em -1em); }
   .uav[data-moving] :is(.uav-bars, .uav-band) [data-exit] { --uav-v: var(--uav-v0, 0) !important; }
   /* An axis changes in order, so no two of its labels ever stand on each other: the ones that go leave at once, the
    * ones that stay move with the marks, and the new ones come in when that move is over. So do the names round a circle. */
@@ -269,7 +270,8 @@ function playOnce(): void {
   batch.forEach(([, done], i) => { if (playing[i]!.length) over(playing[i]!).then(done); else done(); });
 }
 
-interface Morph { now: XV[]; from: XV[]; goal: XV[]; to: PathNode; k: number; frame: number; clock?: Animation | null | undefined }
+/** A path's morph: where it was `last` to be, and from where to where it goes `now`. */
+interface Morph { last: XV[]; now: XV[]; from: XV[]; goal: XV[]; to: PathNode; k: number; frame: number; clock?: Animation | null | undefined }
 const morphs = new WeakMap<Element, Morph>();
 /** The paths that stand under `holder` before it is painted, where the view is moving: not the ones already on their way out. */
 export const standing = (holder: Element): Morph[] => (holder.closest('.uav[data-moving]') ? Array.from(holder.children).flatMap((el) => (el.hasAttribute('data-exit') ? [] : morphs.get(el) ?? [])) : []);
@@ -293,7 +295,7 @@ export function morph(el: SVGElement, n: PathNode, scale?: Scale): void {
   if (!el.closest('.uav[data-moving]') || !(m || scale)) {
     if (m?.frame) cancelAnimationFrame(m.frame);
     el.setAttribute('d', n.d ?? '');
-    morphs.set(el, { now: n.points, from: n.points, goal: n.points, to: n, k: 0, frame: 0 });
+    morphs.set(el, { last: n.points, now: n.points, from: n.points, goal: n.points, to: n, k: 0, frame: 0 });
     return;
   }
   if (m && !m.frame && n.d === m.to.d) { m.to = n; return; }             // at rest on this shape already: the same data again
@@ -304,23 +306,26 @@ export function away(el: SVGElement, scale: Scale): void {
   const m = morphs.get(el);
   if (m?.to.part === 'plot') go(el, m, m.to, [], scale);
 }
-/** Send what comes or goes in a plot along with its lines, once they are painted: a dot, its label or a segment is across
- * where the point of its row is, all the way. One that goes does it while it fades, and one that comes starts there, by the
- * stylesheet (`data-from`). `had` is what the plot held before it was painted. Up and down each keeps its own value. */
+/** Send what comes or goes in a plot along with its lines, once they are painted: a dot, its label or a segment moves
+ * across by as much as the point of its row does, so the two never part. One that goes does it while it fades, and one
+ * that comes starts out there, by the stylesheet (`data-from`). `had` is what the plot held before it was painted. Up
+ * and down each keeps its own value. */
 export function along(plot: Element, had: ReadonlySet<Element>): void {
-  const rows = new Map<string | undefined, [number, number]>();
+  const goes = new Map<string | undefined, number>(), comes = new Map<string | undefined, number>();
   for (const el of Array.from(plot.querySelectorAll(':scope > svg > path'))) {
     const m = morphs.get(el);
-    if (m?.frame && m.to.part === 'plot') m.goal.forEach((p, i) => { if (p.row != null) rows.set(p.row, [m.from[i]!.x, p.x]); });
+    if (!m?.frame || m.to.part !== 'plot') continue;
+    const last = new Map(m.last.map((p) => [p.row, p.x]));
+    m.goal.forEach((p, i) => { if (p.row == null) return; comes.set(p.row, m.from[i]!.x - p.x); if (last.has(p.row)) goes.set(p.row, p.x - last.get(p.row)!); });
   }
   for (const el of Array.from(plot.querySelectorAll<HTMLElement>(':scope > :is(.uav-dots, .uav-ranges, .uav-point-labels) > [data-row]'))) {
-    const goes = el.hasAttribute('data-exit'), to = goes || !had.has(el) ? rows.get(el.dataset.row)?.[goes ? 1 : 0] : undefined;
-    el.toggleAttribute('data-from', to != null && !goes);
-    if (to == null) continue;
-    // Its other end, where it has one, stays as far from it as it is.
-    const x2 = el.style.getPropertyValue('--uav-x2'), long = Number(x2) - Number(el.style.getPropertyValue('--uav-x'));
-    el.style.setProperty(goes ? '--uav-x' : '--uav-from', String(to));
-    if (x2) el.style.setProperty(goes ? '--uav-x2' : '--uav-from2', String(to + long));
+    const out = el.hasAttribute('data-exit'), by = out ? goes.get(el.dataset.row) : had.has(el) ? undefined : comes.get(el.dataset.row);
+    el.toggleAttribute('data-from', by != null && !out);
+    if (by == null) continue;
+    for (const [end, from] of [['--uav-x', '--uav-from'], ['--uav-x2', '--uav-from2']] as const) {
+      const x = el.style.getPropertyValue(end);
+      if (x) el.style.setProperty(out ? end : from, String(Number(x) + by));
+    }
   }
 }
 /* One on its way keeps the stretches it has, so its rows are found again. A row it passed on the way stays with it
@@ -328,10 +333,10 @@ export function along(plot: Element, had: ReadonlySet<Element>): void {
 function go(el: SVGElement, was: Morph | undefined, n: PathNode, points: PathNode['points'], scale?: Scale): void {
   const k = was?.frame ? was.k : n.curve === 'monotone' ? stretches(Math.min(n.points.length, was?.to.points.length || Infinity)) : 1;
   const [from, goal] = paired(!was ? [] : was.frame ? was.now : fine(was.to, k), { ...n, points }, scale, k);
-  const m = was ?? { now: from, from, goal, to: n, k, frame: 0 };
+  const m = was ?? { last: [], now: from, from, goal: [], to: n, k, frame: 0 };
   if (!was) { morphs.set(el, m); el.setAttribute('d', drawn(from, n)); }
   // Where a line that goes ends up is its rows and their curve, as any shape at rest is: it may be asked back while it fades.
-  Object.assign(m, { now: from, from, goal, to: points.length ? n : { ...n, points: goal.filter((_, i) => i % k === 0), d: drawn(goal, n) }, k, clock: undefined });
+  Object.assign(m, { last: m.goal, now: from, from, goal, to: points.length ? n : { ...n, points: goal.filter((_, i) => i % k === 0), d: drawn(goal, n) }, k, clock: undefined });
   el.style.setProperty('--uav-p', String(++turn));
   m.frame ||= requestAnimationFrame(() => step(el, m));
 }

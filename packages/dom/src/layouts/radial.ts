@@ -139,13 +139,19 @@ export function turned(arcs: { was?: Arc | undefined; is?: Arc | undefined }[], 
 /* The arcs of a circle, in `holder`. An arc of no row divides nothing: it comes and goes in its place, by a fade (motion.ts). */
 function paintArcs(holder: SVGElement, nodes: ArcNode[], each?: (el: Element, n: ArcNode) => void): void {
   const was = new Map<Element, Arc>(), is = new Map<Element, ArcNode>(), had: Arc[] = [];
-  // One still on its way out is part of the circle until it has closed, and goes with the rest.
-  for (const el of Array.from(holder.querySelectorAll('[data-row]'))) { const t = turns.get(el); if (t) { was.set(el, t.now); if (!el.hasAttribute('data-exit')) had.push(t.to); } }
+  let rings = false;
+  // One still on its way out is part of the circle until it has closed, and goes with the rest. Where it does not close at an angle it is a ring.
+  for (const el of Array.from(holder.querySelectorAll('[data-row]'))) {
+    const t = turns.get(el);
+    if (!t) continue;
+    was.set(el, t.now); had.push(t.to);
+    rings ||= el.hasAttribute('data-exit') && t.to.a0 !== t.to.a1;
+  }
   keyed(holder, nodes, () => 'path', (el, n) => { each?.(el, n); if (n.row == null) turn(el as SVGElement, n); else is.set(el, n); });
   const all = (Array.from(holder.children) as SVGElement[]).filter((el) => is.has(el) || was.has(el));
-  // Slices start at one radius between them all, and each ring at its own. The answer before and this one say which, and
-  // not the arcs on their way between the two.
-  const rings = [had, [...is.values()]].some((arcs) => new Set(arcs.map((n) => n.r0)).size > 1);
+  // Slices start at one radius between them all, and each ring at its own. Where the arcs were last to be says which, and
+  // where they are to be now, and not where they are on their way between the two: a hole may be opening.
+  rings ||= [had, [...is.values()]].some((arcs) => new Set(arcs.map((n) => n.r0)).size > 1);
   turned(all.map((el) => ({ was: was.get(el), is: is.get(el) })), rings).forEach(([from, to], i) => turn(all[i]!, { ...to, d: is.get(all[i]!)?.d ?? arcD(to) }, from));
 }
 

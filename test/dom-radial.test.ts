@@ -75,6 +75,13 @@ describe('a circle whose rows change', () => {
     const gone = whole.find((n) => n.row === 'Direct')!, [, to] = turned(whole.map((n) => ({ was: n, is: n === gone ? undefined : n })))[whole.indexOf(gone)]!;
     expect([to.a0, to.a1, to.r1 - to.r0]).toEqual([gone.a0, gone.a1, 0]);
   });
+  it('opens a ring at a radius where another goes, and not at the angle that one reached', () => {
+    const arc = (r0: number, r1: number, a1: number) => ({ a0: 0, a1, r0, r1 }), rim = arc(0.6, 1, 1);
+    const [, gone, come] = turned([{ was: rim, is: rim }, { was: arc(0.2, 0.55, 0.9) }, { is: arc(0.2, 0.55, 0.4) }]);
+    // The one that goes is pushed out against the rim's ring, by the one that comes from the middle.
+    expect(gone).toEqual([arc(0.2, 0.55, 0.9), arc(0.6, 0.6, 0.9)]);
+    expect(come).toEqual([arc(0.2, 0.2, 0.4), arc(0.2, 0.55, 0.4)]);
+  });
   it('closes the last slice of all at its own start', () => {
     expect(turned([{ was: { a0: 0.2, a1: 0.6, r0: 0, r1: 1 } }])[0]![1]).toEqual({ a0: 0.2, a1: 0.2, r0: 0, r1: 1 });
   });

@@ -126,12 +126,13 @@ function step(el: SVGElement, m: Turn): void {
  * that comes opens where they part. So the circle is whole at every moment, with no hole where a slice was and none
  * seen through another. Slices meet at an angle, and rings, which lie one inside the next, at a radius. */
 export function turned(arcs: { was?: Arc | undefined; is?: Arc | undefined }[]): [Arc, Arc][] {
+  // Slices start at one radius between them all, and each ring at its own.
+  const rings = (['was', 'is'] as const).some((when) => new Set(arcs.flatMap((o) => o[when]?.r0 ?? [])).size > 1);
   // The arc at `i` as the other shape of the circle has it, with nothing between its edges: where the arc before it there ends, or the one after starts.
   const shut = (i: number, here: 'was' | 'is', there: 'was' | 'is'): Arc => {
-    const n = arcs[i]![here]!, before = arcs.slice(0, i).reverse().find((o) => o[there]), by = before ?? arcs.slice(i + 1).find((o) => o[there]), t = by?.[there];
-    if (!t) return { ...n, a1: n.a0 };
-    const rings = (by![here] ?? t).r0 !== n.r0, edge = rings ? (before ? t.r0 : t.r1) : before ? t.a1 : t.a0;
-    return rings ? { ...n, r0: edge, r1: edge } : { ...n, a0: edge, a1: edge };
+    const n = arcs[i]![here]!, before = arcs.slice(0, i).reverse().find((o) => o[there])?.[there], after = arcs.slice(i + 1).find((o) => o[there])?.[there];
+    if (rings) { const edge = before?.r0 ?? after?.r1 ?? n.r0; return { ...n, r0: edge, r1: edge }; }
+    const edge = before?.a1 ?? after?.a0 ?? n.a0; return { ...n, a0: edge, a1: edge };
   };
   return arcs.map((o, i) => [o.was ?? shut(i, 'is', 'was'), o.is ?? shut(i, 'was', 'is')]);
 }
@@ -139,8 +140,8 @@ export function turned(arcs: { was?: Arc | undefined; is?: Arc | undefined }[]):
 /* The arcs of a circle, in `holder`. An arc of no row divides nothing: it comes and goes in its place, by a fade (motion.ts). */
 function paintArcs(holder: SVGElement, nodes: ArcNode[], each?: (el: Element, n: ArcNode) => void): void {
   const was = new Map<Element, Arc>(), is = new Map<Element, ArcNode>();
-  // One that was on its way out already goes on to where it was going.
-  for (const el of Array.from(holder.children)) if (!el.hasAttribute('data-exit') && turns.has(el)) was.set(el, turns.get(el)!.now);
+  // One still on its way out is part of the circle until it has closed, and goes with the rest.
+  for (const el of Array.from(holder.children)) if (turns.has(el)) was.set(el, turns.get(el)!.now);
   keyed(holder, nodes, () => 'path', (el, n) => { is.set(el, n); each?.(el, n); });
   const all = (Array.from(holder.children) as SVGElement[]).filter((el) => is.has(el) || was.has(el));
   turned(all.map((el) => ({ was: was.get(el), is: is.get(el) }))).forEach(([from, to], i) => {

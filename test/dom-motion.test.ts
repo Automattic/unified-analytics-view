@@ -133,6 +133,12 @@ describe('steps over bins', () => {
   });
 });
 
+describe('a slice that comes', () => {
+  it('is as strong from the first as it will be, and no stronger: a child\'s and a ring\'s own opacity', () => {
+    expect(MOTION_CSS).toContain('.uav-radial > svg > [data-row] { opacity: var(--uav-o, 1) !important; --uav-p: 0 !important; }');
+  });
+});
+
 describe('a change\'s arrow', () => {
   it('is parted from its number by a margin of its own, and leaves the spaces between the words of its line alone', () => {
     // Tightening the line's word spacing by what suits a fixed-width face ran the words of any other face together.

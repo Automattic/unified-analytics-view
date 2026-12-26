@@ -48,8 +48,8 @@ export const MOTION_CSS = `
   @starting-style {
     .uav[data-moving] [data-key] { opacity: 0 !important; }
     .uav[data-moving] :is(.uav-bars, .uav-band, .uav-row) > i { --uav-v: var(--uav-v0, 0) !important; }
-    /* A slice opens between its neighbours (radial.ts): it is there from the first, and its clock starts at nothing. */
-    .uav[data-moving] .uav-radial > svg > [data-row] { opacity: 1 !important; --uav-p: 0 !important; }
+    /* A slice opens between its neighbours (radial.ts), so it is there from the first, as strong as it will be. Its clock starts at nothing. */
+    .uav[data-moving] .uav-radial > svg > [data-row] { opacity: var(--uav-o, 1) !important; --uav-p: 0 !important; }
   }
   /* Leaving. Only what is placed by a ratio is kept to fade: --uav-leaving says so, and settle() reads it. */
   .uav[data-moving] :is(.uav-plot, .uav-band, .uav-radial > .uav-dots) [data-exit],
@@ -180,8 +180,9 @@ export function settle(fig: HTMLElement): void {
   for (const t of transitions(fig, true)) { const e = t.effect as KeyframeEffect | null; if (e?.target && !e.pseudoElement) fades.set(e.target, (fades.get(e.target) ?? []).concat(t)); }
   const leaving = Array.from(fig.querySelectorAll('[data-exit]'), (el) => [el, getComputedStyle(el).getPropertyValue('--uav-leaving') ? fades.get(el) ?? [] : []] as const);
   for (const [el, fading] of leaving) {
-    // A key that comes back takes its element back, and the mark with it.
-    if (fading.length) over(fading).then(() => { if (el.hasAttribute('data-exit')) el.remove(); }); else el.remove();
+    // A key that comes back takes its element back, and the mark with it. One that a later change sent somewhere else, as
+    // it does a slice still closing, is that change's to remove: the clock this one waited on ended there.
+    if (fading.length) over(fading).then(() => { if (el.hasAttribute('data-exit') && (fig.dataset.moving ?? run) === run) el.remove(); }); else el.remove();
   }
   // Again when they end: the measured pass can bring a part in after this.
   const rest = (): void => {

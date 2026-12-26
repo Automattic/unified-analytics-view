@@ -8,6 +8,7 @@ import { registerPartitionPainter } from '@unified-analytics/partition/dom';
 import { arcD, buildScene, resolve, type ArcNode, type Spec } from '@unified-analytics/core';
 import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
 import { radial } from '../packages/dom/src/layouts/radial.ts';
+import { settle } from '../packages/dom/src/motion.ts';
 
 // The one suite with a DOM: the element itself, painting every sample into a document that lays nothing out. It holds
 // that a view paints, says so, and puts each thing in the structure a stylesheet reads; where a thing lands in px is
@@ -182,30 +183,59 @@ describe('the element, in a document', () => {
     view.remove();
   });
 
-  it('keeps a slice that goes while the view moves, until it has closed between its neighbours, and opens one that comes where they part', () => {
+  describe('a circle on the move', () => {
     const { spec } = moreSamples.donut!, scene = (device?: string[]) => {
       const query = { ...spec.query, ...(device && { where: { device } }) }, result = runQuery(query, 'typical');
       return buildScene(resolve({ ...spec, query }, result, catalog), query, result, catalog);
     };
-    const all = scene(), two = scene(['Desktop', 'Tablet']), slice = (s: typeof all, row: string) => s.nodes.find((n): n is ArcNode => n.kind === 'arc' && n.row === row)!;
-    const frames: FrameRequestCallback[] = [], play = () => frames.splice(0).forEach((f) => f(0)), paint = (s: typeof all) => radial.paint(body, s, {} as never, {} as never);
-    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f)); vi.stubGlobal('cancelAnimationFrame', () => {});
-    const fig = document.createElement('div'), body = fig.appendChild(document.createElement('div'));
-    fig.className = 'uav'; document.body.append(fig);
-    const at = (row: string) => { const el = body.querySelector<SVGElement>(`path[data-row="${row}"]`)!; el.getAnimations = () => []; return el; };      // no clock: a move is over in a frame
-    paint(all);
-    const mobile = at('Mobile');
-    fig.setAttribute('data-moving', '1');
-    paint(two); at('Desktop'); at('Tablet'); play();
-    const { a1 } = slice(two, 'Desktop'), shut = (n: ArcNode) => arcD({ ...n, a0: a1, a1 });
-    expect([mobile.isConnected, mobile.hasAttribute('data-exit'), mobile.getAttribute('d')]).toEqual([true, true, shut(slice(all, 'Mobile'))]);
-    expect(at('Desktop').getAttribute('d')).toBe(slice(two, 'Desktop').d);
-    // It goes, as settle() has it go, and comes back.
-    mobile.remove(); paint(all);
-    expect(at('Mobile').getAttribute('d')).toBe(shut(slice(all, 'Mobile')));
-    at('Desktop'); at('Tablet'); play();
-    expect(at('Mobile').getAttribute('d')).toBe(slice(all, 'Mobile').d);
-    vi.unstubAllGlobals(); fig.remove();
+    type S = ReturnType<typeof scene>;
+    const slice = (s: S, row: string) => s.nodes.find((n): n is ArcNode => n.kind === 'arc' && n.row === row)!, shut = (n: ArcNode, a: number) => arcD({ ...n, a0: a, a1: a });
+    const stage = () => {
+      const frames: FrameRequestCallback[] = [], fig = document.createElement('div'), body = fig.appendChild(document.createElement('div'));
+      vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f)); vi.stubGlobal('cancelAnimationFrame', () => {});
+      fig.className = 'uav'; document.body.append(fig);
+      const at = (row: string) => body.querySelector<SVGElement>(`path[data-row="${row}"]`)!;
+      // No slice has a clock here, so each is where it is going in the next frame.
+      const play = () => { body.querySelectorAll('path').forEach((el) => { el.getAnimations = () => []; }); frames.splice(0).forEach((f) => f(0)); };
+      return { fig, at, play, paint: (s: S) => radial.paint(body, s, {} as never, {} as never), strike: () => { vi.unstubAllGlobals(); fig.remove(); } };
+    };
+
+    it('keeps a slice that goes until it has closed between its neighbours, and opens one that comes where they part', () => {
+      const all = scene(), two = scene(['Desktop', 'Tablet']), { fig, at, play, paint, strike } = stage();
+      paint(all);
+      const mobile = at('Mobile'), gap = slice(two, 'Desktop').a1;
+      fig.setAttribute('data-moving', '1');
+      paint(two); play();
+      expect([mobile.isConnected, mobile.hasAttribute('data-exit'), mobile.getAttribute('d')]).toEqual([true, true, shut(slice(all, 'Mobile'), gap)]);
+      expect(at('Desktop').getAttribute('d')).toBe(slice(two, 'Desktop').d);
+      // It goes, as settle() has it go, and comes back.
+      mobile.remove(); paint(all);
+      expect(at('Mobile').getAttribute('d')).toBe(shut(slice(all, 'Mobile'), gap));
+      play();
+      expect(at('Mobile').getAttribute('d')).toBe(slice(all, 'Mobile').d);
+      strike();
+    });
+    it('sends a slice still closing along with the rest when the data changes again, so the circle stays whole', () => {
+      const all = scene(), { fig, at, play, paint, strike } = stage();
+      paint(all); fig.setAttribute('data-moving', '1');
+      // Mobile was going to where Desktop ends. With Desktop going too, that is no place on the circle: both close where Tablet starts.
+      paint(scene(['Desktop', 'Tablet'])); paint(scene(['Tablet'])); play();
+      expect(['Mobile', 'Desktop'].map((row) => at(row).getAttribute('d'))).toEqual(['Mobile', 'Desktop'].map((row) => shut(slice(all, row), 0)));
+      strike();
+    });
+    it('leaves a slice that a later change sent on to that change: the clock it was waiting on ended there', async () => {
+      const { fig, strike } = stage(), el = fig.appendChild(document.createElement('i')), clocks: { effect: { target: Element }; finished: Promise<void>; end: () => void }[] = [];
+      class Clock { effect = { target: el }; end = () => {}; finished = new Promise<void>((_, cancel) => { this.end = cancel; }); constructor() { clocks.push(this); } }
+      vi.stubGlobal('CSSTransition', Clock);
+      el.setAttribute('data-exit', ''); el.style.setProperty('--uav-leaving', '1');
+      const change = (turn: string) => { const now = new Clock(); fig.dataset.moving = turn; fig.getAnimations = () => [now as unknown as Animation]; settle(fig); return now; };
+      const first = change('1'), second = change('2');
+      first.end(); await new Promise((r) => setTimeout(r));
+      expect(el.isConnected).toBe(true);
+      fig.getAnimations = () => []; second.end(); await new Promise((r) => setTimeout(r));
+      expect([el.isConnected, fig.dataset.moving]).toEqual([false, undefined]);
+      strike();
+    });
   });
 
   it('lists what a limit left out in the table, over the total', async () => {

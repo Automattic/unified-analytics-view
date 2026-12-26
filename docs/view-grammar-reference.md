@@ -495,7 +495,7 @@ A layout is an arrangement of parts, chosen from what is on x, y and `color`. It
   ] }
 ```
 
-**A map (`geo`).** `x` is the dimension whose values are region keys, `color` a metric to fill each region by, and `size` a metric for a symbol on each. The shapes and the projection are handed over in code. A `text` on the same `x` is a label in the middle of each region. Below the room a map needs it is the ranked list of the same query.
+**A map (`geo`).** `x` is the dimension whose values are region keys, `color` a metric to fill each region by, and `size` a metric for a symbol on each. The shapes and the projection are handed over in code. A `text` on the same `x` is a label on each region. A symbol and a label stand in the middle of a region's largest part, on its own land. Below the room a map needs it is the ranked list of the same query.
 
 ```json
 { "query": { "metrics": ["visitors"], "by": ["country"] },

@@ -168,7 +168,7 @@ describe('geo, filled by a metric', () => {
 
 describe('geo, with a symbol for each region', () => {
   const { ratio, result } = run(symbols, 346);
-  it('stands a symbol at the centroid of each region the result has a row for, in a dot\'s four size steps, by area', () => {
+  it('stands a symbol on each region the result has a row for, in a dot\'s four size steps, by area', () => {
     const top = Math.max(...result.rows.map((r) => r.pageviews as number));
     expect(dots(ratio).length).toBe(15);
     for (const n of dots(ratio)) expect(n.size, n.key).toBe(Math.min(4, Math.max(1, Math.ceil(Math.sqrt((result.rows.find((r) => r.country === n.row)!.pageviews as number) / top) * 4))));
@@ -176,6 +176,25 @@ describe('geo, with a symbol for each region', () => {
     // Brazil is south of the equator and west of Greenwich; Australia is east of both.
     const at = (k: string) => dots(ratio).find((n) => n.row === k)!;
     expect(at('BR').x! < 0.5 && at('BR').y! < 0.5 && at('AU').x! > 0.5 && at('AU').y! < at('BR').y! + 0.2).toBe(true);
+  });
+  it('stands on the region\'s own land, for every country there is a shape of', () => {
+    // The middle of a whole region was in another where a part lies far off (France in Spain, with Guiana), or in the sea between islands.
+    const inside = (d: string, x: number, y: number) => d.split('M').slice(1).map((ring) => ring.replace('Z', '').split('L').map((p) => p.split(',').map(Number)))
+      .flatMap((ring) => ring.filter(([ax, ay], i) => { const [bx, by] = ring.at(i - 1)!; return ay! > y !== by! > y && x < ax! + ((bx! - ax!) * (y - ay!)) / (by! - ay!); })).length % 2 === 1;
+    for (const [name, of] of Object.entries({ countries, world: world as Shapes })) {
+      const rows = of.features.filter((f) => f.id != null).map((f) => ({ country: String(f.id), visitors: 1 }));
+      const { nodes, aspect } = geoMark(of).scene({ layers: [{ mark: 'geo', encode: { x: 'country', size: 'visitors' } }], guides: {}, query: map.query, result: { rows, totals: { visitors: rows.length }, meta: result.meta }, catalog, formats: formats() });
+      const land = new Map(shapes({ nodes }).map((n) => [n.row, n.d!]));
+      expect(dots({ nodes }).length, name).toBeGreaterThan(120);
+      expect(dots({ nodes }).filter((n) => !inside(land.get(n.row!)!, n.x! * 100, ((1 - n.y!) * 100) / aspect!)).map((n) => n.row), name).toEqual([]);
+    }
+  });
+  it('stands in the middle of the largest part, and of the widest stretch at that height where the part is bent round another', () => {
+    const square = (x: number, y: number, a: number) => [[[x, y], [x + a, y], [x + a, y + a], [x, y + a], [x, y]]];
+    const bent = [[[10, 0], [60, 0], [60, 5], [15, 5], [15, 25], [40, 25], [40, 30], [10, 30], [10, 0]]];
+    const at = geoMark({ type: 'FeatureCollection', planar: true, features: [
+      { type: 'Feature', id: 'apart', geometry: { type: 'MultiPolygon', coordinates: [square(0, 0, 9), square(70, 0, 30)] } }, { type: 'Feature', id: 'one', geometry: { type: 'Polygon', coordinates: square(20, 10, 10) } }, { type: 'Feature', id: 'bent', geometry: { type: 'Polygon', coordinates: bent } }] }).places!({} as never);
+    expect(['apart', 'one', 'bent'].map((k) => { const p = at(k)!; return [k, +(p.x * 100).toFixed(2), +((1 - p.y) * 30).toFixed(2)]; })).toEqual([['apart', 85, 15], ['one', 25, 15], ['bent', 12.5, 12.5]]);
   });
   it('the regions are the ground they stand on: every shape in the tone of no value, as context', () => {
     expect(shapes(ratio).length).toBe(123);

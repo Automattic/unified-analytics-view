@@ -120,6 +120,19 @@ describe('the table', () => {
   });
 });
 
+describe('a grid\'s names', () => {
+  const cells = (view: UaView) => [...view.shadowRoot!.querySelectorAll('[role="gridcell"]')].map((c) => c.getAttribute('aria-label')!);
+  it('are of the values, and not of the keys they are drawn by, in a pair with no row too', async () => {
+    const spec = { spec: 'view/0', query: { metrics: ['visitors'], by: ['channel', 'country'] }, layers: [{ mark: 'cell', encode: { x: 'country', y: 'channel', color: 'visitors' } }] };
+    const rows = [{ channel: 'Search', country: 'DE', visitors: 9 }, { channel: 'Search', country: null, visitors: 4 }, { channel: 'Direct', country: 'DE', visitors: 2 }];
+    const view = await drawn({ spec, result: { rows, totals: { visitors: 15 }, meta: { compare: null, notes: [] } }, catalog });
+    const names = cells(view), none = /^Search, (.+): Visitors 4$/.exec(names[1]!)![1]!;
+    expect(names).toEqual(['Search, Germany: Visitors 9', 'Search, ' + none + ': Visitors 4', 'Direct, Germany: Visitors 2', 'Direct, ' + none + ': No data']);
+    expect(none).not.toBe('null');
+    view.remove();
+  });
+});
+
 describe('a treemap\'s table', () => {
   it('has no heading with nothing in it: a treemap\'s foot is blank under its second dimension', async () => {
     const spec = all.treemap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });

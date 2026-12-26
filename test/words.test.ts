@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Catalog, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { formats, type Catalog, type Result, type Row, type Spec } from '@unified-analytics/core';
 import { ofUnbounded } from './helpers.ts';
 
 // A catalog with no visits, people or pages in it. Whatever a view says of these is said from the catalog and the query.
@@ -16,6 +16,7 @@ const catalog: Catalog = {
     day: { label: 'Day', type: 'time' },
     sku: { label: 'SKU', type: 'categorical' },
     country: { label: 'Country', type: 'categorical', values: 'country' },
+    quantile: { label: 'Quantile', type: 'number', unit: 'ratio' },
   },
 };
 const result = (totals: Result['totals'], rows: Row[] = [], range = '28d'): Result => ({ rows, totals, meta: { range, compare: null, notes: [], empty: !rows.length && range !== 'now' } });
@@ -25,6 +26,39 @@ const said = (spec: Spec, res: Result) => {
   const { plan, scene } = ofUnbounded(spec, res, spec.query, catalog);
   return { prose: plan.text, texts: scene.nodes.flatMap((n) => (n.kind === 'text' ? [n.text] : [])) };
 };
+
+// A tick, a line's end and an entry of a legend are keyed by their value written as a string, which is "null" for a value
+// that is none, a country's code and a bare number. What each says is the value's name, as its readout has it.
+describe('a value is named as its readout names it, wherever a key stands for it', () => {
+  const NONE = formats().dimension(null, catalog.dimensions.country!), COUNTRIES = ['DE', null, 'FR'], NAMES = ['Germany', NONE, 'France'], DAYS = ['2026-09-08', '2026-09-09'], SKUS = ['A-100', null];
+  const pairs = (a: string, as: Row[string][], b: string, bs: Row[string][]) => as.flatMap((x, i) => bs.map((y, j): Row => ({ [a]: x, [b]: y, revenue: 9 - i - j })));
+  const texts = (part: string, layers: Spec['layers'], by: string[], rows: Row[], totalsBy?: Result['totalsBy']) => {
+    const { scene } = ofUnbounded({ spec: 'view/0', query: { metrics: ['revenue'], by, range: '28d' }, layers: layers! }, { ...result({ revenue: 60 }, rows), ...(totalsBy && { totalsBy }) }, undefined, catalog);
+    return scene.nodes.flatMap((n) => (n.kind === 'text' && n.part === part ? [n.text] : []));
+  };
+  it('along a plot\'s axis, and each of two rows of one value', () => {
+    const bars = [{ mark: 'bar', encode: { x: 'country', y: 'revenue' } }];
+    expect(texts('x-axis', bars, ['country'], COUNTRIES.map((country, i) => ({ country, revenue: 9 - i })))).toEqual(NAMES);
+    expect(texts('x-axis', bars, ['country'], ['DE', null, 'DE', null].map((country, i) => ({ country, revenue: 9 - i })))).toEqual(['Germany', NONE, 'Germany', NONE]);
+  });
+  it('at the ends of a plot\'s lines, and in its legend', () => {
+    const lines = [{ mark: 'line', encode: { x: 'day', y: 'revenue', color: 'country' } }], rows = pairs('day', DAYS, 'country', COUNTRIES);
+    for (const part of ['labels', 'legend']) expect(texts(part, lines, ['day', 'country'], rows), part).toEqual(NAMES);
+    // A share is a percentage and a day a date there, as on an axis of their own.
+    expect(texts('legend', [{ mark: 'line', encode: { x: 'day', y: 'revenue', color: 'quantile' } }], ['day', 'quantile'], pairs('day', DAYS, 'quantile', [0.5, 0.95]))).toEqual(['50%', '95%']);
+    expect(texts('legend', [{ mark: 'bar', encode: { x: 'sku', y: 'revenue', color: 'day' } }], ['sku', 'day'], pairs('sku', ['A-100'], 'day', DAYS))).toEqual(['Sep 8', 'Sep 9']);
+  });
+  it('in the legend of a list\'s divided rows, for a value the rows have and one only the engine\'s totals do', () => {
+    const bars = [{ mark: 'bar', stack: 'zero' as const, encode: { y: 'sku', x: 'revenue', color: 'country' } }], totalsBy = { sku: SKUS.map((sku, i) => ({ sku, revenue: 24 - i })), country: [...COUNTRIES, 'IT'].map((country, i) => ({ country, revenue: 20 - i })) };
+    expect(texts('legend', bars, ['sku', 'country'], pairs('sku', SKUS, 'country', COUNTRIES), totalsBy)).toEqual([...NAMES, 'Italy']);
+    expect(texts('legend-top', bars, ['sku', 'country'], pairs('sku', SKUS, 'country', COUNTRIES), totalsBy)[0]).toMatch(/^Germany /);
+  });
+  it('along both axes of a grid', () => {
+    const cells = [{ mark: 'cell', encode: { x: 'country', y: 'sku', color: 'revenue' } }], rows = pairs('sku', SKUS, 'country', COUNTRIES);
+    expect(texts('x-axis', cells, ['sku', 'country'], rows)).toEqual(NAMES);
+    expect(texts('y-axis', cells, ['sku', 'country'], rows)).toEqual(['A-100', NONE]);
+  });
+});
 
 // [what it is, the spec, the result, the prose, and what the scene must say among its texts]
 const cases: [string, Spec, Result, string, string[]][] = [

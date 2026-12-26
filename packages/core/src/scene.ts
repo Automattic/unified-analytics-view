@@ -475,7 +475,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
   // Whether any layer paints its series apart. Only that spends the series colours, so only that is held to their count, and has a legend.
   const painted = layers.some((l) => paintedOf(catalog, l, xField));
   if (painted && series.length > SERIES) throw new Error(tooManySeries('Splitting by "' + split + '"', series.length, 'series'));
-  const isTime = catalog.dimensions[xField]!.type === 'time';
+  const isTime = catalog.dimensions[xField]!.type === 'time', named = nameOf(catalog, F, result, xField);
   // A bar with a metric on size is a column as wide as its x's share of the engine's total of that metric. The columns
   // then stand edge to edge at widths of their own, so x is no band: every node carries its own place, as on a linear x.
   const wide = layers.map((l) => (l.mark === 'bar' ? l.encode!.size : undefined)).find((f): f is string => typeof f === 'string');
@@ -595,7 +595,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
       // A date's first and last labels stand inward from their rows, and so does a category's where its row is at an end of
       // the plot, as a point's is: centred there, half of it would be past the edge. A band's middle is inside the plot.
       const cx = unit.cx(keys[i]!), anchor = isTime ? (j === 0 ? 'start' : j === idx.length - 1 ? 'end' : 'middle') : cx <= 0 ? 'start' : cx >= 1 ? 'end' : 'middle';
-      nodes.push(axisTick('x-axis', keys[i]!, cx, isTime ? F.time(said.get(keys[i]!)!) : said.get(keys[i]!)!, { row: keys[i]!, anchor, rank, says: isTime ? 'tick' : 'name' }));
+      nodes.push(axisTick('x-axis', keys[i]!, cx, isTime ? F.time(said.get(keys[i]!)!) : named(said.get(keys[i]!)!), { row: keys[i]!, anchor, rank, says: isTime ? 'tick' : 'name' }));
     });
   }
   const ids = layerKeys(layers), ends = new Map<string, number>();
@@ -685,10 +685,11 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     // Both keys to the series, each in its own part, as a band has. The plan names one in `parts`; a fit rule swaps them.
     // A label sits beside the plot at the height its line ends. Two lines that end close have labels that collide:
     // that is the painter's to see to, since only it knows how tall a label is (reference, Open 5).
+    const name = nameOf(catalog, F, result, split!);
     series.forEach((s, j) => {
-      if (ends.has(s)) nodes.push({ key: 'label:' + s, part: 'labels', kind: 'text', series: s, y: ends.get(s)!, text: s, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'series.' + (j + 1), layer: 'guide', says: 'name' });
+      if (ends.has(s)) nodes.push({ key: 'label:' + s, part: 'labels', kind: 'text', series: s, y: ends.get(s)!, text: name(s), anchor: 'start', baseline: 'middle', font: 'tick', paint: 'series.' + (j + 1), layer: 'guide', says: 'name' });
     });
-    nodes.push(...seriesLegend(series));
+    nodes.push(...seriesLegend(series, name));
   } else if (several) {
     // The same two keys, for metrics: an entry each, named by its label, and a label where its line ends.
     measures.forEach((f) => {
@@ -939,10 +940,10 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   if (painted) {
     // Both keys to the series, each in its own part, as a band has: a swatch and a name for each, and one line that
     // names the series with the most, in its colour, by the engine's totals. The plan names one in `parts`.
-    const name = (s: unknown) => F.dimension(s as string, catalog.dimensions[split!]!), f = layers.find((l) => spans.has(l))!.encode!.x as string, by = result.totalsBy && result.totalsBy[split!];
+    const name = nameOf(catalog, F, result, split!), f = layers.find((l) => spans.has(l))!.encode!.x as string, by = result.totalsBy && result.totalsBy[split!];
     nodes.push(...seriesLegend(series, name));
     const top = by && leader(result, split!, f);
-    if (top) nodes.push({ key: 'legend-top', part: 'legend-top', kind: 'text', series: str(top, split!), text: name(top[split!]) + ' ' + portion(F, num(top, f), result.totals[f], metricOf(catalog, f)!), anchor: 'start', font: 'label', paint: 'series.' + (series.indexOf(str(top, split!)) + 1), layer: 'guide' });
+    if (top) nodes.push({ key: 'legend-top', part: 'legend-top', kind: 'text', series: str(top, split!), text: name(str(top, split!)) + ' ' + portion(F, num(top, f), result.totals[f], metricOf(catalog, f)!), anchor: 'start', font: 'label', paint: 'series.' + (series.indexOf(str(top, split!)) + 1), layer: 'guide' });
   }
   return { nodes, rows: items.map((i) => i.k), ...(split && (painted ? { series } : { detail: series })), ...(beside && { track: 'beside' as const }) };
 }
@@ -988,9 +989,16 @@ const legendEntry = (k: string, of: { row?: string; series?: string }, text: str
   { key: 'swatch:' + k, part: 'legend', kind: 'rect', ...of, paint, layer: 'data' },
   { key: 'legend:' + k, part: 'legend', kind: 'text', ...of, text, anchor: 'start', baseline: 'middle', font: 'label', paint: 'ink', layer: 'guide' },
 ];
+/** What the value a key stands for is called, for a dimension whose values are drawn by their keys. A key is the value
+ * as a string, so none is "null" there and a share a bare number: the value itself is found, in the rows or the
+ * engine's totals, and is said as its readout says it. */
+const nameOf = (catalog: Catalog, F: Formats, result: Result, f: string) => {
+  const held = new Map([...result.rows, ...((result.totalsBy && result.totalsBy[f]) || [])].map((r) => [str(r, f), r[f]])), dim = catalog.dimensions[f]!;
+  return (key: string): string => F.dimension(held.has(key) ? held.get(key) : key, dim);
+};
 // The legend of a plot or of rows split into series that are painted apart: an entry for each, in the series' own
 // order, which is the order of their paints. An entry has no value: a series is read against the axis.
-const seriesLegend = (series: string[], name: (s: string) => string = (s) => s): SceneNode[] => series.flatMap((s, j) => legendEntry(s, { series: s }, name(s), 'series.' + (j + 1)));
+const seriesLegend = (series: string[], name: (s: string) => string): SceneNode[] => series.flatMap((s, j) => legendEntry(s, { series: s }, name(s), 'series.' + (j + 1)));
 // The legends of a whole split by colour, for a band and for a circle of arcs: both of them, each in its own part.
 // The plan names one in `parts`; a fit rule swaps them.
 // A segment is named as the readout names it, so a day is "Sep 29".
@@ -1264,7 +1272,7 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   // Every sixth label stays, and the rest are ranked to be given up where they would meet: every third goes last.
   const rank = (i: number) => (i % 6 ? (i % 3 ? 2 : 1) : 0);
   const end = (f: string, v: string) => result.rows.find((r) => String(r[f]) === v)?.[f + '@end'];
-  const tick = (f: string, v: string) => F.dimension(v, catalog.dimensions[f]!);
+  const names = new Map([xf, yf].flatMap((f) => (f == null ? [] : [[f, nameOf(catalog, F, result, f)] as const]))), tick = (f: string, v: string) => names.get(f)!(v);
   // Down the side a bin's label is the bin, start to end. Along the foot there is no room for that, and a bin is read
   // as on any binned axis: an edge at each end of it.
   if (yf != null) ys.forEach((y, j) => nodes.push(axisTick('y-axis', y, 1 - (j + 0.5) / ny, end(yf, y) == null ? tick(yf, y) : F.bin(y, end(yf, y), catalog.dimensions[yf]), { rank: rank(j), says: saysOf(catalog, yf) })));

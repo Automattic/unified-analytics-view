@@ -123,12 +123,15 @@ export const matrix: LayoutPainter = {
     const dots = new Map(marks.filter((n) => n.kind === 'circle').map((n) => [n.pair!.join('\n'), n as CircleNode])), filled = marks.some((n) => n.kind === 'rect');
     const by = new Map<string, (RectNode | CircleNode)[]>();
     for (const n of marks) if ((n.kind === 'rect') === filled) by.set(n.pair![1], (by.get(n.pair![1]) ?? []).concat(n));
+    // A pair with no row is named by its two values. A key is a value written as a string, "null" for one that is none, so
+    // the value is found again by it, in the rows or in the engine's totals.
+    const valuesOf = (f?: string) => new Map((f == null ? [] : [...data.result.rows, ...(data.result.totalsBy?.[f] ?? [])]).map((r) => [String(r[f!]), r[f!]])), across = valuesOf(xf), down = valuesOf(yf);
     // A row of the grid has no node in the scene, so it is keyed here by its dimension value. It takes no box of its own.
     const line = (y: string): RectNode => ({ key: 'row:' + y, part: 'plot', kind: 'rect', paint: 'ink', layer: 'data' });
     keyed(cells, ys.map(line), () => 'div', (el, r) => {
       attr(el, 'role', 'row');
       keyed(el, by.get(r.key.slice(4)) ?? [], () => 'i', (c, n) => {
-        const [x, y] = n.pair!, cx = xs.indexOf(x), cy = ys.indexOf(y), row = at.get(x + '\n' + y), dot = dots.get(x + '\n' + y);
+        const [kx, ky] = n.pair!, cx = xs.indexOf(kx), cy = ys.indexOf(ky), row = at.get(kx + '\n' + ky), dot = dots.get(kx + '\n' + ky), x = across.get(kx), y = down.get(ky);
         prop(c, '--uav-cx', cx + 1); prop(c, '--uav-cy', cy + 1);
         attr(c, 'data-dot', dot ? (dot === n ? 'alone' : 'over') : null); prop(c, '--uav-size', dot?.size); prop(c, '--uav-dot', dot && dot !== n ? nodePaint(dot) : null);
         attr(c, 'role', 'gridcell'); attr(c, 'id', id(cx, cy));

@@ -317,6 +317,15 @@ const binRow = (d: string, i: number): Row => { const w = d === 'load_time' ? LO
 /** The engine's total of each field over some rows: none where no row has a value of it, which is not a total of nothing. */
 const sumBy = (rows: Row[], fields: string[]): Row => Object.fromEntries(fields.map((f) => [f, rows.some((r) => r[f] != null) ? rows.reduce((s, r) => s + ((r[f] as number) || 0), 0) : null]));
 
+/* The first `limit` of a dimension's rows, and what the ones past it come to, as an engine says it: the figure of each
+ * metric that adds up over rows, and none for one that does not. A limit that leaves nothing out has nothing to say.
+ * ponytail: a rate over the rows left out is no sum of theirs, and an engine with events has it. Nor does the fixture
+ * say it of a table in an order of its own, whose rows may hold one another as a funnel's steps do, or of a pair. */
+function cut(rows: Row[], limit: number | undefined, fields: string[]): Pick<Result, 'rows' | 'other'> {
+  const past = limit ? rows.slice(limit) : [], adds = fields.filter((f) => catalog.metrics[f.split('@')[0]!]?.rangeTotal);
+  return past.length ? { rows: rows.slice(0, limit), other: { ...Object.fromEntries(fields.map((f) => [f, null])), ...sumBy(past, adds) } } : { rows };
+}
+
 /* A query with `where`. The fixture counts no events, so it has none to filter, and it answers by the pairs it already
  * makes: a dimension the query is not by is asked for beside the ones it is, the rows that hold are kept, and what is
  * left is added up by what the query is by. So a filter agrees with the query by the same dimension, row for row.
@@ -364,7 +373,7 @@ function filtered(q: Query, scenario: Scenario): Result {
         if (f === 'pageviews') r[f + '@cumulative'] = Math.round((held[f] = (held[f] || 0) + (r[f] as number)) / (totals[f] as number) * 1e4) / 1e4;
       }));
     }
-    return { rows: by.length && categorical(by[0]!) && limit ? rows.slice(0, limit) : rows, totals, meta };
+    return { ...cut(rows, by.length && categorical(by[0]!) ? limit : undefined, fields), totals, meta };
   }
   const first = (d: string) => { const rs = along(d), names = categorical(d) && limit ? most(rs).slice(0, limit).map((r) => r[d]) : null; return names ? rs.filter((r) => names.indexOf(r[d]) >= 0) : rs; };
   const totalsBy = { [by[0]!]: first(by[0]!), [by[1]!]: first(by[1]!) };
@@ -516,7 +525,8 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   if (dims.indexOf('date.day') >= 0) meta.notes.push(inProgressNote('day'));
   const m0 = metrics[0]!;
   // A categorical dimension is ranked by the first metric, and `limit` keeps its first values. Days and bins keep their own order.
-  const top = (rs: Row[]) => { const ranked = rs.slice().sort((a, b) => (b[m0] as number) - (a[m0] as number)); return q.limit ? ranked.slice(0, q.limit) : ranked; };
+  const most = (rs: Row[]) => rs.slice().sort((a, b) => (b[m0] as number) - (a[m0] as number)), top = (rs: Row[]) => most(rs).slice(0, q.limit || undefined);
+  const fields = metrics.flatMap((m) => (wantPrev ? [m, m + '@previous'] : [m]));
   // A page's rank by page views is the engine's too, counted before any limit.
   // ponytail: it comes only with a query that compares. A query has no way to ask for a companion, and the first six
   // samples must come back as they were. When the contract can ask, this is asked for.
@@ -526,15 +536,18 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
     // Asked by its second dimension too, a row is still one value of the first: each falls under one value of the second, which has no total of these.
     return split ? { rows: kept, totals, totalsBy: { [by!]: kept, [split]: [...new Set(kept.map((r) => r[split]))].map((v) => ({ [split]: v, ...Object.fromEntries(metrics.map((m) => [m, null])) })) }, meta } : { rows: kept, totals, meta };
   }
-  // A dimension in an order of its own keeps it, as days and bins do.
-  if (dims.length < 2) return { rows: !by ? rows : catalog.dimensions[by]!.type !== 'categorical' ? rowsBy(by) : OWN_ORDER.indexOf(by) >= 0 || ORDERED.indexOf(by) >= 0 ? rowsBy(by).slice(0, q.limit || undefined) : ranked(top(rowsBy(by))), totals, meta };
+  // A dimension in an order of its own keeps it, as days and bins do. A limit is of a category's values, and of no days or bins.
+  if (dims.length < 2) {
+    if (!by) return { rows, totals, meta };
+    const all = rowsBy(by), named = catalog.dimensions[by]!.type === 'categorical', own = !named || OWN_ORDER.indexOf(by) >= 0 || ORDERED.indexOf(by) >= 0;
+    return { ...cut(own ? all : ranked(most(all)), named ? q.limit : undefined, fields), totals, meta };
+  }
 
   // Two dimensions: one row per pair. Each value of the outer one is divided among the inner one's, unevenly from one
   // to the next, so every pair adds up to the outer row it came from. Time, when it is there, is the outer one, and so are bins.
   // ponytail: a total by the inner dimension is the sum of its pairs, and is not held to what a query by it alone returns.
   const [outer, inner] = isTime(dims[1]!) || isBinned(dims[1]!) ? [dims[1]!, dims[0]!] : [dims[0]!, dims[1]!];
   if (dims.indexOf('section') >= 0 && dims.indexOf('page') >= 0 && outer !== 'section') throw new Error('The fixture has pages inside sections. Query by section and then page: ["section", "page"].');
-  const fields = metrics.flatMap((m) => (wantPrev ? [m, m + '@previous'] : [m]));
   // A section's own pages, where the two are a hierarchy. Otherwise every value of the inner dimension, under every outer one.
   const nested = outer === 'section' && inner === 'page', all: [string, number][] = nested ? Object.values(SECTION_PAGES).flat() : inner === 'page' ? PAGES.map((p) => [p.page, p.visitors]) : MIX[inner]!.map((c) => [c[0], c[1]]);
   const uneven = seeded(days + 97), outerRows = rowsBy(outer);
@@ -622,6 +635,9 @@ export const moreSamples: Record<string, { label: string; spec: Spec }> = {
             layers: [{ mark: 'area', encode: { x: 'load_time', y: 'pageviews@density' }, role: 'context' }, { mark: 'line', encode: { x: 'load_time', y: 'pageviews@density' } }] } },
   league:  { label: 'League table: pages, with their change', spec: { spec: 'view/0', title: 'Top pages', query: { metrics: ['pageviews'], by: ['page'], range: '28d', compare: 'previous', limit: 8 },
             layers: [{ mark: 'text', encode: { y: 'page', text: 'pageviews@rank' }, role: 'context' }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, series: 'delta', align: 'end' }] } },
+  // The one sample whose limit leaves rows out: under them a list says what the rest come to, by the engine's own figure (`other`).
+  others:  { label: 'List cut to its first five: pages and their change, with what the rest come to', spec: { spec: 'view/0', title: 'Top five pages', query: { metrics: ['pageviews'], by: ['page'], range: '28d', compare: 'previous', limit: 5 },
+            layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, series: 'delta', align: 'end' }] } },
   conversions: { label: 'Columns: count, rate and value by event', spec: { spec: 'view/0', title: 'Conversions', query: { metrics: ['conversions', 'conversion_rate', 'conversion_value'], by: ['event'], range: '28d' },
             layers: [{ mark: 'bar', encode: { y: 'event', x: 'conversions' } }, { mark: 'text', encode: { y: 'event', text: 'event' } }, { mark: 'text', encode: { y: 'event', text: 'conversions' }, align: 'end' },
                      { mark: 'text', encode: { y: 'event', text: 'conversion_rate' }, align: 'end' }, { mark: 'text', encode: { y: 'event', text: 'conversion_value' }, align: 'end' }] } },

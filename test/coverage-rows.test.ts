@@ -81,6 +81,22 @@ describe('columns', () => {
   });
 });
 
+/* The engine says what a limit left out (`Result.other`). */
+describe('what a limit left out', () => {
+  const cut = moreSamples.others!.spec, result = runQuery(cut.query);
+  it('the fixture says it as an engine does: what the values past the limit come to, where a metric adds up over them, and no figure where it does not', () => {
+    const past = runQuery({ ...cut.query, limit: undefined }).rows.slice(5), come = (f: string) => past.reduce((s, r) => s + ((r[f] as number) || 0), 0);
+    expect(past.length).toBe(3);
+    expect(result.other).toEqual({ pageviews: come('pageviews'), 'pageviews@previous': come('pageviews@previous') });
+    expect(result.other).toEqual({ pageviews: 1355, 'pageviews@previous': 890 });
+    expect(runQuery({ ...conversions.query, limit: 4 }).other).toEqual({ conversions: 294, conversion_rate: null, conversion_value: 10860 });
+    // Filtered, it is of what the filter left. And a limit that leaves nothing out has nothing to say.
+    const where = { device: 'Mobile' }, some = runQuery({ metrics: ['pageviews'], by: ['page'], where }).rows;
+    expect(runQuery({ metrics: ['pageviews'], by: ['page'], limit: 5, where }).other).toEqual({ pageviews: some.slice(5).reduce((s, r) => s + (r.pageviews as number), 0) });
+    for (const q of [league.query, { ...cut.query, limit: undefined }, { metrics: ['pageviews'], by: ['page', 'device'], limit: 2 }]) expect(runQuery(q)).not.toHaveProperty('other');
+  });
+});
+
 describe('a delta per row', () => {
   it('says the row\'s change as the tldr value\'s delta does, painted by the metric\'s polarity', () => {
     const { ratio, plan } = run(league, 346), cells = ratio.nodes.filter((n) => /^primary:text#3:/.test(n.key)) as unknown as { text: string; paint: string; rank: number; font: string }[];

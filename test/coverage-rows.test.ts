@@ -98,6 +98,9 @@ describe('what a limit left out', () => {
     const where = { device: 'Mobile' }, some = runQuery({ metrics: ['pageviews'], by: ['page'], where }).rows;
     expect(runQuery({ metrics: ['pageviews'], by: ['page'], limit: 5, where }).other).toEqual({ pageviews: some.slice(5).reduce((s, r) => s + (r.pageviews as number), 0) });
     for (const q of [league.query, { ...cut.query, limit: undefined }, { metrics: ['pageviews'], by: ['page', 'device'], limit: 2 }]) expect(runQuery(q)).not.toHaveProperty('other');
+    // Nor has it a figure for a funnel's steps past a limit, filtered or not: each holds the ones after it, so what they add up to counts a visitor twice.
+    const funnel = { metrics: ['visitors'], by: ['step'], limit: 2 }, steps = runQuery({ ...funnel, limit: undefined }).rows.map((r) => r.step as string);
+    for (const q of [funnel, { ...funnel, where: { step: steps } }]) { const r = runQuery(q); expect(r.rows.map((x) => x.step)).toEqual(steps.slice(0, 2)); expect(r).not.toHaveProperty('other'); }
   });
   it('a list closes with a note of it: the word under the labels, and a figure under each column, said as a row says its own', () => {
     const { ratio, plan } = run(cut, 346), line = { part: 'note', kind: 'text', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' };

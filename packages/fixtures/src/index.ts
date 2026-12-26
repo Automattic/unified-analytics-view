@@ -321,9 +321,10 @@ const sumBy = (rows: Row[], fields: string[]): Row => Object.fromEntries(fields.
  * metric that adds up over rows, and none for one that does not. A limit that leaves nothing out has nothing to say.
  * ponytail: a rate over the rows left out is no sum of theirs, and an engine with events has it. Nor does the fixture
  * say it of a table in an order of its own, whose rows may hold one another as a funnel's steps do, or of a pair. */
-function cut(rows: Row[], limit: number | undefined, fields: string[]): Pick<Result, 'rows' | 'other'> {
-  const past = limit ? rows.slice(limit) : [], adds = fields.filter((f) => catalog.metrics[f.split('@')[0]!]?.rangeTotal);
-  return past.length ? { rows: rows.slice(0, limit), other: { ...Object.fromEntries(fields.map((f) => [f, null])), ...sumBy(past, adds) } } : { rows };
+function cut(rows: Row[], limit: number | undefined, fields: string[], by = ''): Pick<Result, 'rows' | 'other'> {
+  const kept = rows.slice(0, limit || undefined), past = rows.slice(kept.length), adds = fields.filter((f) => catalog.metrics[f.split('@')[0]!]?.rangeTotal);
+  if (!past.length || TABLES[by]?.ranked === false) return { rows: kept };
+  return { rows: kept, other: { ...Object.fromEntries(fields.map((f) => [f, null])), ...sumBy(past, adds) } };
 }
 
 /* A query with `where`. The fixture counts no events, so it has none to filter, and it answers by the pairs it already
@@ -373,7 +374,7 @@ function filtered(q: Query, scenario: Scenario): Result {
         if (f === 'pageviews') r[f + '@cumulative'] = Math.round((held[f] = (held[f] || 0) + (r[f] as number)) / (totals[f] as number) * 1e4) / 1e4;
       }));
     }
-    return { ...cut(rows, by.length && categorical(by[0]!) ? limit : undefined, fields), totals, meta };
+    return { ...cut(rows, by.length && categorical(by[0]!) ? limit : undefined, fields, by[0]), totals, meta };
   }
   const first = (d: string) => { const rs = along(d), names = categorical(d) && limit ? most(rs).slice(0, limit).map((r) => r[d]) : null; return names ? rs.filter((r) => names.indexOf(r[d]) >= 0) : rs; };
   const totalsBy = { [by[0]!]: first(by[0]!), [by[1]!]: first(by[1]!) };
@@ -540,7 +541,7 @@ export function runQuery(q: Query, scenario: Scenario = 'typical'): Result {
   if (dims.length < 2) {
     if (!by) return { rows, totals, meta };
     const all = rowsBy(by), named = catalog.dimensions[by]!.type === 'categorical', own = !named || OWN_ORDER.indexOf(by) >= 0 || ORDERED.indexOf(by) >= 0;
-    return { ...cut(own ? all : ranked(most(all)), named ? q.limit : undefined, fields), totals, meta };
+    return { ...cut(own ? all : ranked(most(all)), named ? q.limit : undefined, fields, by), totals, meta };
   }
 
   // Two dimensions: one row per pair. Each value of the outer one is divided among the inner one's, unevenly from one

@@ -210,6 +210,17 @@ describe('the element, in a document', () => {
       expect(await listed(spec, gap), order.join()).toEqual(await listed(spec, whole));
     }
   });
+  it('names a value with no name in every cell of its row, and at the head of its row in the table', async () => {
+    const spec = all.heatmap!.spec as Spec, [x, y] = spec.query.by as [string, string], result = structuredClone(runQuery(spec.query, 'typical')), was = result.totalsBy![y]![1]![y];
+    for (const r of [...result.rows, ...result.totalsBy![y]!]) if (r[y] === was) r[y] = null;
+    const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    const names = [...root.querySelectorAll('[role="gridcell"]')].map((el) => el.getAttribute('aria-label')!);
+    expect(names.filter((n) => /null/.test(n))).toEqual([]);
+    expect(names.filter((n) => /Unknown/.test(n)).length).toBe(result.totalsBy![x]!.length);
+    view.toggleAttribute('table', true); await again;
+    expect([...root.querySelectorAll('.uav-table th')].filter((el) => el.textContent === 'Unknown').length).toBe(1);
+    view.remove();
+  });
   it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
     const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
     // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.

@@ -24,6 +24,8 @@ export const WORDS = {
   lastHours: { one: 'last hour', other: 'last {count} hours' }, lastMinutes: { one: 'last minute', other: 'last {count} minutes' },
   bin: '{start}–{end}', binTo: '{start} to {end}',
   nth: { one: '{n}st', two: '{n}nd', few: '{n}rd', other: '{n}th' },
+  // A value of a dimension the engine sent no name for, null or an empty string. A dash is a figure there is none of.
+  unknown: 'Unknown',
   // The number's note, the key to a unit's glyphs, and what stands in for marks with nothing to draw.
   sumOfDaily: 'Sum of daily counts', target: 'Target {value}', top: 'Top: {name}', eachIs: 'Each is {value}',
   nothingYet: '{metric}: nothing yet', nothingInPeriod: '{metric}: nothing in this period yet',

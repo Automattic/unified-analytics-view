@@ -106,7 +106,7 @@ interface Draw {
   unit: ReturnType<typeof xScale> & { span?: (k: string) => number };
   /** A value on x, as a ratio of the plot's width, where x is linear. */
   xv?: ((n: number) => number) | undefined;
-  /** What a row says of a field: a metric's value in its unit, and anything else as itself. */
+  /** What a row says of a field: a metric's value in its unit, and anything else as itself. A value with no name says so, and a figure there is none of says nothing. */
   say: (r: Row, f: string) => string;
   /** The plot sets one metric against another, and its dots are a part of their own, `points`. */
   points?: boolean;
@@ -138,7 +138,7 @@ interface Draw {
 }
 type MarkFn = (l: Layer, d: Draw) => SceneNode[];
 /** What a row says of a field, in a catalog's terms. */
-const sayOf = (catalog: Catalog, F: Formats): Draw['say'] => (r, f) => { const M = metricOf(catalog, f); return typeof r[f] !== 'number' ? String(r[f]) : F.metric(r[f] as number, M); };
+const sayOf = (catalog: Catalog, F: Formats): Draw['say'] => (r, f) => { const v = r[f]; return v == null || v === '' ? (catalog.dimensions[f] ? F.say('unknown') : '') : typeof v === 'number' ? F.metric(v, metricOf(catalog, f)) : String(v); };
 /** A mark's key and what it came from: its layer, its row, and its series where the row has one of it for each. */
 const markOf = (id: string, k: string, series?: string) => ({ key: id + ':' + k + (series == null ? '' : ':' + series), row: k, ...(series != null && { series }) });
 /** A field's definition: its own, where the catalog has one under its whole name, and for a companion with none the
@@ -316,8 +316,9 @@ const label: MarkFn = (l, { id, series, role, rows, k, unit, ends, size, say, of
   const { y, text: f } = l.encode || {};
   // In a plot a label sits at its row's value on y. Where the space says what a mark is known by, it says where it stands as well.
   if (typeof f !== 'string' || (!of && typeof y !== 'string')) throw new Error('A "text" layer in a plot needs a field on y, for where each label sits, and one on text, for what it says: for example { "x": "<a metric>", "y": "<a metric>", "text": "<the dimension>" }.');
-  const by = size ? size.field : rank ?? (y as string), order = rows.slice().sort((a, b) => num(b, by) - num(a, by));
-  return rows.map((r): TextNode => ({ ...(of ? of(r) : markOf(id, k(r), series)), part: 'point-labels', kind: 'text', x: unit.cx(k(r)), y: ends(r)[1], text: say(r, f),
+  // A row with nothing to say has no label: a figure there is none of, at a point as in a grid and on a map.
+  const told = rows.filter((r) => say(r, f)), by = size ? size.field : rank ?? (y as string), order = told.slice().sort((a, b) => num(b, by) - num(a, by));
+  return told.map((r): TextNode => ({ ...(of ? of(r) : markOf(id, k(r), series)), part: 'point-labels', kind: 'text', x: unit.cx(k(r)), y: ends(r)[1], text: say(r, f),
     anchor: 'middle', font: 'tick', paint: 'ink', halo: true, rank: order.indexOf(r) + 1, layer: 'guide', role, says: typeof r[f] === 'number' ? 'value' : 'name' }));
 };
 const RUG = 0.05;    // how far up the plot a stroke of a rug stands
@@ -755,7 +756,7 @@ function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string;
   const f = l.encode!.text as string, M = metricOf(catalog, f), D = catalog.dimensions[f];
   // A dimension is said as the readout says it, so a day is "Sep 29", and a companion in its metric's unit where the
   // catalog has no entry for it, as it is said (Decided 35).
-  if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : String(r[f]), paint: 'ink' };
+  if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : r[f] == null ? F.fmt(null) : String(r[f]), paint: 'ink' };
   // The row's change, as the tldr value's delta says the total's. A row with nothing before it has a dash: a column has no room for the words.
   const d = F.delta(num(r, f), r[f + '@previous'] as number | null | undefined, M.polarity);
   return { text: d.state === 'none' ? '–' : d.text, paint: d.paint };
@@ -1303,7 +1304,7 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   for (const i of sharedAt) {
     const own = layers[i]!, f = own.encode?.text;
     nodes.push(...GRID_MARKS[own.mark]!(own, {
-      id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows: rows.filter((r) => typeof f !== 'string' || r[f] != null), say: sayOf(catalog, F), v: (n) => n,
+      id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows, say: sayOf(catalog, F), v: (n) => n,
       k: (r) => of(r, xf) + '\n' + of(r, yf), unit: { x: (k) => xs.indexOf(k.split('\n')[0]!) / nx, w: 1 / nx, cx: (k) => (xs.indexOf(k.split('\n')[0]!) + 0.5) / nx },
       ends: (r) => { const t = 1 - (ys.indexOf(of(r, yf)) + 0.5) / ny; return [t, t]; },
       of: (r) => ({ key: ids[i] + ':' + of(r, xf) + ':' + of(r, yf), pair: [of(r, xf), of(r, yf)] }),
@@ -1401,8 +1402,7 @@ function sceneOver(layers: Layer[], name: string, mark: CustomMark, view: MarkVi
     if (own.encode?.x !== dim) throw new Error(n + ', whose places are the values of ' + JSON.stringify(dim) + '. Encode { "x": ' + JSON.stringify(dim) + ' } on it, as the "' + name + '" layer does.');
     if (typeof f !== 'string') throw new Error(n + ' with nothing on text, so it has nothing to say. Encode what each place should say there, for example { "x": ' + JSON.stringify(dim) + ', "text": ' + JSON.stringify(view.query.metrics[0]) + ' }.');
     if (first !== i) throw new Error(n + ', and layer ' + (first + 1) + ' is one already: a place has room for one. Remove one of the two.');
-    // A row says something where it has something to say and its value has a place.
-    const rows = view.result.rows.filter((r) => r[f] != null && r[dim] != null && place(key(r)));
+    const rows = view.result.rows.filter((r) => r[dim] != null && place(key(r)));   // a row whose value has a place
     return OVER_MARKS[own.mark]!(own, { id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows, say: sayOf(view.catalog, view.formats), v: (x) => x, k: key, rank: f,
       unit: { x: (k) => place(k)!.x, w: 0, cx: (k) => place(k)!.x }, ends: (r) => { const y = place(key(r))!.y; return [y, y]; }, of: (r) => ({ key: ids[i] + ':' + key(r), row: key(r) }) });
   });

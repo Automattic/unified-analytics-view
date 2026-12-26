@@ -306,12 +306,13 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   checkResult(result);
   checkValues(rest.query, result, catalog);                              // of the whole answer, so a row is named by its place in it
   // The engine's total for a value: its row of totalsBy where the query has a second dimension, and its own row where it has none.
-  const whole = result.totalsBy && result.totalsBy[f], values = [...new Set([...(whole || []), ...result.rows].map((r) => String(r[f])))], F = formats(rules.locale, rules.words);
-  if (!values.length) return [{ key: '', label: dim.label, spec, result }];
-  const views = values.map((v): Facet => {
+  const whole = result.totalsBy && result.totalsBy[f], values = new Map([...(whole || []), ...result.rows].map((r) => [String(r[f]), r[f]])), F = formats(rules.locale, rules.words);
+  if (!values.size) return [{ key: '', label: dim.label, spec, result }];
+  const views = [...values].map(([v, value]): Facet => {
     const rows = result.rows.filter((r) => String(r[f]) === v), total = (by.length > 1 ? whole && whole.find((r) => String(r[f]) === v) : rows[0]) || {};
     const totals = Object.fromEntries(Object.keys(result.totals).map((m) => [m, typeof total[m] === 'number' ? (total[m] as number) : null]));
-    return { key: v, label: F.dimension(v, dim), spec: { ...spec, title: F.dimension(v, dim) }, result: { rows, totals, meta: rows.length ? result.meta : { ...result.meta, empty: true } } };   // a value the result has no rows for says so
+    const label = F.dimension(value, dim);
+    return { key: v, label, spec: { ...spec, title: label }, result: { rows, totals, meta: rows.length ? result.meta : { ...result.meta, empty: true } } };   // a value the result has no rows for says so
   });
   const domains = widest(() => views.forEach((v) => buildScene(resolve(v.spec, v.result, catalog, rules, presets), expand(v.spec, presets).query, v.result, catalog)));
   for (const v of views) v.result.domains = domains;

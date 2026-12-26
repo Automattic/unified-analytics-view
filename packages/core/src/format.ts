@@ -98,7 +98,8 @@ export interface Formats {
    * "2m 05s", bytes as "1.2 MB". `compact` is always the short form, and `exact` never is: a table cell, where the digits matter. */
   value(v: number | null | undefined, metric: MetricDef, form?: 'compact' | 'exact'): string;
   /** A dimension's value as its catalog entry sets it: a day as "Sep 8", an hour as "Sep 8, 3 PM", a country's code as its
-   * name, a category as itself. A code the engine left empty is no value, and one that is not a code is said as it came. */
+   * name, a category as itself. One the engine sent no name for, null or an empty string, is said in words ("Unknown"),
+   * since a dash is a figure there is none of. A code that is not one is said as it came. */
   dimension(v: Row[string], dim: DimensionDef): string;
   /** A bin by both its ends: "10–20", and in words where an end is below zero, since a dash there reads as a sign. */
   bin(start: Row[string], end: Row[string], dim?: DimensionDef): string;
@@ -219,7 +220,7 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   const time: Formats['time'] = (iso) => { const { t, form } = timeOf(iso); return (form === 'year' ? YF : form === 'month' ? MF : form === 'hour' ? HF : DF).format(t); };
   // Not a method reaching through `this`: `formatBin` is this set's `bin`, taken off it and called bare.
   const dimension: Formats['dimension'] = (v, dim) => {
-    if (v == null || (dim.values && v === '')) return '–';
+    if (v == null || (v === '' && dim.type !== 'time')) return say('unknown');   // an empty string is no form of a time, and is refused as one
     if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
     // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
     if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
@@ -231,8 +232,8 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     pct: (p) => pct(p * 100),
     metric: (v, metric, compact = false) => (metric ? value(v, metric, compact ? 'compact' : undefined) : fmt(v, compact)),
     bin(start, end, dim) {
-      const of = (v: Row[string]) => (dim ? dimension(v, dim) : String(v));
-      return end == null ? of(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: of(start), end: of(end) });
+      const of = (v: Row[string]) => (dim ? dimension(v, dim) : v == null ? say('unknown') : String(v));
+      return start == null || end == null ? of(start) : say(Number(start) < 0 || Number(end) < 0 ? 'binTo' : 'bin', { start: of(start), end: of(end) });
     },
     range(r) {
       const p = rangeParts(r), count = p && { count: N1.format(p.count) };

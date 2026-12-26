@@ -55,8 +55,8 @@ describe('a time, as its string writes it', () => {
   ])('"%s" is refused, and the error names the forms that are read', (v) => {
     expect(() => time(v)).toThrow('The time ' + JSON.stringify(v) + ' is not in a form a view reads. Send a day ("2026-09-08"), a day and time ("2026-09-08T15:00:00", "2026-09-08 15:00:00", with or without an offset such as "Z" or "+02:00"), a month ("2026-09"), a year ("2026") or an ISO week ("2026-W36"), or give the dimension the type "categorical" in the catalog for its values to be written as they come.');
   });
-  it('no value is still a dash, and a category is still written as it came', () => {
-    expect(formatDimension(null, DAY)).toBe('–');
+  it('no value says so, and a category is still written as it came', () => {
+    expect(formatDimension(null, DAY)).toBe('Unknown');
     expect(formatDimension('yesterday', catalog.dimensions.page!)).toBe('yesterday');
   });
 });

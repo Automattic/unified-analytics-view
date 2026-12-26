@@ -48,7 +48,7 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
   it('a country is a code the catalog says is one, and an unknown country is null', () => {
     const { result, catalog } = adapt(answer('countries'));
     expect(catalog.dimensions.country).toEqual({ label: 'Country', type: 'categorical', values: 'country' });
-    expect(result.rows.map((r) => formatDimension(r.country, catalog.dimensions.country!)).slice(0, 6)).toEqual(['United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', '–']);
+    expect(result.rows.map((r) => formatDimension(r.country, catalog.dimensions.country!)).slice(0, 6)).toEqual(['United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 'Unknown']);
   });
   it('a comparison is laid beside each value', () => {
     const { query, result } = adapt(answer('headline'));

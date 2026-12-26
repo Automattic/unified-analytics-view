@@ -146,6 +146,10 @@ export function readoutLines(rows: Row[], total: Row | undefined, q: Query, cata
   return { head, lines: rows.map((r) => ({ series: String(r[split]), name: F.dimension(r[split], of), value: q.metrics.every((m) => r[m] == null) ? F.say('noData') : q.metrics.map((m) => F.value(r[m] as number | null, catalog.metrics[m]!)).join(', ') })) };
 }
 
+/** Where each key stands among `keys`, the first of two alike, as `indexOf` would say. It is asked for every point a
+ * plot has, so a search each time would be a hundred times the work for ten times the points. */
+const placesOf = (keys: readonly string[]): Map<string, number> => new Map(keys.map((k, i) => [k, i] as const).reverse());
+
 /** The rows of the result at each point of the scene. One each, in step, unless the plot is split into series:
  * then `x` and `split` name the two dimensions, and a point has a row per series, in the series' order, whether they
  * are painted apart (`scene.series`) or not (`scene.detail`). A point is
@@ -156,8 +160,9 @@ export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][];
   // ponytail: scene.rows and result.rows are taken to run in step, as every scene builder with no split makes them.
   if (!order.length || by.length !== 2) return { rows: keys.map((_, i) => (result.rows[i] ? [result.rows[i]!] : [])), x: by[0] };
   const x = by.find((d) => result.rows.length > 0 && keys.includes(String(result.rows[0]![d]))) ?? by[0]!, split = by.find((d) => d !== x)!;
-  const rank = (r: Row) => order.indexOf(String(r[split])), own = rowKeys(result.rows, x, split);
-  return { rows: keys.map((k) => result.rows.filter((r) => own.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
+  const places = placesOf(order), rank = (r: Row) => places.get(String(r[split])) ?? -1, own = rowKeys(result.rows, x, split), at = new Map(keys.map((k) => [k, [] as Row[]]));
+  for (const r of result.rows) at.get(own.get(r)!)?.push(r);
+  return { rows: keys.map((k) => at.get(k)!.sort((a, b) => rank(a) - rank(b))), x, split };
 }
 
 /** A value a crosshair marks at one point of a plot: how far up the plot it is, what it says, which y axis it is read
@@ -167,9 +172,10 @@ export interface CrossMark { t: number; text: string; side: 0 | 1; role?: string
 /** What each line of a plot draws at each of its rows, by row: a line's value there, in its metric's format, and where
  * the scene set it. A line is read against the axes, so these are what a crosshair says on them. A filled area says
  * nothing of its own, and neither does a bar or a dot, which wears the outline and keeps the readout.
- * `rows` are the result's at each point, as rowsAt() gives them, and `split` the dimension a split plot's series are of. */
-export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog: Catalog, split?: string, F: Formats = formats()): Map<string, CrossMark[]> {
-  const out = new Map<string, CrossMark[]>(), keys = scene.rows ?? [];
+ * `rows` are the result's at each point, as rowsAt() gives them, and `split` the dimension a split plot's series are of.
+ * With `only`, the marks of that one row: a crosshair stands at one, and a value is put in words when it is asked for. */
+export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog: Catalog, split?: string, F: Formats = formats(), only?: string): Map<string, CrossMark[]> {
+  const out = new Map<string, CrossMark[]>(), keys = scene.rows ?? [], places = only == null ? placesOf(keys) : new Map([[only, keys.indexOf(only)]]);
   if (scene.layout !== 'cartesian') return out;
   const ids = layerKeys(layers), units = unitsOf(catalog, layers), seen = new Set<string>();
   layers.forEach((l, li) => {
@@ -181,7 +187,9 @@ export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog
       if (n.kind !== 'path' || n.fill || n.part !== 'plot' || n.key.replace(/:partial(:lead)?(:.+)?$/, '') !== (n.series == null ? ids[li] : ids[li] + ':' + n.series)) continue;
       for (const p of n.points) {
         if (p.row == null) continue;                                       // where an area's ends cross, which is no row's
-        const at = rows[keys.indexOf(p.row)] ?? [], row = n.series == null ? at[0] : at.find((r) => String(r[split!]) === n.series), id = li + ':' + (n.series ?? '') + ':' + p.row;
+        const place = places.get(p.row);
+        if (place == null) continue;
+        const at = rows[place] ?? [], row = n.series == null ? at[0] : at.find((r) => String(r[split!]) === n.series), id = li + ':' + (n.series ?? '') + ':' + p.row;
         if (row?.[field] == null || seen.has(id)) continue;
         seen.add(id);
         const partial = prev ? '' : partialNote(row, F);
@@ -461,9 +469,10 @@ export function placeReadout(tip: HTMLElement, fig: HTMLElement, point: HTMLElem
 /** The interaction of one view. It listens on the body, which outlives every paint, so nothing is bound per point. */
 export class Keys {
   #host: HTMLElement; #fig: HTMLElement; #body: HTMLElement; #tip: HTMLElement;
-  #keys: string[] = []; #rows: Row[][] = []; #says: string[] = [];
-  // At each point of a plot split into series painted apart, the readout's lines, and the paint of each series.
-  #lines: (ReturnType<typeof readoutLines> | null)[] = []; #paints = new Map<string, string>();
+  // The points' keys, where each stands among them (#place), the rows at each and what each is called.
+  #keys: string[] = []; #places = new Map<string, number>(); #rows: Row[][] = []; #says: string[] = [];
+  // At a point of a plot split into series painted apart, the readout's lines, and the paint of each series.
+  #lines: ((i: number) => ReturnType<typeof readoutLines>) | null = null; #paints = new Map<string, string>();
   #at: string | null = null;
   // What the host keeps selected: a filter, and every atom whose rows all hold it is marked. The element only proposes one (#activate).
   #selected: Where | null = null;
@@ -473,8 +482,8 @@ export class Keys {
   #order: string[] = []; #series: string | null = null; #split: string | undefined; #q: Query | null = null; #catalog: Catalog | null = null; #layers: Layer[] = []; #F: Formats = formats(); #also: readonly string[] = [];
   // How the chosen point was chosen. Each has its own look, and a paint keeps the one it found.
   #how: 'keys' | 'pointer' = 'pointer';
-  // What a crosshair says at each row of a plot of lines, the dimension on x, and the crosshair once one is drawn.
-  #cross = new Map<string, CrossMark[]>(); #x: string | undefined; #crossEl: HTMLElement | null = null;
+  // What a crosshair says at a row of a plot of lines, the dimension on x, and the crosshair once one is drawn.
+  #cross: (row: string) => CrossMark[] = () => []; #x: string | undefined; #crossEl: HTMLElement | null = null;
   // Whether a drag has just been let go, so that the click it ends in is not a point's (#drag).
   #dragged = false;
   // The holders of series' keys this paint made, the filter each series that has a key is, and the series whose key is held, with how.
@@ -484,7 +493,7 @@ export class Keys {
     this.#host = host; this.#fig = fig; this.#body = body;
     this.#tip = readoutOf(fig);
     this.#tip.setAttribute('aria-hidden', 'true'); this.#tip.hidden = true;
-    const row = (e: Event) => { const k = (e.target as Element).closest?.('[data-row]')?.getAttribute('data-row'); return k != null && this.#keys.includes(k) ? k : null; };
+    const row = (e: Event) => { const k = (e.target as Element).closest?.('[data-row]')?.getAttribute('data-row'); return k != null && this.#places.has(k) ? k : null; };
     rove<{ row: string; series: string | null }>(body, {
       hit: (e) => {
         const k = row(e);
@@ -510,7 +519,7 @@ export class Keys {
           return near == null ? null : { row: points[near]!.getAttribute('data-row')!, series: null };
         }
         // In a list the series lie along the chosen row, and are the ones that row has.
-        const list = box.dataset.hits === 'y' && this.#order.length > 0, here = list ? (this.#rows[this.#keys.indexOf(this.#at ?? '')] ?? []).map((r) => String(r[this.#split!])) : this.#order;
+        const list = box.dataset.hits === 'y' && this.#order.length > 0, here = list ? (this.#rows[this.#place(this.#at)] ?? []).map((r) => String(r[this.#split!])) : this.#order;
         const series = at >= 0 && (list || box.dataset.hits === 'x') ? stepSeries(e.key, here.indexOf(this.#series ?? ''), here.length, list, getComputedStyle(box).direction === 'rtl') : null;
         if (series != null) return { row: this.#at!, series: here[series] ?? null };
         // A plot's points run from the left whatever the page, as its whole frame does (cartesian.ts), and a band's the way the page reads.
@@ -592,7 +601,7 @@ export class Keys {
     });
     body.addEventListener('pointerup', (e) => {
       if (from == null || e.pointerId !== id) return;
-      const at = (k: string | null) => this.#rows[this.#keys.indexOf(k ?? '')]?.[0], where = to != null && to !== from ? runOf(this.#x, at(from), at(to)) : null;
+      const at = (k: string | null) => this.#rows[this.#place(k)]?.[0], where = to != null && to !== from ? runOf(this.#x, at(from), at(to)) : null;
       // A press let go on the next point over, short of a drag, is a click on the point it pressed. The browser sends
       // that click to what holds the two, which is no point, so it is activated here.
       const slip = to == null && (point(e) ?? this.#under(e.clientX)) !== from ? from : null;
@@ -658,11 +667,14 @@ export class Keys {
     this.#F = F; this.#also = also;
     // A point of a plot of points is one row whatever colours it, so it is read as a row, and has no series to step through.
     const found = rowsAt(scene, q, result), { rows, x } = found, split = scene.parts?.includes('points') ? undefined : found.split, totals = (x != null && split != null && result.totalsBy?.[x]) || [];
-    this.#of = found.split; this.#keys = scene.rows ?? []; this.#rows = rows; this.#order = split == null ? [] : scene.series ?? scene.detail ?? []; this.#split = split; this.#q = q; this.#catalog = catalog; this.#layers = layers;
-    this.#x = x; this.#cross = crossMarks(scene, layers, rows, catalog, split, F);
-    this.#says = this.#keys.map((k, i) => (split == null ? readout(rows[i]![0] ?? {}, q, catalog, layers, F, also) : readoutAt(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, !scene.series, F, layers)));
+    // The engine's total at each point, the first where it sends two.
+    const total = new Map(totals.map((t) => [String(t[x!]), t] as const).reverse());
+    this.#of = found.split; this.#keys = scene.rows ?? []; this.#places = placesOf(this.#keys); this.#rows = rows; this.#order = split == null ? [] : scene.series ?? scene.detail ?? []; this.#split = split; this.#q = q; this.#catalog = catalog; this.#layers = layers;
+    this.#says = this.#keys.map((k, i) => (split == null ? readout(rows[i]![0] ?? {}, q, catalog, layers, F, also) : readoutAt(rows[i]!, total.get(k), q, catalog, x!, split, !scene.series, F, layers)));
+    // A point is named whether or not it is ever held. What is drawn at one that is held, its crosshair's words and its readout's lines, is put in words then.
+    this.#x = x; this.#cross = (row) => crossMarks(scene, layers, rows, catalog, split, F, row).get(row) ?? [];
     // A mass is in one paint, so it is said in words alone (readoutAt). Series painted apart each have a line and a swatch.
-    this.#lines = this.#keys.map((k, i) => (split == null || !scene.series ? null : readoutLines(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, F, layers)));
+    this.#lines = split == null || !scene.series ? null : (i) => readoutLines(rows[i]!, total.get(scene.rows![i]!), q, catalog, x!, split, F, layers);
     this.#paints = split == null || !scene.series ? new Map() : new Map(scene.nodes.filter((n) => n.series != null && n.layer === 'data').reverse().map((n) => [n.series!, n.paint]));
     // A series painted apart has a key, and is chosen by it where a filter can say it: by the row's own value of the split.
     const of = found.split;
@@ -689,7 +701,7 @@ export class Keys {
     // The options are named by name(), which reads what shows, so the view calls it once every view queued with it has painted.
     // Held by the keyboard, or by a mouse still over the view: no pointerover follows for an element that was kept, so a
     // point let go here would take the readout, and the next click, with it.
-    const at = this.#at, held = at != null && this.#keys.includes(at) && !!box && (box.matches(':focus') || this.#body.matches(':hover'));
+    const at = this.#at, held = at != null && this.#places.has(at) && !!box && (box.matches(':focus') || this.#body.matches(':hover'));
     // A view with no points of its own to choose, a treemap's, shows the one readout itself (chooseItem), and a paint
     // that keeps its choice has just shown it again: the keys leave it be.
     if (box || at != null || entry) this.#show(held && !this.#entry ? at : null, held && !this.#entry && this.#series != null && this.#order.includes(this.#series) ? this.#series : null);
@@ -730,7 +742,7 @@ export class Keys {
    * ponytail: by the rows a point has. A point that has only the selected series' row is wholly selected, and says so
    * as an option does, beside neighbours that name the series. */
   #named(el: Element, says: string, pair?: Row): string {
-    const held = this.#selected, of = this.#of, rows = this.#rows[this.#keys.indexOf(el.getAttribute('data-row') ?? '')] ?? [];
+    const held = this.#selected, of = this.#of, rows = held && of != null ? this.#rows[this.#place(el.getAttribute('data-row'))] ?? [] : [];
     if (!held || of == null || rows.length < 2) return says;
     const on = (pair ? [pair] : rows).filter((r) => holds(r, held));
     return on.length && (pair || on.length < rows.length) ? this.#F.say('selectedOf', { said: says, names: on.map((r) => this.#F.dimension(r[of], this.#catalog!.dimensions[of]!)).join(this.#F.say('comma')) }) : says;
@@ -742,7 +754,7 @@ export class Keys {
     for (let up = el.parentElement; up; up = up.parentElement) { const d = stood.get(up)?.(el as HTMLElement) as { row?: Row; rows?: Row[] } | undefined; if (d) return d.rows ?? (d.row ? [d.row] : []); }
     const k = el.getAttribute('data-row'), s = el.getAttribute('data-series');
     if (k == null && s == null) return [];
-    const at = k == null ? this.#rows.flat() : this.#rows[this.#keys.indexOf(k)] ?? [];
+    const at = k == null ? this.#rows.flat() : this.#rows[this.#place(k)] ?? [];
     return s == null || this.#of == null ? (k == null ? [] : at) : at.filter((r) => String(r[this.#of!]) === s);
   }
 
@@ -760,7 +772,7 @@ export class Keys {
     const shown = new Set(this.#points(box));
     attr(box, 'tabindex', shown.size ? 0 : null);
     for (const el of Array.from(box.children)) {
-      const on = shown.has(el as HTMLElement), i = on ? this.#keys.indexOf(el.getAttribute('data-row')!) : -1;
+      const on = shown.has(el as HTMLElement), i = on ? this.#place(el.getAttribute('data-row')) : -1;
       attr(el, 'role', on ? 'option' : 'presentation'); attr(el, 'id', on ? 'hit-' + i : null);
       // The point a series is chosen in keeps that series' name (#show), which a pass that only measured must not take.
       const pair = on && el.getAttribute('data-row') === this.#at ? this.#pair(i) : undefined;
@@ -770,6 +782,8 @@ export class Keys {
     this.#say();
   }
 
+  /** Where a row's key stands among the points, or -1 where it is none of theirs. */
+  #place(k: string | null): number { return this.#places.get(k ?? '') ?? -1; }
   #box(): HTMLElement | null { return this.#body.querySelector<HTMLElement>('[data-hits]'); }
   /** The points on show, in the order of the result. One a fit rule or a height limit has taken away is passed over. */
   #points(box: HTMLElement): HTMLElement[] {
@@ -801,7 +815,7 @@ export class Keys {
     this.#relay(lit, key, entry ? entry.series : series);
     if (box) attr(box, 'aria-activedescendant', (point as Element | null)?.id);
     for (const holder of this.#holders) attr(holder, 'aria-activedescendant', held.get(holder)?.id);
-    const marks = point ? this.#crossAt(key!, series) : [], i = this.#keys.indexOf(key ?? ''), pair = this.#pair(i);
+    const marks = point ? this.#crossAt(key!, series) : [], i = this.#place(key), pair = this.#pair(i);
     // A crosshair says each line's value there and no more. Where the row says more, a metric or a companion that no
     // line draws, it would be said nowhere a reader looks: the readout stands with the crosshair.
     // By field and not by count: two lines of one field say it twice, and a field neither says.
@@ -812,13 +826,13 @@ export class Keys {
     const says = pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i] ?? '';
     // The option is named by what is read out, so a series chosen inside it is announced as it is shown.
     // ponytail: the name of the option in focus changes under it. Whether a screen reader says so is not checked.
-    if (this.#order.length && box) for (const el of Array.from(box.children)) this.#call(el, el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')], el === point ? pair : undefined);
+    if (this.#order.length && box) for (const el of Array.from(box.children)) this.#call(el, el === point ? says : this.#says[this.#place(el.getAttribute('data-row'))], el === point ? pair : undefined);
     // With no point held, each has its own name again: the one a series was chosen in gives that series' up.
     if (!point || cross) return;
     // A row that has every value in writing is its own readout. The option's name above still says it to a screen reader.
     const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]);
     if (row && (point as Element).classList?.contains('uav-row') && written((point as Element).textContent ?? '', row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
-    const lines = pair ? null : this.#lines[i];
+    const lines = pair || i < 0 ? null : this.#lines?.(i);
     say(tip, !lines ? says : [el('b', lines.head), ...lines.lines.flatMap((l) => {
       const swatch = document.createElement('i'); swatchOf(swatch, 'readout');
       prop(swatch, '--uav-paint', paintVar(this.#paints.get(l.series) ?? 'series.1')); swatch.setAttribute('data-legend', '');   // a series' colour, plain where its marks are
@@ -851,7 +865,7 @@ export class Keys {
    * to read a value against, where a bar or a dot at the point wears the outline, and at the whole of a point of a
    * split plot, whose series the readout names one by one. A series chosen there has the crosshair to itself. */
   #crossAt(key: string, series: string | null): CrossMark[] {
-    const marks = this.#cross.get(key) ?? [], body = this.#body;
+    const marks = this.#cross(key), body = this.#body;
     if (!marks.length) return [];
     const shown = (sel: string) => (body.querySelector(sel)?.getClientRects().length ?? 0) > 0;
     if (!shown('.uav-x-axis') || !shown('.uav-y-axis') || body.querySelector(':is(.uav-bars, .uav-dots) > ' + IS.held)) return [];
@@ -871,7 +885,7 @@ export class Keys {
     const p = plot.getBoundingClientRect(), b = this.#body.getBoundingClientRect(), r = point.getBoundingClientRect();
     // How far the body runs to either side of the plot: the gutters the axes are in.
     const before = p.left - b.left, after = b.right - p.right, far = this.#body.querySelector('.uav-y-axis-2')?.getBoundingClientRect().width ?? 0;
-    const row = this.#rows[this.#keys.indexOf(point.getAttribute('data-row') ?? '')]?.[0], dim = this.#x == null ? undefined : this.#catalog!.dimensions[this.#x];
+    const row = this.#rows[this.#place(point.getAttribute('data-row'))]?.[0], dim = this.#x == null ? undefined : this.#catalog!.dimensions[this.#x];
     if (row && dim) {
       const name = chip(add('span', 'uav-cross-x'), 'axis'), c = parseFloat((point as HTMLElement).style.getPropertyValue('--uav-c'));
       say(name, noted(this.#F.dimension(row[this.#x!], dim), row, this.#layers, this.#catalog!));
@@ -899,7 +913,7 @@ export class Keys {
     const box = this.#box();
     if (how === 'pointer' && this.#dragged) return false;
     if (this.#at == null || (how === 'keys' && (!box || !this.#points(box).some((el) => el.getAttribute('data-row') === this.#at)))) return false;
-    const i = this.#keys.indexOf(this.#at!), rows = this.#rows[i] ?? [], row = this.#pair(i) ?? rows[0];
+    const i = this.#place(this.#at), rows = this.#rows[i] ?? [], row = this.#pair(i) ?? rows[0];
     if (row) this.#host.dispatchEvent(new CustomEvent('ua-activate', { bubbles: true, composed: true, detail: { row, rows } }));
     // The datum is the point, or the chosen series' mark at it: its value along x, and of the split where a series is chosen.
     if (row) propose(this.#host, this.#at, whereOf(row, [this.#x, this.#pair(i) ? this.#split : undefined]), gestureOf(e));

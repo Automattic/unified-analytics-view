@@ -12,7 +12,7 @@ async function show(page: Page, name: string, room = {}): Promise<Locator> {
 }
 
 describe('a view in a host', () => {
-  it('needs nothing that a strict content security policy refuses', async ({ open }) => {
+  it('needs nothing that a strict content security policy refuses', async ({ open, expect }) => {
     const { page, said } = await open(inject('host') + '?policy');
     const refused = await page.evaluate(async () => {
       const refused: string[] = [], hear = (e: SecurityPolicyViolationEvent) => void refused.push(`${e.violatedDirective} ${e.blockedURI} ${e.sample}`);
@@ -25,9 +25,9 @@ describe('a view in a host', () => {
       return refused;
     });
     expect(refused).toEqual([]); expect(said).toEqual([]);
-    // The policy is in force: a style in an attribute is refused, and that is said.
+    // The policy is in force: a style in an attribute is refused, and that is said, if not at once.
     expect(await page.evaluate(() => { document.body.setAttribute('style', 'color: red'); return document.body.style.color; })).toBe('');
-    said.length = 0;
+    await expect.poll(() => said.splice(0).length).toBeGreaterThan(0);
   });
 
   it('is drawn by the copy of the library that came first, where the page has two', async ({ open }) => {

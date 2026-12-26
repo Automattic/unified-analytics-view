@@ -32,9 +32,10 @@ import { tip } from './tip.ts';
  * is named: the readout, the table.
  *
  * A name the data gave reads by its own first letter whichever way the page does: "/pricing" keeps its slash before it
- * on a page that reads from the right. One that is placed at a point says so with `unicode-bidi: plaintext`, in its
- * parent's rule. One that stands in a line of the page's, a list's label or a legend's entry, says so with `dir="auto"`,
- * or is a `<bdi>`: it is then cut at its own end, where WebKit cuts `plaintext` at the page's, over the first letters.
+ * on a page that reads from the right. A plot label is placed at a point, so LABEL says it with `unicode-bidi: plaintext`,
+ * which turns the words and leaves the box where it is. A name that stands in a line of the page's, a list's label or a
+ * legend's entry, says it with `dir="auto"`, or is a `<bdi>`: it is then cut at its own end, where WebKit cuts
+ * `plaintext` at the page's, over the first letters.
  *
  * In Figma the atom is `Plot label`, Text and the shared states, and its parents hold these as overrides: the axes,
  * Line ends, Point labels, Rule and Link / Column. */
@@ -42,8 +43,9 @@ export const ANCHOR = { start: '0', middle: '-50%', end: '-100%' } as const;
 export type Anchor = keyof typeof ANCHOR;
 const ANCHORED: Record<string, number> = { start: 0, middle: 0.5, end: 1 };
 
-/** A plot label's own declarations, for the rule of the parent that places it: on one line, in its paint. */
-export const LABEL = 'white-space: nowrap; color: var(--uav-paint);';
+/** A plot label's own declarations, for the rule of the parent that places it: on one line, its words in their own
+ * direction, in its paint. */
+export const LABEL = 'white-space: nowrap; unicode-bidi: plaintext; color: var(--uav-paint);';
 
 /** A parent's cut of the labels it holds: no wider than `width`, and an ellipsis where the words run past it. */
 export const cut = (width: string): string => `max-inline-size: ${width}; overflow: hidden; text-overflow: ellipsis;`;

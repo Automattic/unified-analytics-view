@@ -2,13 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOTS_CSS } from '../packages/dom/src/dots.ts';
 import { KEYS_CSS } from '../packages/dom/src/keys.ts';
 import { AXES_CSS } from '../packages/dom/src/chrome/axes.ts';
-import { LABEL_CSS } from '../packages/dom/src/chrome/label.ts';
+import { LABEL, LABEL_CSS } from '../packages/dom/src/chrome/label.ts';
 import { LEGEND_CSS } from '../packages/dom/src/chrome/legend.ts';
 import { matrix } from '../packages/dom/src/layouts/matrix.ts';
 import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 import { radial } from '../packages/dom/src/layouts/radial.ts';
 import { rows } from '../packages/dom/src/layouts/rows.ts';
 import { readNumber } from '../packages/dom/src/measure.ts';
+import { linkPainter } from '../packages/flow/src/dom.ts';
+import { partitionPainter } from '../packages/partition/src/dom.ts';
 
 // A page that reads from the right. A plot's whole frame still runs from the left: the plot, its axes and the labels
 // at the line ends. The legend, the number and the prose follow the page. String work and one reading of boxes: what
@@ -23,9 +25,11 @@ describe('right to left', () => {
     expect(cartesian.css).toContain('.uav-bars i { position: absolute; inset-inline-start: calc(var(--uav-x) * 100%);');
     expect(AXES_CSS).toContain('.uav-x-axis [data-anchor="end"] { translate: calc(-100% + var(--uav-shift, 0px)); }');
   });
-  it('lets a label in the frame run the way its own words do: on either axis, at a line\'s end, in the plot and under the crosshair', () => {
-    expect(AXES_CSS).toContain(':is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) > span { unicode-bidi: plaintext; }');
-    expect(cartesian.css).toContain(':is(.uav-labels, .uav-refs, .uav-point-labels) > span { unicode-bidi: plaintext; }');
+  it('lets a label in the frame run the way its own words do: every plot label, by what they all share, and the name under the crosshair', () => {
+    expect(LABEL).toContain('unicode-bidi: plaintext;');
+    // The axes' ticks, the names at the line ends, a rule's words and a point's, a rim's, a Sankey node's and a treemap box's.
+    const parts = { axes: AXES_CSS, cartesian: cartesian.css, radial: radial.css, link: linkPainter.css, partition: partitionPainter.css };
+    expect(Object.fromEntries(Object.entries(parts).map(([part, css]) => [part, css.split(LABEL).length - 1]))).toEqual({ axes: 2, cartesian: 3, radial: 1, link: 1, partition: 1 });
     expect(KEYS_CSS).toContain('.uav-cross-x { inset-block-start: calc(100% + 0.375em); unicode-bidi: plaintext; }');
   });
   // Which elements hold such a name is the painters' to say, with `dir="auto"` (dom-smoke.test.ts).

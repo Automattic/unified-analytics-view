@@ -53,9 +53,8 @@ ${IN_BOX} { .uav[data-layout="cartesian"] .uav-body { --uav-plot-block: minmax(0
  * A plot is set so wherever it is, a map's among them. What says what the marks are follows the page: the chrome's
  * painters hand the legend and the keys the page's direction back (pageWay in dom.ts), and the number and the prose are
  * outside the body. A label's words still run their own way: an Arabic one is set from the right, in a box placed from the left
- * (an axis's labels say the same in chrome/axes.ts). */
+ * (LABEL, chrome/label.ts). */
 .uav[data-layout="cartesian"] .uav-body, .uav-plot { direction: ltr; }
-:is(.uav-labels, .uav-refs, .uav-point-labels) > span { unicode-bidi: plaintext; }
 .uav-grid, .uav-bars, .uav-refs { position: absolute; inset: 0; }
 .uav-line { position: absolute; inset-inline: 0; inset-block-start: ${FROM_TOP}; block-size: ${RULE}; background: var(--uav-paint); }
 /* A bar runs from where it starts to its value, whichever is the higher: a stack's segment starts on the one under

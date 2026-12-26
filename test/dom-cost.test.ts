@@ -1,15 +1,84 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UaView, defineUaView } from '@unified-analytics/dom';
 import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
-import { buildScene, expand, resolve } from '@unified-analytics/core';
-import { crossMarks, rowsAt } from '../packages/dom/src/keys.ts';
+import { registerLinkPainter } from '@unified-analytics/flow/dom';
+import { registerGeoPainters } from '@unified-analytics/geo/dom';
+import { registerPartitionPainter } from '@unified-analytics/partition/dom';
+import { buildScene, expand, resolve, type Spec } from '@unified-analytics/core';
+import { Keys, crossMarks, rowsAt } from '../packages/dom/src/keys.ts';
 import { resample } from '../packages/dom/src/motion.ts';
 
 // What a view does once and what it leaves alone, which is what one of thousands of rows or points costs. Nothing here
 // is timed: each test counts what is built, written or put in the document, or holds a short way to what the long way
 // round would say. This document lays nothing out, so a test that needs sizes hands them out.
+defineUaView(); registerGeoPainters(); registerLinkPainter(); registerPartitionPainter();
+
+/** A view of these inputs, once it is drawn. */
+function drawn(inputs: { spec: unknown; result: unknown; catalog: unknown }): Promise<UaView> {
+  const view = document.body.appendChild(new UaView());
+  return new Promise((done, fail) => {
+    view.addEventListener('ua-drawn', () => done(view), { once: true });
+    view.addEventListener('ua-refused', (e) => fail(new Error((e as CustomEvent).detail.message)), { once: true });
+    Object.assign(view, inputs);
+  });
+}
+const all = { ...samples, ...moreSamples };
 
 describe('a row held after another', () => {
+  // A point with no box is no option (keys.ts), so everything has one.
+  const box = { left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10, x: 0, y: 0 } as DOMRect;
+  beforeEach(() => { vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(box); vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([box] as unknown as DOMRectList); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  // From one row to another only what is drawn from the two is written (Keys.#show). So a view that knows what it held is
+  // put through the same steps as one that is made to forget it before each, as a measured pass does (name()), and goes
+  // over every atom: they are the same after each, in every state, every name, the crosshair and the readout.
+  const says = (view: UaView) => ['.uav-body', '.uav-readout'].flatMap((part) => view.shadowRoot!.querySelector(part)!.outerHTML.replace(/uav-clip-\d+/g, 'uav-clip').split(/(?<=>)(?=<)/));   // a clip's name is its own on the page (chrome/pattern.ts)
+  const make = async (name: string) => {
+    const painted = vi.spyOn(Keys.prototype, 'paint'), spec = all[name]!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), keys = painted.mock.contexts.at(-1) as Keys | undefined;
+    painted.mockRestore();
+    return { view, keys: keys!, body: view.shadowRoot!.querySelector<HTMLElement>('.uav-body')! };
+  };
+  const over = (el: Element | null | undefined) => el?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+  const press = (body: HTMLElement, key: string) => body.querySelector('[data-hits]')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  it.each(Object.keys(all))('is held in "%s" as it would be by going over every atom, by the pointer and by the keys', async (name) => {
+    const still = vi.spyOn(Math, 'random').mockReturnValue(0.5);           // a trend's arrow waits a while of its own (dom.ts)
+    const knows = await make(name), forgets = await make(name), atoms = (body: HTMLElement) => [...body.querySelectorAll('[data-row]')], n = atoms(knows.body).length;
+    const both = (step: (body: HTMLElement) => void) => { forgets.keys.name(); step(knows.body); step(forgets.body); const as = says(forgets.view); expect(says(knows.view).filter((el, i) => el !== as[i])).toEqual([]); };
+    both(() => {});
+    for (const at of [0, 1, 1, n >> 1, n - 1, 2]) both((body) => over(atoms(body)[at]));
+    both((body) => body.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })));
+    // Along the points, then a series chosen at one and carried to the next, and back to the whole point.
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowUp', 'Escape']) both((body) => press(body, key));
+    // A series' key held takes the place of a point, and a point takes its place again.
+    for (const at of [1, 0]) both((body) => { over(atoms(body)[at]); over(body.querySelector('.uav-legend [data-series], .uav-labels [data-series]')); });
+    both((body) => over(atoms(body)[1]));
+    still.mockRestore(); knows.view.remove(); forgets.view.remove();
+  });
+
+  it('is left alone as the pointer crosses what is drawn in it, until its readout goes or it moves', async () => {
+    const { view, body } = await make('stacked'), root = view.shadowRoot!, tip = root.querySelector<HTMLElement>('.uav-readout')!, row = body.querySelectorAll<HTMLElement>('[data-hits] > [data-row]')[1]!;
+    const bar = [...body.querySelectorAll('.uav-bars > [data-row]')].find((el) => el.getAttribute('data-row') === row.getAttribute('data-row'))!;
+    let written = 0;
+    const seen = new MutationObserver((list) => { written += list.length; }), count = async (act: () => void) => { seen.takeRecords(); written = 0; act(); written += seen.takeRecords().length; await Promise.resolve(); return written; };
+    seen.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+    expect(await count(() => over(row))).toBeGreaterThan(0);
+    expect(tip.hidden).toBe(false);
+    expect(await count(() => { over(row); over(bar); })).toBe(0);
+    // A scroll takes the readout away, and the pointer brings it back.
+    tip.hidden = true;
+    expect(await count(() => over(row))).toBeGreaterThan(0);
+    expect(tip.hidden).toBe(false);
+    // The view moved under a pointer that stayed: the readout is placed over the row again.
+    const was = tip.style.top;
+    row.getBoundingClientRect = () => ({ ...box, top: 500, bottom: 510 }) as DOMRect;
+    expect(await count(() => over(row))).toBeGreaterThan(0);
+    expect(tip.style.top).not.toBe(was);
+    view.remove();
+  });
+
   it('says the same of one row asked for alone, which is how the pointer asks, in every sample', () => {
     let said = 0;
     for (const { spec } of [...Object.values(samples), ...Object.values(moreSamples)]) {

@@ -45,6 +45,20 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(result.rows[0]).toEqual({ path: '/', page_views: 817, engaged_time: 27014, scroll_depth: 68, 'page_views@rank': 1 });
     expect(result.totals.page_views).toBe(3287);                               // the whole range, not the ten rows
   });
+  it('a rank is of the metric the API ordered the rows by: the first that is not money, and none where all of them are', () => {
+    const goals = answer('goals'), [event, count, money] = goals.columns, usd = (dollars: number) => [{ amountMinor: dollars * 100, currency: 'usd' }];
+    // As the API answers a query that asks for the money first: the most events first, whatever each brought in.
+    const asked: ApiResult = { ...goals, columns: [event!, money!, count!], rows: [{ event_label: 'newsletter', revenue: usd(1), event_occurrences: 278 }, { event_label: 'purchase', revenue: usd(900), event_occurrences: 203 }], totals: { revenue: usd(901), event_occurrences: 481 } };
+    expect(adapt(asked).query.metrics).toEqual(['revenue.usd', 'event_occurrences']);
+    expect(adapt(asked).result.rows).toEqual([
+      { event_label: 'newsletter', 'revenue.usd': 1, event_occurrences: 278, 'event_occurrences@rank': 1 },
+      { event_label: 'purchase', 'revenue.usd': 900, event_occurrences: 203, 'event_occurrences@rank': 2 },
+    ]);
+    // Of money alone the rows go by the event's name, and $1 is first of nothing.
+    expect(adapt({ ...asked, columns: [event!, money!] }).result.rows).toEqual([{ event_label: 'newsletter', 'revenue.usd': 1 }, { event_label: 'purchase', 'revenue.usd': 900 }]);
+    // A query that named its own order is ranked by what it named.
+    expect(adapt(answer('pages'), { rankedBy: 'engaged_time' }).result.rows[0]).toEqual({ path: '/', page_views: 817, engaged_time: 27014, scroll_depth: 68, 'engaged_time@rank': 1 });
+  });
   it('a country is a code the catalog says is one, and an unknown country is null', () => {
     const { result, catalog } = adapt(answer('countries'));
     expect(catalog.dimensions.country).toEqual({ label: 'Country', type: 'categorical', values: 'country' });
@@ -83,6 +97,14 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(plan.text).toBe('Page views: 13.4k in the last 30 days.');                // the series' own total, and not a sum of the two lines
     expect(() => adapt({ ...traffic, columns: [...traffic.columns, countries.columns[0]!] })).toThrow(/adaptOverTime\(\)/);
     expect(() => adaptOverTime(traffic, countries, {})).toThrow(/a series for none of the values/);
+  });
+  it('a breakdown over time is ranked by what the breakdown was ordered by, and not at all where the series lacks that', () => {
+    const traffic = answer('traffic'), pages = answer('pages'), [path, views, engaged] = pages.columns;
+    const ranked = (breakdown: ApiResult) => { const [a, b] = breakdown.rows.map((r) => String(r.path)); return adaptOverTime(traffic, breakdown, { [a!]: traffic, [b!]: traffic }).result.totalsBy!.path; };
+    expect(ranked(pages)).toEqual([{ path: '/', page_views: 817, 'page_views@rank': 1 }, { path: '/trails/easy-loops-under-5-miles', page_views: 405, 'page_views@rank': 2 }]);
+    // Asked for engaged time first, the pages come in its order. The series has no engaged time, and their order is not one of page views.
+    const read = [...pages.rows].sort((a, b) => (b.engaged_time as number) - (a.engaged_time as number));
+    expect(ranked({ ...pages, columns: [path!, engaged!, views!], rows: read })).toEqual(read.slice(0, 2).map((r) => ({ path: r.path, page_views: r.page_views })));
   });
   it('a list\'s comparison is matched by value, and is null for a value that was not there before', () => {
     const pages = answer('pages'), before = { ...pages, rows: [{ path: '/shop', page_views: 90, engaged_time: null, scroll_depth: null }, { path: '/gone', page_views: 5, engaged_time: null, scroll_depth: null }], totals: { page_views: 3000, engaged_time: null, scroll_depth: null } };

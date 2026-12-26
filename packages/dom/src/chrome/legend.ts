@@ -1,6 +1,6 @@
 import { lineOf } from '../layout.ts';
 import { TINT, type Scene, type TextNode } from '@unified-analytics/core';
-import { attr, ensure, keyed, nodePaint, pageWay, paintVar, patternOf, prop, text } from '../dom.ts';
+import { attr, ensure, keyed, nodePaint, paintVar, patternOf, prop, text } from '../dom.ts';
 import { PATTERN_PLAIN, wears } from './pattern.ts';
 import { SWATCH, swatch as asSwatch } from './swatch.ts';
 
@@ -58,10 +58,9 @@ function nameIn(entry: Element): Element {
   return had ?? entry.firstElementChild!;
 }
 /** Both legends, after whatever the body holds already: the full one in the form its nodes ask for, and the one line.
- * Each is there, empty, where the scene has none, and reads the way the page does whichever way the body is set. */
+ * Each is there, empty, where the scene has none. */
 export function paintLegend(body: HTMLElement, scene: Scene): void {
   const legend = ensure(body, 'div', 'uav-legend'), top = ensure(body, 'div', 'uav-legend-top');
-  pageWay(legend, body); pageWay(top, body);
   const nodes = scene.nodes.filter((n) => n.part === 'legend'), names = nodes.length > 0 && !nodes.some((n) => n.kind === 'text' && n.font === 'value');
   attr(legend, 'data-names', names ? '' : null);
   // An entry's swatch and its name share what follows the colon in their keys: a series' value, or a metric's name.

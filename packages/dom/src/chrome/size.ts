@@ -1,5 +1,5 @@
 import { SIZE_KEY_BLOCK, type CircleNode, type Scene, type TextNode } from '@unified-analytics/core';
-import { ensure, keyed, pageWay, prop, text } from '../dom.ts';
+import { ensure, keyed, prop, text } from '../dom.ts';
 import { swatch } from './swatch.ts';
 
 /* The key to sizes: the metric's name, then a dot at each step with the most it stands for. A plot of points has it,
@@ -17,11 +17,11 @@ export const SIZE_CSS = `
  * and its value, so all but the first and the last two go. */
 export const SIZE_MOST: Record<string, string> = { '.uav-size > :not(:first-child):not(:nth-last-child(-n+2))': 'display: none;' };
 
-/** The key, after whatever the body holds already. It says again what each mark's name says whole, and reads the way
- * the page does. The element is there, empty, where the scene has no key, so it stands in the same place when a later one has. */
+/** The key, after whatever the body holds already. It says again what each mark's name says whole. The element is
+ * there, empty, where the scene has no key, so it stands in the same place when a later one has. */
 export function paintSize(body: HTMLElement, scene: Scene): void {
   const key = ensure(body, 'div', 'uav-size');
-  key.setAttribute('aria-hidden', 'true'); pageWay(key, body);
+  key.setAttribute('aria-hidden', 'true');
   keyed(key, scene.nodes.filter((n): n is CircleNode | TextNode => n.part === 'size' && (n.kind === 'circle' || n.kind === 'text')), (n) => (n.kind === 'circle' ? 'i' : 'span'), (el, n) => {
     if (n.kind === 'text') text(el, n); else { swatch(el, 'dot circle'); prop(el, '--uav-size', n.size); }
   });

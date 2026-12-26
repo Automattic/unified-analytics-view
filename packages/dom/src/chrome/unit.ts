@@ -1,6 +1,6 @@
 import { lineOf } from '../layout.ts';
 import type { CircleNode, Scene, TextNode } from '@unified-analytics/core';
-import { ensure, keyed, pageWay, prop, text } from '../dom.ts';
+import { ensure, keyed, prop, text } from '../dom.ts';
 
 /* What the four layouts gain with `unit`, the mark that draws a value as counted glyphs. Each layout lays its own
  * glyphs out, in its own module, and this file holds what they share: the key that says what a glyph is worth, and
@@ -37,7 +37,6 @@ export const UNIT_CSS = `
  * element, empty where the scene has no key, so it stands in the same place whenever a later scene has one. */
 export function paintUnitKey(body: HTMLElement, scene: Scene): void {
   const key = ensure(body, 'div', 'uav-unit-key');
-  pageWay(key, body);
   keyed(key, scene.nodes.filter((n): n is TextNode => n.part === 'unit-key' && n.kind === 'text'), () => 'span', text);
 }
 

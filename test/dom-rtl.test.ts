@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOTS_CSS } from '../packages/dom/src/dots.ts';
 import { KEYS_CSS } from '../packages/dom/src/keys.ts';
+import { CHROME_CSS } from '../packages/dom/src/chrome/index.ts';
 import { AXES_CSS } from '../packages/dom/src/chrome/axes.ts';
 import { LABEL, LABEL_CSS } from '../packages/dom/src/chrome/label.ts';
 import { LEGEND_CSS } from '../packages/dom/src/chrome/legend.ts';
@@ -42,6 +43,9 @@ describe('right to left', () => {
     expect(rows.css).toContain('.uav-row:dir(rtl) > .uav-f-label[data-anchor="end"] { text-align: left; }');
     // An entry with its swatch before its name is the page's, and it is the name in it that is cut, at its own end.
     expect(LEGEND_CSS).toContain('.uav-legend:not([data-names]) span, .uav-legend-top span, .uav-legend bdi { overflow: hidden; text-overflow: ellipsis; }');
+  });
+  it('hands every key the page\'s direction back in a rule, so that a page that turns is followed with nothing painted again', () => {
+    expect(CHROME_CSS).toContain(':is(.uav-legend, .uav-legend-top, .uav-ramp, .uav-size, .uav-unit-key):dir(rtl) { direction: rtl; }');
   });
   it('leaves the rows to the page, and states a direction nowhere else', () => {
     expect((cartesian.css + rows.css + KEYS_CSS).match(/direction: ltr/g)).toHaveLength(1);

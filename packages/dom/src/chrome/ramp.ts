@@ -1,5 +1,5 @@
 import { RAMP_BLOCK, type Scene } from '@unified-analytics/core';
-import { ensure, keyed, pageWay, text } from '../dom.ts';
+import { ensure, keyed, text } from '../dom.ts';
 import { swatch } from './swatch.ts';
 
 /* The colour ramp: the key to a metric on colour, wherever a view has one. Under a grid of cells, a map and a treemap
@@ -22,9 +22,9 @@ export const RAMP_STRIP: Record<string, string> = {
 };
 
 /** The ramp, after whatever the body holds already. It says again what each mark's name says whole, so it is hidden
- * from assistive technology, and it is a legend, so it reads the way the page does. */
+ * from assistive technology. */
 export function paintRamp(body: HTMLElement, scene: Scene): void {
   const ramp = ensure(body, 'div', 'uav-ramp');
-  ramp.setAttribute('aria-hidden', 'true'); pageWay(ramp, body);
+  ramp.setAttribute('aria-hidden', 'true');
   keyed(ramp, scene.nodes.filter((n) => n.part === 'ramp'), (n) => (n.kind === 'text' ? 'span' : 'i'), (el, n) => { if (n.kind === 'text') text(el, n); else swatch(el, 'cell'); });
 }

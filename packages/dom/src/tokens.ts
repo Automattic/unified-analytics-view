@@ -11,7 +11,7 @@
 export const TOKENS: Record<string, string> = {
   'color-label': 'CanvasText',
   'color-label-secondary': 'GrayText',
-  'color-label-axis': 'var(--uav-paint)',
+  'color-label-axis': 'var(--ua-charts-color-label-secondary, GrayText)',
   'color-label-inverse': 'Canvas',
   'color-grid': 'color-mix(in srgb, currentColor 15%, transparent)',
   'color-axis-x': 'GrayText',

@@ -21,8 +21,8 @@ import { paintUnitKey } from '../chrome/unit.ts';
  * context layer a second one under them (`.uav-ground`), each with its patterns laid over it. Text is never in either.
  * A second unit's axis and the labels at the line ends are columns on the far side, each as wide as its content and
  * no wider than nothing when it is empty or hidden. The legend of a split plot is a row under it all.
- * The height stated is the plot's and not the body's (--uav-plot-block, not --uav-body-block), so a legend adds its own
- * lines to a view of natural height. What comes off it is the 0.75 em above the plot and the x axis,
+ * The height stated is the plot's and not the body's (--uav-plot-block, not --uav-body-block), so a legend, a ramp and
+ * a key to sizes each add their own lines to a view of natural height. What comes off it is the 0.75 em above the plot and the x axis,
  * which is 22 px where a tick is 11 px and follows the tick's face from there (--uav-x-axis-block, view.ts).
  * In a box the plot takes what is left, and the legend's lines come out of it. */
 const css = `
@@ -95,8 +95,7 @@ export const cartesian: LayoutPainter = {
     // Without its axes the plot is a sparkline beside the number, which takes its short forms and gives up its note.
     // A number the measured pass has set carries data-fit and is left to it: that is the number alone, under `marks`.
     axes: {
-      // A view with a key to sizes states its body's height, for the key's line. Bare, it has no key, and is as tall as its plot.
-      '': `--uav-plot-block: calc(${BARE_HEIGHT} - ${2 * BARE_PAD}em); --uav-body-block: initial; grid-template: "number body" minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 0.9em;`,
+      '': `--uav-plot-block: calc(${BARE_HEIGHT} - ${2 * BARE_PAD}em); grid-template: "number body" minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 0.9em;`,
       '.uav-body': `grid-template: "plot" var(--uav-plot-block) / minmax(0, 1fr); padding-block: ${BARE_PAD}em;`,
       '.uav-number': 'align-self: center; margin: 0;',
       // With no key to say what a size is, every dot is one size.

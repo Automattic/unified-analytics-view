@@ -11,8 +11,8 @@ import { tip } from './tip.ts';
  *
  *   anchor     where it stands from its point along the line: from its start, its middle or its end, as the share of
  *              its own width it is moved back by. A parent that places by translate reads it here (ANCHOR).
- *   tone       the colour: the paint of its node, which the node sets in --uav-paint, and on the axes the axis
- *              label's colour, which the axes' rule sets over it (axes.ts).
+ *   tone       the colour: the paint of its node, which the node sets in --uav-paint. On the axes a tick in the muted
+ *              ink takes the axis label's colour (paintAxes), and one painted otherwise its own.
  *   cut        how wide it may be before it is cut with an ellipsis: 14 characters at a line's end and a point, 45%
  *              of the part in a Sankey column (cut()).
  *   halo       `data-halo` on the label, from its node: a ring of the background round each letter, so it reads over

@@ -2,8 +2,8 @@ import { geoEqualEarth, geoIdentity, geoPath, type ExtendedFeatureCollection, ty
 import { common, isDim, isMetric, layerKeys, metricOf, notShownNote, registerMark, registerPreset, roleOf, seqScale, sizeKey, sizeStep, steady } from '@unified-analytics/core';
 import type { CircleNode, CustomMark, FitRule, Part, PathNode, Row, SceneNode } from '@unified-analytics/core';
 
-/* The `geo` mark: a map of regions, as a custom mark (core's marks.ts). This is its half for core: a scene in ratios
- * and its place in pixels, with no DOM. The painter is in dom.ts.
+/* The `geo` mark: a map of regions, as a custom mark (core's marks.ts). This is its half for core: a scene in ratios,
+ * with no DOM. The painter is in dom.ts.
  *
  *   { "mark": "geo", "encode": { "x": <a dimension>, "color": <a metric>, "size": <a metric> } }
  *

@@ -45,7 +45,11 @@ describe('a list whose rows are divided into series', () => {
   });
   it('sets a stack\'s parts end to end with no least length, the range behind the marks as tall as the row, and half a tick in its half', () => {
     expect(TRACK_CSS).toContain('.uav-body[data-track] .uav-row > i[data-series]:not([data-mark]) { border-radius: 0; inline-size: max(0px, calc(var(--uav-v) * (100% - 2 * var(--uav-row-gap)) - var(--ua-charts-stroke-width-rule, 1px))); }');
-    expect(TRACK_CSS).toContain('.uav-body[data-track] .uav-row > i[data-mark="band"] { inset-block: 0;');
+    // Each part runs from the row's start to its own end and is painted from its own start, so an end and the start it
+    // meets are one length from one place, and come to the same px at every width. An end that was a start and a width
+    // was the sum of two lengths each cut to a sixty-fourth of a px, and a line of the page stood between some of them.
+    const along = (x: string) => `calc(var(--uav-row-gap) + ${x} * (100% - 2 * var(--uav-row-gap)))`;
+    expect(TRACK_CSS).toContain(`.uav-row > i[data-mark="band"] { inset-block: 0; inset-inline-start: 0; box-sizing: border-box; padding-inline-start: ${along('var(--uav-x, 0)')}; inline-size: ${along('(var(--uav-x, 0) + var(--uav-v))')}; background-clip: content-box; }`);
     expect(TRACK_CSS).toContain('i[data-mark="tick"] { inset-block: calc((1 - var(--uav-t2)) * 100%) calc(var(--uav-t) * 100%);');
     expect(paintVar('band.2')).toBe('var(--ua-charts-color-band-2, color-mix(in srgb, currentColor 16%, transparent))');
   });

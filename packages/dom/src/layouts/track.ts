@@ -18,7 +18,8 @@ import { glyph } from '../chrome/unit.ts';
  *
  * A bar divided into series is its parts end to end, parted by a line's width as a stack's are in a plot, and none
  * has a least length: one would lie over the next. A part of the range behind the marks is as tall as the row, under
- * them, and the parts meet. Dots and ticks that are several to a row, by detail, are drawn light by the scene, so
+ * them, and the parts meet: each runs from the row's start to its own end and is painted from its own start, so an end
+ * and the start it meets are one length from one place, and never a px apart. Dots and ticks that are several to a row, by detail, are drawn light by the scene, so
  * where they lie over each other the row reads darker. Half a tick, by `align`, stands in the half of the row the scene gives it.
  *
  * Under the `track` rule the body goes whole and the number stands alone, as it does under `marks`. Both ask for
@@ -34,7 +35,7 @@ export const TRACK_CSS = `
 .uav-body[data-track] .uav-row > i[data-mark] { border-radius: 0; inset-inline-start: ${at('min(var(--uav-x), var(--uav-x2))')}; }
 .uav-body[data-track] .uav-row > i[data-mark="rule"] { inset-block: calc(50% - ${RULE} / 2); inline-size: max(${RULE}, calc(max(var(--uav-x2) - var(--uav-x), var(--uav-x) - var(--uav-x2)) * ${along})); }
 .uav-body[data-track] .uav-row > i[data-series]:not([data-mark]) { border-radius: 0; inline-size: max(0px, calc(var(--uav-v) * ${along} - ${token('stroke-width-rule')})); }
-.uav-body[data-track] .uav-row > i[data-mark="band"] { inset-block: 0; inset-inline-start: ${at('var(--uav-x, 0)')}; inline-size: calc(var(--uav-v) * ${along}); }
+.uav-body[data-track] .uav-row > i[data-mark="band"] { inset-block: 0; inset-inline-start: 0; box-sizing: border-box; padding-inline-start: ${at('var(--uav-x, 0)')}; inline-size: ${at('(var(--uav-x, 0) + var(--uav-v))')}; background-clip: content-box; }
 .uav-body[data-track] .uav-row > i[data-mark="tick"] { inset-block: calc((1 - var(--uav-t2)) * 100%) calc(var(--uav-t) * 100%); inline-size: ${RULE}; inset-inline-start: calc(${at('var(--uav-x)')} - ${RULE} / 2); }
 .uav-body[data-track] .uav-row > i[data-mark="dot"] { inset-block: calc(50% - ${dotRadius()}em); inline-size: ${2 * dotRadius()}em; border-radius: 50%; inset-inline-start: calc(${at('var(--uav-x)')} - ${dotRadius()}em); }
 .uav-body[data-track] .uav-row > i[data-mark="unit"] { inset-block: 0; margin-block: auto; inline-size: ${dot}; block-size: auto; aspect-ratio: 1; border-radius: 50%; inset-inline-start: calc(${at('var(--uav-x)')} - ${dot} / 2); }`;

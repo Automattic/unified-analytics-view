@@ -267,6 +267,12 @@ describe('names, prose and errors', () => {
     const compared = { ...tiles.query, compare: 'previous' as const }, prior = runQuery(compared);
     expect(boxNames({ layers: tiles.layers!, query: compared, result: prior, catalog, formats: formats() }).get('primary:partition:Search')!.says).toMatch(/^Search: Visitors 4,318, previous period [\d,]+$/);
   });
+  it('a box of an incomplete bucket says which of the two it is: one still filling, or one that is over', () => {
+    const query = { metrics: ['visitors'], by: ['date.week'] }, layers = [{ mark: 'partition', encode: { x: 'date.week', size: 'visitors' } }];
+    const rows = [['2026-09-07', true], ['2026-09-14', false], ['2026-09-21', true]].map(([week, partial], i) => ({ 'date.week': week, partial, visitors: 30 + i }));
+    const said = boxNames({ layers, query, result: { rows, totals: { visitors: 93 }, meta: { compare: null, notes: [] } }, catalog, formats: formats() });
+    expect([...said.values()].map((b) => b.says)).toEqual(['Sep 7: Visitors 30 partial', 'Sep 14: Visitors 31', 'Sep 21: Visitors 32 so far']);
+  });
   it('the prose is any view\'s: the number, and the parent that leads, from the engine\'s totals', () => {
     expect(run(treemap, 346).plan.text).toBe('Page views: 25.1k in the last 28 days. The top section is Marketing.');
     expect(run(treemap, 250).plan.text).toBe(run(treemap, 346).plan.text);

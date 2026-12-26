@@ -1,4 +1,4 @@
-import { LABEL_LEAST, cuttable, whereOf, type LabelStep, type MarkView, type RectNode, type Row, type TextNode, type Where } from '@unified-analytics/core';
+import { LABEL_LEAST, cuttable, endedIn, whereOf, type LabelStep, type MarkView, type RectNode, type Row, type TextNode, type Where } from '@unified-analytics/core';
 import { FOCUS, FROM_TOP, IN_BOX, IS, attr, chooseItem, emptyTable, ensure, fieldLabel, heldBy, holdShape, keyed, LABEL, MARK, lineOf, nodePaint, paintRamp, prop, RAMP_STRIP, readout, registerPainter, roveItems, tableRow, text, token, valueText, type Cell, type LayoutPainter } from '@unified-analytics/dom';
 import { ASPECT, GAP, HEAD, HEAD_MOST, KID_GAP, LINE, MAX, boxesOf } from './index.ts';
 
@@ -93,7 +93,7 @@ function bind(plot: HTMLElement): void {
  * accessible name and its readout, so no value is said by area or colour alone. `rows` are the rows inside it. */
 export function boxNames(view: Omit<MarkView, 'guides'> & { readout?: readonly string[] }): Map<string, { says: string; row: Row; rows: Row[]; where: Where }> {
   const { query, catalog, layers, formats: F } = view, [dim, detail] = [layers[0]!.encode!.x as string, layers[0]!.encode!.detail as string];
-  const says = (r: Row, by: string[]) => readout(r, { ...query, by }, catalog, layers, F, view.readout);
+  const ended = endedIn(query, view.result, catalog), says = (r: Row, by: string[]) => readout(r, { ...query, by }, catalog, layers, F, view.readout, ended);
   type Said = [string, { says: string; row: Row; rows: Row[]; where: Where }];
   return new Map(boxesOf(view).flatMap((g): Said[] => [[g.key, { says: says(g.row, [dim]), row: g.row, rows: g.rows, where: whereOf(g.row, [dim]) }],
     ...g.kids.map((c): Said => [c.key, { says: says(c.row, [dim, detail]), row: c.row, rows: [c.row], where: whereOf(c.row, [dim, detail]) }])]));

@@ -41,8 +41,9 @@ export const WORDS = {
   filtered: 'Filtered to {filter}.', held: '{dimension:lower} {values}', heldFrom: '{dimension:lower} from {from}',
   heldFromTo: '{dimension:lower} from {from} to {to}', heldUpTo: '{dimension:lower} up to {to}',
   or: ' or ', comma: ', ', and: ', and ',
-  // The readout, the table and the notes.
-  soFar: 'so far', notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',
+  // The readout, the table and the notes. After a value from an incomplete bucket: one still filling, or one that is over.
+  soFar: 'so far', partial: 'partial',
+  notShown: '{count} {dimension:plural} not shown', noData: 'No data', noDataOf: 'no data',
   // After a point's name, the series selected there where they are not all of them: a point is selected, to a screen
   // reader, only when all of it is.
   selectedOf: '{said}; selected: {names}',

@@ -60,15 +60,16 @@ export type Words = Record<keyof typeof WORDS, Word>;
 export const plural = (label: string) => label.replace(/(s|x|z|ch|sh)$/i, '$1e').replace(/([^aeiou])y$/, '$1ie') + 's';
 /** The languages that write every noun with a capital wherever it stands: German and Luxembourgish. */
 const NOUNS = ['de', 'lb'];
-/** A label as it stands inside a sentence: "landing page" for the catalog's "Landing Page". A word loses the capital it
- * starts with where that is its only one and small letters follow, so an initialism ("SKU", "UTM source"), a name with
- * a capital inside it ("iOS", "WordPress") and a letter that stands alone ("A/B") are as the catalog wrote them, and so
- * is all of a label in a language that writes every noun with one.
- * ponytail: a proper noun is told from no other word, so "Google campaign" is "google campaign". Only the catalog could
- * say which it is. */
-export const lower = (label: string, locale: string) => (NOUNS.includes(new Intl.Locale(locale).language) ? label
-  // A capital with no letter before it, and after it a hyphen ("E-mail") or small letters to the end of the word.
-  : label.replace(/(^|[^\p{L}\p{N}])(\p{Lu})(?=-\p{L}|\p{Ll}[\p{Ll}\p{N}]*(?![\p{L}\p{N}]))/gu, (_, before: string, capital: string) => before + capital.toLocaleLowerCase(locale)));
+/** The capitals a label has for standing at the head of a column: the only one of a word, before its small letters
+ * ("Landing Page") or before a hyphen and a word that has some ("E-mail"), and a first word of one letter ("L'appareil"). */
+const HEADS = /(?:^|[^\p{L}\p{N}])\p{Lu}(?=\p{Ll}[\p{Ll}\p{N}]*(?![\p{L}\p{N}])|-\p{Lu}?\p{Ll})|^\p{Lu}(?=[\s'’]\p{L}*\p{Ll})/gu;
+/** A label as it stands inside a sentence: "landing page" for the catalog's "Landing Page". Any other capital is as the
+ * catalog wrote it: an initialism's ("SKU", "UTM source"), one inside a name ("iOS", "WordPress"), a letter that stands
+ * alone ("A/B"). So is all of a label in a language that writes every noun with one.
+ * ponytail: a proper noun is told from no other word, so "Google campaign" is "google campaign": only the catalog could
+ * say which it is. And the small letters are the ones most languages share, since a page's language is no sign of the
+ * catalog's: a Turkish label with a capital I has the dot it should not. */
+export const lower = (label: string, locale: string) => (NOUNS.includes(new Intl.Locale(locale).language) ? label : label.normalize().replace(HEADS, (head) => head.toLowerCase()));
 /** A label for `n` of a thing, in English: itself for one, its plural for any other number. */
 export const many = (n: number, label: string) => (n === 1 ? label : plural(label));
 

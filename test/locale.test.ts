@@ -157,14 +157,16 @@ describe('the words a view says of its own are one table', () => {
     expect(['Country', 'Landing Page', 'Avg. engaged time', 'Country/Region', 'Top10', 'E-mail', 'E-Commerce Plan'].map((l) => inside(l)))
       .toEqual(['country', 'landing page', 'avg. engaged time', 'country/region', 'top10', 'e-mail', 'e-commerce plan']);
     // An initialism, a name with a capital inside it and a letter that stands alone are written so wherever they are.
-    expect(['SKU', 'UTM Source', 'Order ID', 'Revenue (USD)', 'iOS Version', 'WordPress theme', 'Q1 goal', '5G', 'A/B Test'].map((l) => inside(l)))
-      .toEqual(['SKU', 'UTM source', 'order ID', 'revenue (USD)', 'iOS version', 'WordPress theme', 'Q1 goal', '5G', 'A/B test']);
+    expect(['SKU', 'UTM Source', 'Order ID', 'Revenue (USD)', 'iOS Version', 'WordPress theme', 'Q1 goal', '5G', 'A/B Test', 'A-B Test', 'Variant B Visits', 'C-SAT Score', 'Q&A'].map((l) => inside(l)))
+      .toEqual(['SKU', 'UTM source', 'order ID', 'revenue (USD)', 'iOS version', 'WordPress theme', 'Q1 goal', '5G', 'A/B test', 'A-B test', 'variant B visits', 'C-SAT score', 'Q&A']);
     expect([formats().say('noneListed', { dimension: 'SKUs sold', over: '' }, 1), formats().say('notShown', { count: '2', dimension: 'iOS Version' }, 2)]).toEqual(['No SKUs sold', '2 iOS versions not shown']);
   });
   it('and loses none in a language that writes every noun with one, where English is said for a word its table leaves out', () => {
     expect(['de', 'de-AT', 'lb'].map((l) => inside('Land', l))).toEqual(['Land', 'Land', 'Land']);
-    // Every other language has its label as English has one, in its own letters: Turkish has an i with a dot and one without.
-    expect([inside('Página de destino', 'es'), inside('Общая сумма', 'ru'), inside('İl', 'tr'), inside('Işık', 'tr')]).toEqual(['página de destino', 'общая сумма', 'il', 'ışık']);
+    // Every other language has its label as English has one, whose first word may be one letter, or a letter and its accent.
+    expect([inside('Página de destino', 'es'), inside('В корзине', 'ru'), inside("L'appareil", 'fr'), inside('E\u0301tat', 'fr')]).toEqual(['página de destino', 'в корзине', "l'appareil", 'état']);
+    // A page's language is no sign that the catalog is in it: Turkish has a second small letter for I, and English has not.
+    expect(inside('Item', 'tr')).toBe('item');
   });
   it('wherever one is said inside a sentence: of a filter, of a facet, and of what stands beside a metric', () => {
     const labels: Catalog = { metrics: { hits: { label: 'Hits', unit: 'count', polarity: 'up' }, 'hits@utm': { label: 'UTM Share', unit: 'ratio', polarity: 'none' }, 'hits@rank': { label: 'Rang', unit: 'rank', polarity: 'none' } }, dimensions: { app: { label: 'iOS Version', type: 'categorical' } } };

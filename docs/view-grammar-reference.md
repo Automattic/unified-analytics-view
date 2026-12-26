@@ -624,7 +624,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **The language is where the view lands** (Decided 67). A container says it with its rules: `rules.locale`, a BCP 47 tag such as `de` or `pt-BR`. A tag the machine has no data for is refused. Every number, date and country's name a view says is then in that locale: in its sentence, its scene, its readout and its table. In a browser, where its rules name none, the element speaks the page's own language: the nearest `lang` at or above it, its own among them, through any shadow root (Decided 69). With neither, or a page in a language the machine has no data for, a view is in English. The machine's own language is never asked. A spec never says a locale, as it never says a size. What the engine sent as a value (a page's path, a bin's ends) and what an author wrote (a layer's `label`) are said as they came, and a time is said as it was written, with no zone asked, in any locale.
 
-**Its own words are one table** (Decided 68): 51 short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
+**Its own words are one table** (Decided 68): short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
 
 ```json
 { "locale": "de", "words": { "noData": "Keine Daten", "lastDays": { "one": "letzten Tag", "other": "letzten {count} Tagen" } } }
@@ -915,6 +915,8 @@ Three answers have a sentence of their own:
 | An instant metric | "Present now: 7 right now." |
 | Empty | "Visitors: nothing recorded in the last 28 days." |
 | A total the engine does not give | "Correlation: no figure in the last 28 days." |
+
+A change from zero has no percentage, so the sentence says what it was: "Visitors: 120 in the last 28 days, from 0 in the previous period." Beside the number it is "New" (section 8).
 
 It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
 

@@ -30,7 +30,7 @@ export const WORDS = {
   // The sentence: a metric's clause, what follows it of its change and its target, then what closes it.
   said: '{metric}: {value}{over}', saidNow: '{metric}: {value} right now.', over: ' in the {range}', overNow: ' right now', noFigure: 'no figure',
   saidUp: ', up {change} on the previous period', saidDown: ', down {change} on the previous period',
-  saidLevel: ', level with the previous period', saidNoPrior: ', with no prior period to compare',
+  saidLevel: ', level with the previous period', saidNew: ', from {value} in the previous period', saidNoPrior: ', with no prior period to compare',
   saidTarget: ', {share} of its target of {target}', sentence: '{clauses}.',
   saidSumOfDaily: 'This is a sum of daily counts, not a unique count.',
   // What a limit left out, by the engine's own figure: in the sentence, and the name of its row in the table.

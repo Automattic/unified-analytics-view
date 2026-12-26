@@ -62,7 +62,8 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
     if (q.compare === 'previous') {
       const d = F.delta(t[m] as number, t[m + '@previous'], M.polarity);
       s += d.pct != null ? F.say(d.pct > 0 ? 'saidUp' : 'saidDown', { change: F.pct(Math.abs(d.pct)) })
-         : d.state === 'flat' ? F.say('saidLevel') : d.text ? F.say('saidNoPrior') : '';   // no figure, so no change is claimed
+         : d.state === 'flat' ? F.say('saidLevel') : d.state === 'new' ? F.say('saidNew', { value: F.value(t[m + '@previous'], M) })   // from zero there is no percentage, so it says what it was
+         : d.text ? F.say('saidNoPrior') : '';   // no figure, so no change is claimed
     }
     // Against its target, where the catalog gives it one: what a gauge shows.
     if (M.target && t[m] != null) s += F.say('saidTarget', { share: F.pct(t[m]! / M.target), target: F.value(M.target, M) });

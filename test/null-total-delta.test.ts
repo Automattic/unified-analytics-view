@@ -31,4 +31,11 @@ describe('a null total, compared with the period before', () => {
     expect(v.text).toBe('Revenue: $100 in the last 28 days, down 50% on the previous period.');
     expect(view(number, { ...result(100), totals: { revenue: 100 } }).text).toBe('Revenue: $100 in the last 28 days, with no prior period to compare.');
   });
+  // A period before of zero is a figure, and the number's change says "New". The sentence said there was no such period.
+  it.each([[100, '$100'], [-5, '-$5']])('a change from zero to %s is said by what it was, since it has no percentage', (now, said) => {
+    const v = view(number, { ...result(now), totals: { revenue: now, 'revenue@previous': 0 } });
+    expect(v.nodes.find((n) => n.key === 'delta')).toMatchObject({ text: 'New', paint: 'ink.muted' });
+    expect(v.text).toBe('Revenue: ' + said + ' in the last 28 days, from $0 in the previous period.');
+    expect(view(number, { ...result(0), totals: { revenue: 0, 'revenue@previous': 0 } }).text).toBe('Revenue: $0 in the last 28 days, level with the previous period.');
+  });
 });

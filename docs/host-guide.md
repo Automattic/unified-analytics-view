@@ -125,6 +125,7 @@ So a host's axis title, or a key of its own, can go when the view's axes do: a c
 
 - **In a `.ua-stack`, a view takes its natural height.** Only the widths above count, a plot is as tall as it is built, and a list shows every row the result has. A long table goes in a stack, inside a box of the host's own that scrolls.
 - **In a `.ua-row`, a view is handed a box.** It shows the whole rows that fit in it and leaves the rest out: a list does not scroll. Give a row a height. One with none hands its view no height: the view still says it is drawn, and its sentence spills over what comes after.
+- **A list says what its limit left out, where the answer does.** Hand on the engine's `other` with the rows, and a line under the last of them says "Others", with a figure in each column. It is of the values past the limit, and not of the rows a box left out, so a box with no room for every row and that line shows no line. An answer handed over without `other` says nothing of the rest, and a "+12 more" under such a list is the host's to write.
 
 ## Selecting, and zooming
 

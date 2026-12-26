@@ -390,9 +390,12 @@ export function saidOnce(rows: Row[], dims: string[], of: string, so: string, ha
     first.set(k, i);
   });
 }
+/** Refuse two totals for one value of `dim`, where rows are drawn against the engine's total for theirs: a row finds it by the value, and which of the two is its own is not known. */
+export const oneTotal = (totals: Row[], dim: string): void => saidOnce(totals, [dim], 'totalsBy["' + dim + '"]', 'a row of the result finds its total by that value');
 /** Refuse a row whose value of `dim` the engine's totals for it leave out, where a mark is placed by that total: with
  * none there is nowhere to draw the row, and it is not dropped. `so` is what it goes without. A custom mark asks it too. */
 export function totalled(rows: Row[], totals: Row[], dim: string, so: string): void {
+  oneTotal(totals, dim);
   const has = new Set(totals.map((r) => str(r, dim))), lost = rows.find((r) => !has.has(str(r, dim)));
   if (lost) throw new Error('The result has a row for the "' + dim + '" "' + lost[dim] + '", and totalsBy["' + dim + '"] has no total for it, so there is ' + so + '. Return a total for every "' + dim + '" the rows hold.');
 }
@@ -533,7 +536,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (l.mark === 'tick' && roleOf(l) === 'reference') { const to = metricOf(catalog, f)?.target; if (to != null) rows.forEach((r) => out.set(r, [0, to])); return out; }
     if (!l.stack || !splitOf(catalog, l, xField)) { rows.forEach((r) => { if (r[f] != null) out.set(r, [0, num(r, f)]); }); return out; }
     if (share && rows.length && !whole.size) throw new Error('stack: "normalize" divides by the engine\'s total for each "' + xField + '", and this result has no totalsBy. Return it from the query layer, or use stack: "zero".');
-    if (share) totalled(rows, [...whole.values()], xField, 'nothing for it to be a share of');
+    if (share) totalled(rows, (result.totalsBy && result.totalsBy[xField]) || [], xField, 'nothing for it to be a share of');
     return stacked(rows, series, split!, k, f, l.stack, share ? (r) => (whole.get(str(r, xField))![f] as number) || Infinity : () => 1);   // no total for this x: no share, so no height
   });
   // A dot `at` values is the dot of the rows that have them, so its scale holds those rows and none it does not draw.
@@ -858,6 +861,7 @@ function listOf(catalog: Catalog, layers: Layer[], result: Result): { dim: strin
   if (!split) return { dim, split, own, items: rows.map((r) => ({ k: own.get(r)!, row: r, pairs: [r] })) };
   const totals = result.totalsBy && result.totalsBy[dim];
   if (rows.length && !totals) throw new Error('These rows are divided by "' + split + '", so each is a value of "' + dim + '" and reads the engine\'s total for it, and this result has no totalsBy["' + dim + '"]. Return it from the query layer, or take "' + split + '" off the layers and out of query.by.');
+  oneTotal(totals || [], dim);
   const total = new Map((totals || []).map((t) => [str(t, dim), t]));
   return { dim, split, own, items: [...new Set(rows.map((r) => own.get(r)!))].map((k) => { const pairs = rows.filter((r) => own.get(r) === k); return { k, row: total.get(str(pairs[0]!, dim)) || { [dim]: pairs[0]![dim] }, pairs }; }) };
 }
@@ -1296,6 +1300,8 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   const stands = standsBy(catalog, 'matrix', [l]), placed = (r: Row) => stands.every((f) => r[f] != null), rows = result.rows.filter(placed), sides = [xf, yf].filter((f) => f != null);
   // A pair has one place in a grid.
   saidOnce(result.rows, sides, 'the result', 'a grid has one place for the two', placed);
+  // A value has one row or one column there, and the engine's total stands at its end in the table.
+  for (const f of sides) oneTotal((result.totalsBy && result.totalsBy[f]) || [], f);
   const listed = (f: string) => orderOf(result, f, (r) => !stands.includes(f) || r[f] != null);
   const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? listed(f).sort((a, b) => Number(a) - Number(b)) : listed(f));
   // Down the side a category is read from the top, as a table is. A quantity beside another dimension is read from the

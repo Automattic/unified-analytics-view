@@ -6,7 +6,7 @@ import { notInCatalog } from './inputs.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, presetNames, usesPrevious } from './presets.ts';
 import { checkReads } from './reads.ts';
-import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, checkValues, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, xDimOf } from './scene.ts';
+import { DETAIL_LAYOUTS, SERIES, isMetric, buildScene, checkValues, widest, columnsOf, isDim, metricOf, overMarks, pointDimOf, roleOf, saidOnce, xDimOf } from './scene.ts';
 import { filterSaid, tldrProse } from './prose.ts';
 import { LAYER_FIELDS, MARKS, QUERY_FIELDS, SPEC_FIELDS, baseOf } from './types.ts';
 import type { Catalog, ContainerRules, Layer, Layout, Plan, PlanShape, PresetLibrary, Query, Result, Scene, Spec, Where } from './types.ts';
@@ -306,10 +306,12 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   checkResult(result);
   checkValues(rest.query, result, catalog);                              // of the whole answer, so a row is named by its place in it
   // The engine's total for a value: its row of totalsBy where the query has a second dimension, and its own row where it has none.
-  const whole = result.totalsBy && result.totalsBy[f], values = new Map([...(whole || []), ...result.rows].map((r) => [String(r[f]), r[f]])), F = formats(rules.locale, rules.words);
+  const two = by.length > 1, whole = result.totalsBy && result.totalsBy[f];
+  saidOnce((two ? whole : result.rows) || [], [f], two ? 'totalsBy["' + f + '"]' : 'the result', 'a facet has one view for the two');
+  const values = new Map([...(whole || []), ...result.rows].map((r) => [String(r[f]), r[f]])), F = formats(rules.locale, rules.words);
   if (!values.size) return [{ key: '', label: dim.label, spec, result }];
   const views = [...values].map(([v, value]): Facet => {
-    const rows = result.rows.filter((r) => String(r[f]) === v), total = (by.length > 1 ? whole && whole.find((r) => String(r[f]) === v) : rows[0]) || {};
+    const rows = result.rows.filter((r) => String(r[f]) === v), total = (two ? whole && whole.find((r) => String(r[f]) === v) : rows[0]) || {};
     const totals = Object.fromEntries(Object.keys(result.totals).map((m) => [m, typeof total[m] === 'number' ? (total[m] as number) : null]));
     const label = F.dimension(value, dim);
     return { key: v, label, spec: { ...spec, title: label }, result: { rows, totals, meta: rows.length ? result.meta : { ...result.meta, empty: true } } };   // a value the result has no rows for says so

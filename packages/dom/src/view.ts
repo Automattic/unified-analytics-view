@@ -373,7 +373,7 @@ export class UaView extends Base {
     for (const [p, el] of parts) {
       if (!el?.getClientRects().length) continue;
       const within = [...parts.values()].filter((q): q is HTMLElement => !!q && q !== el && el.contains(q));
-      const labels = [...el.querySelectorAll<HTMLElement>('span, b, text')].filter((n) => n.getClientRects().length && !within.some((q) => q.contains(n))), thin = labels.filter((n) => n.hasAttribute('data-thin')).length;
+      const labels = [...el.querySelectorAll<HTMLElement>('bdi, span, b, text')].filter((n) => n.getClientRects().length && !within.some((q) => q.contains(n))), thin = labels.filter((n) => n.hasAttribute('data-thin')).length;
       const marked = labels.filter((n) => n.dataset.label === 'mark').length, moved = labels.filter((n) => n.dataset.label === 'moved').length;
       const cut = labels.filter((n) => n.dataset.label !== 'mark' && getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1).length;
       // The steps of every label's rules (core's labels.ts), as far as each went: moved, cut, marked, given up.

@@ -346,6 +346,22 @@ describe('the element, in a document', () => {
     expect(symbols.root.querySelectorAll('.uav-land [data-emphasis]').length).toBe(0);
     for (const { v } of [bars, lines, band, grid, tree, box, rings, symbols]) v.remove();
   });
+  it('sets a name the data gave by its own first letter, whichever way the page reads: a list\'s labels, a legend\'s entries and the line that stands in for them', async () => {
+    const painted = async (spec: Spec) => { const v = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }); return { v, all: (sel: string) => [...v.shadowRoot!.querySelectorAll(sel)], way: (sel: string) => [...new Set([...v.shadowRoot!.querySelectorAll(sel)].map((el) => el.getAttribute('dir')))] }; };
+    const list = await painted(samples.pages!.spec), whole = await painted(samples.mix!.spec), split = await painted(moreSamples.series!.spec);
+    // A value and a header are the view's own words, and read the way the page does.
+    expect([list.way('.uav-row > .uav-f-label'), list.way('.uav-row > .uav-f-value, .uav-columns > span')]).toEqual([['auto'], [null]]);
+    expect([whole.way('.uav-legend > .uav-f-label, .uav-legend-top > span'), whole.way('.uav-legend > .uav-f-value')]).toEqual([['auto'], [null]]);
+    // An entry that holds its swatch is the page's, so the swatch stands on the page's side, and its name is an element in it.
+    const names = () => split.all('.uav-legend[data-names] > span').map((el) => [el.getAttribute('dir'), el.children.length, el.firstElementChild?.localName, el.textContent === el.firstElementChild?.textContent]);
+    expect(names()).toEqual([[null, 1, 'bdi', true], [null, 1, 'bdi', true], [null, 1, 'bdi', true]]);
+    // And there is still one of it, with the same words, when the same series are painted again.
+    const again = new Promise((r) => split.v.addEventListener('ua-drawn', r, { once: true })), said = split.all('.uav-legend[data-names] > span').map((el) => el.textContent);
+    split.v.result = runQuery(moreSamples.series!.spec.query, 'no-prior'); await again;
+    expect(names()).toEqual([[null, 1, 'bdi', true], [null, 1, 'bdi', true], [null, 1, 'bdi', true]]);
+    expect(split.all('.uav-legend[data-names] > span').map((el) => el.textContent)).toEqual(said);
+    for (const { v } of [list, whole, split]) v.remove();
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

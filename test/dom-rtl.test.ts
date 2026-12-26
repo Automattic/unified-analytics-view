@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOTS_CSS } from '../packages/dom/src/dots.ts';
 import { KEYS_CSS } from '../packages/dom/src/keys.ts';
 import { AXES_CSS } from '../packages/dom/src/chrome/axes.ts';
+import { LABEL_CSS } from '../packages/dom/src/chrome/label.ts';
+import { LEGEND_CSS } from '../packages/dom/src/chrome/legend.ts';
 import { matrix } from '../packages/dom/src/layouts/matrix.ts';
 import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 import { radial } from '../packages/dom/src/layouts/radial.ts';
@@ -25,6 +27,17 @@ describe('right to left', () => {
     expect(AXES_CSS).toContain(':is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) > span { unicode-bidi: plaintext; }');
     expect(cartesian.css).toContain(':is(.uav-labels, .uav-refs, .uav-point-labels) > span { unicode-bidi: plaintext; }');
     expect(KEYS_CSS).toContain('.uav-cross-x { inset-block-start: calc(100% + 0.375em); unicode-bidi: plaintext; }');
+  });
+  // Which elements hold such a name is the painters' to say, with `dir="auto"` (dom-smoke.test.ts).
+  it('stands a name that reads by its own first letter at the start of its line on the page, and keeps its room and its swatch on the page\'s side', () => {
+    expect(LABEL_CSS).toContain('.uav [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }');
+    // A label with a direction of its own would put its padding on that side, and its end where it ends, so the row's says where they are.
+    expect(rows.css).toContain('.uav-row > .uav-f-label { grid-column: var(--uav-col, 1); padding: 0 0 0 calc(var(--uav-em) * 0.6); }');
+    expect(rows.css).toContain('.uav-row > .uav-f-label[data-anchor="end"] { text-align: right; }');
+    expect(rows.css).toContain('.uav-row:dir(rtl) > .uav-f-label { padding: 0 calc(var(--uav-em) * 0.6) 0 0; }');
+    expect(rows.css).toContain('.uav-row:dir(rtl) > .uav-f-label[data-anchor="end"] { text-align: left; }');
+    // An entry with its swatch before its name is the page's, and it is the name in it that is cut, at its own end.
+    expect(LEGEND_CSS).toContain('.uav-legend:not([data-names]) span, .uav-legend-top span, .uav-legend bdi { overflow: hidden; text-overflow: ellipsis; }');
   });
   it('leaves the rows to the page, and states a direction nowhere else', () => {
     expect((cartesian.css + rows.css + KEYS_CSS).match(/direction: ltr/g)).toHaveLength(1);

@@ -31,6 +31,11 @@ import { tip } from './tip.ts';
  * A label cut or marked is said whole where the pointer is over it, on a tooltip chip (WHOLE), and wherever its datum
  * is named: the readout, the table.
  *
+ * A name the data gave reads by its own first letter whichever way the page does: "/pricing" keeps its slash before it
+ * on a page that reads from the right. One that is placed at a point says so with `unicode-bidi: plaintext`, in its
+ * parent's rule. One that stands in a line of the page's, a list's label or a legend's entry, says so with `dir="auto"`,
+ * or is a `<bdi>`: it is then cut at its own end, where WebKit cuts `plaintext` at the page's, over the first letters.
+ *
  * In Figma the atom is `Plot label`, Text and the shared states, and its parents hold these as overrides: the axes,
  * Line ends, Point labels, Rule and Link / Column. */
 export const ANCHOR = { start: '0', middle: '-50%', end: '-100%' } as const;
@@ -65,6 +70,8 @@ export const LABEL_CSS = `
 .uav [data-label="mark"][data-halo]::before { -webkit-text-stroke-color: ${token('color-background')}; }
 /* Highlighted, a chosen series' name at its line's end, is underlined. */
 .uav-labels span${IS.highlighted} { text-decoration: underline; }
+/* A name that reads by its own first letter still stands where its line starts on the page, or an English one would be at the far side of an Arabic list. */
+.uav [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }
 .uav-whole { z-index: 1; }`;
 
 /** What a label says, from its node, for the measured pass. */
@@ -157,7 +164,7 @@ export function bindWhole(body: HTMLElement): void {
   let chip: HTMLElement | null = null;
   const off = () => { chip?.remove(); chip = null; };
   body.addEventListener('pointerover', (e) => {
-    const el = (e.target as Element | null)?.closest?.('span, b, text');
+    const el = (e.target as Element | null)?.closest?.('bdi, span, b, text');
     if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el)) { off(); return; }
     chip ??= tip(document.createElement('span'), 'axis');
     chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = el.textContent;

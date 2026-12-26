@@ -141,8 +141,10 @@ function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
 }
 
 /** A text node's words. One with a shorter form holds both, and the stylesheet picks. The number's face is the dot
- * matrix (dots.ts), wherever a scene sets text in it: above the marks, beside them, alone, and in a donut's hole. */
-export function text(el: Element, n: TextNode): void {
+ * matrix (dots.ts), wherever a scene sets text in it: above the marks, beside them, alone, and in a donut's hole.
+ * `to` is the element inside this one that the words go in, where that is not the element itself: a legend's entry
+ * holds a swatch beside its name. */
+export function text(el: Element, n: TextNode, to: Element = el): void {
   const face = 'uav-f-' + n.font;
   // What a label says is how it gives way where its room is short (chrome/label.ts).
   attr(el, 'data-says', n.says);
@@ -162,8 +164,8 @@ export function text(el: Element, n: TextNode): void {
     arrow.textContent = said.slice(0, head);
     to.replaceChildren(box, said.slice(head));
   };
-  if (n.short == null) { set(el, n.text); return; }
-  if (!el.querySelector(':scope > .uav-full')) { el.removeAttribute('data-dots'); el.textContent = ''; }
-  set(ensure(el, 'span', 'uav-full'), n.text);
-  set(ensure(el, 'span', 'uav-short'), n.short);
+  if (n.short == null) { set(to, n.text); return; }
+  if (!to.querySelector(':scope > .uav-full')) { to.removeAttribute('data-dots'); to.textContent = ''; }
+  set(ensure(to, 'span', 'uav-full'), n.text);
+  set(ensure(to, 'span', 'uav-short'), n.short);
 }

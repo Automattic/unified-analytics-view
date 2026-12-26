@@ -71,6 +71,20 @@ describe('the public tokens', () => {
   });
 });
 
+describe('a rule that looks past a :has()', () => {
+  // Chromium keeps the subjects of all such rules together. When anything a :has() asks after changes, a row pointed
+  // at, a mark selected, it styles again every element in the view that is any of them. So a subject says what it is,
+  // by a class or an attribute: a bare tag is every element of it, and a long list has thousands of spans.
+  const parted = (s: string, at: RegExp) => { let depth = 0; const out = ['']; for (const c of s) { if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--; if (!depth && at.test(c)) out.push(''); else out[out.length - 1] += c; } return out.map((part) => part.trim()).filter(Boolean); };
+  const selectors = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)].map((m) => m[1]!.trim()).filter((s) => !s.startsWith('@')).flatMap((s) => parted(s, /,/));
+  const past = selectors.map((s) => ({ s, compounds: parted(s, /[\s>+~]/) })).filter(({ compounds }) => compounds.slice(0, -1).some((c) => c.includes(':has(')));
+
+  it('has a subject with a class or an attribute, and never a bare tag', () => {
+    expect(past.length).toBeGreaterThan(3);
+    expect(past.filter(({ compounds }) => !/[.[]/.test(compounds.at(-1)!)).map(({ s }) => s)).toEqual([]);
+  });
+});
+
 describe('sizes', () => {
   // A size is in em, of the view's type or of the face it stands by, or in a unit of its container: a view set in
   // larger type is larger throughout, and gives way sooner. What is in px is what a px is for.

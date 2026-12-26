@@ -93,8 +93,10 @@ ${IN_BOX} { .uav-loading { block-size: 100%; } }
 :not(.uav-ruler) > .uav-number > b:has(.uav-glyphs) { display: block; }
 /* Beside a pulse it is what the pulse and its margins leave. */
 :not(.uav-ruler) > .uav-number > .uav-pulse + b:has(.uav-glyphs) { display: inline-block; inline-size: calc(100% - ${em(SWATCH.pulse + PULSE_MARGIN[0] + PULSE_MARGIN[1])}); }
-.uav-number > span { display: block; line-height: ${lineOf('label', 1.35)}; overflow: hidden; text-overflow: ellipsis; }
-.uav-number > .uav-f-tick { line-height: ${lineOf('tick', 1.2)}; }
+/* Under a number in dots each line is a whole number of the screen's cells, and a row of them parts it from the value (dots.ts). */
+.uav-number > span { display: block; line-height: var(--uav-line-delta, ${lineOf('label', 1.35)}); overflow: hidden; text-overflow: ellipsis; }
+.uav-number > .uav-f-tick { line-height: var(--uav-line-note, ${lineOf('tick', 1.2)}); }
+.uav-number > b + span { margin-block-start: var(--uav-line-gap, 0px); }
 .uav-pulse { vertical-align: middle; margin-inline: ${PULSE_MARGIN[0]}em ${PULSE_MARGIN[1]}em; }
 .uav-short { display: none; }
 /* What the number's fit rules say at the sizes the measured pass read, as data-fit on the number: its size, its forms, and whether its note fits. */

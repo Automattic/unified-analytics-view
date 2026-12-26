@@ -1175,7 +1175,7 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       const rows = whole, own = rowKeys(rows, dim), k = (r: Row) => own.get(r)!, edge = split ? inner + (1 - inner) * SPLIT : 1;
       if (rows.length > SERIES) throw new Error(tooManySeries('Splitting by "' + dim + '"', rows.length, 'segments'));
       // The second ring's values in the engine's order, which each segment's arcs run in.
-      const kids = split ? orderOf(result, split) : [];
+      const kids = split ? orderOf(result, split) : [], pair = uniqueKeys();
       // Each segment starts where the one before it ends, a hair apart.
       let run = 0;
       rows.forEach((r, j) => {
@@ -1183,12 +1183,11 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
         arcs.push(arc(ids[i] + ':' + k(r), l, lo, Math.max(lo, hi - (rows.length > 1 ? GAP / span : 0)), inner, hue(j), { row: k(r), legend: true }, edge));
         // Its part of the second ring starts where it does, and each arc there is a share of the same total: lighter, in
         // its segment's paint, and with no entry in the legend. Rows past a `limit` leave it short of its segment's end.
-        // ponytail: a pair the result says twice would share a key. A result is one row per pair.
         let at = lo * total;
         const mine = result.rows.filter((p) => split && p[dim] === r[dim] && p[m] != null).sort((a, b) => kids.indexOf(str(a, split!)) - kids.indexOf(str(b, split!)));
         mine.forEach((p) => {
           const start = at / total, end = (at += num(p, m)) / total;
-          arcs.push(arc(ids[i] + ':' + k(r) + ':' + str(p, split!), l, start, Math.max(start, end - GAP / span), edge, hue(j), { row: k(r), series: str(p, split!), opacity: CHILD, legend: true }));
+          arcs.push(arc(ids[i] + ':' + k(r) + ':' + pair(str(p, split!), '\n' + k(r)), l, start, Math.max(start, end - GAP / span), edge, hue(j), { row: k(r), series: str(p, split!), opacity: CHILD, legend: true }));
         });
       });
       legend.push(...shareLegend(F, rows, k, dim, catalog.dimensions[dim]!, m, catalog.metrics[m]!, result.totals[m], (j) => 'series.' + (j + 1)));

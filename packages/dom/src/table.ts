@@ -1,4 +1,4 @@
-import { formats, metricOf, type Catalog, type Formats, type Layer, type Query, type Result, type Row } from '@unified-analytics/core';
+import { formats, metricOf, rowKeys, type Catalog, type Formats, type Layer, type Query, type Result, type Row } from '@unified-analytics/core';
 import { companionLabel, companions, dimName, noted } from './keys.ts';
 
 /* The table alternative: the same result as a table, in place of the marks. The element's own is here, and so are the
@@ -38,16 +38,17 @@ export function emptyTable(table: HTMLTableElement, title: string | undefined): 
 /** A result by two dimensions as a pivot: a row per value of the first, a column per value of the second for each
  * field, then the field over all of them. Totals are the engine's, per value of each dimension, so a cell is empty
  * where the result has none. The columns run in the engine's order, as the series of a plot do, and a value its totals
- * leave out and a row has comes after them. */
+ * leave out and a row has comes after them. A pair the result says twice has a row for each, as it has a place for each in
+ * a plot (core's rowKeys), and the total of its value is said with the first. */
 export function pivot(q: Query, result: Result, fields: string[]): { cols: Row[string][]; rows: { key: Row[string]; cells: Row[string][] }[]; foot: Row[string][] } {
   const [a, b] = q.by as [string, string], uniq = (rows: Row[], d: string) => [...new Set(rows.map((r) => r[d]))];
   const of = (d: string, v: Row[string]) => result.totalsBy?.[d]?.find((t) => t[d] === v);
-  const cols = uniq([...(result.totalsBy?.[b] ?? []), ...result.rows], b);
+  const cols = uniq([...(result.totalsBy?.[b] ?? []), ...result.rows], b), own = rowKeys(result.rows, a, b);
   return {
     cols,
-    rows: uniq(result.rows, a).map((key) => {
-      const at = result.rows.filter((r) => r[a] === key);
-      return { key, cells: [...cols.flatMap((c) => fields.map((f) => at.find((r) => r[b] === c)?.[f])), ...fields.map((f) => of(a, key)?.[f])] };
+    rows: [...new Set(own.values())].map((k) => {
+      const at = result.rows.filter((r) => own.get(r) === k), key = at[0]![a], total = at[0] === result.rows.find((r) => r[a] === key) ? of(a, key) : undefined;
+      return { key, cells: [...cols.flatMap((c) => fields.map((f) => at.find((r) => r[b] === c)?.[f])), ...fields.map((f) => total?.[f])] };
     }),
     foot: [...cols.flatMap((c) => fields.map((f) => of(b, c)?.[f])), ...fields.map((f) => result.totals[f])],
   };

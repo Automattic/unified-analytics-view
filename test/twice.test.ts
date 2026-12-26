@@ -1,0 +1,53 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { buildScene, expand, resolve, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { UaView, defineUaView } from '@unified-analytics/dom';
+import { rowsAt } from '../packages/dom/src/keys.ts';
+import { pivot } from '../packages/dom/src/table.ts';
+import { registerLinkPainter } from '@unified-analytics/flow/dom';
+import { registerGeoPainters } from '@unified-analytics/geo/dom';
+import { registerPartitionPainter } from '@unified-analytics/partition/dom';
+import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+
+/* An answer has a row for each value its query is by, or for each pair. One that says a value or a pair again loses no
+ * figure without a word: the second row has a key (`Google#2`), a mark and a line of the table of its own, wherever a
+ * view has a place to give it (reference, section 11). */
+defineUaView(); registerGeoPainters(); registerLinkPainter(); registerPartitionPainter();
+const all = { ...samples, ...moreSamples }, by = (name: string) => all[name]!.spec.query.by ?? [];
+const answer = (spec: Spec): Result => structuredClone(runQuery(expand(spec).query, 'typical'));
+/** A row said again, with 777 for its every figure. */
+const again = (r: Row): Row => Object.fromEntries(Object.entries(r).map(([f, v]) => [f, typeof v === 'number' && !(f.split('@')[0]! in catalog.dimensions) ? 777 : v]));
+/** A sample's answer with its first row said twice, and its last left out, since a view may have as many rows as it has colours. */
+const twice = (spec: Spec): Result => { const result = answer(spec); return { ...result, rows: [result.rows[0]!, again(result.rows[0]!), ...result.rows.slice(1, -1)] }; };
+const build = (spec: Spec, result: Result) => buildScene(resolve(spec, result, catalog), expand(spec).query, result, catalog);
+// A cell of a grid and a region of a map are one place, which a second row has no other for.
+const one = (name: string) => /^(matrix|geo)/.test(resolve(all[name]!.spec, answer(all[name]!.spec), catalog).layout), names = Object.keys(all).filter((n) => by(n).length);
+const painted = (inputs: object, table = false): Promise<UaView> => {
+  const view = document.body.appendChild(new UaView());
+  view.toggleAttribute('table', table);
+  return new Promise((done) => { for (const said of ['ua-drawn', 'ua-refused']) view.addEventListener(said, () => done(view), { once: true }); Object.assign(view, inputs); });
+};
+
+describe('a value or a pair the result says twice', () => {
+  it.each(names.filter((n) => !one(n)))('%s: has a key and a line of the table for each', async (name) => {
+    const { spec } = all[name]!, result = twice(spec), keys = build(spec, result).nodes.map((n) => n.key);
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i), 'keys two nodes share').toEqual([]);
+    const view = await painted({ spec, result, catalog }, true), root = view.shadowRoot!;
+    expect(root.querySelector('.uav-error')!.textContent).toBe('');
+    expect([...root.querySelectorAll('.uav-table td')].some((el) => /777/.test(el.textContent!)), 'the second figure is in the table').toBe(true);
+    view.remove();
+  });
+  it('is a line of its own in a table of two dimensions, which says the total of a value once', () => {
+    const { spec } = all.grouped!, { query } = expand(spec), result = twice(spec), [a, b] = query.by as [string, string], { cols, rows } = pivot(query, result, ['visitors']);
+    const first = result.rows[0]!, total = result.totalsBy![a]!.find((t) => t[a] === first[a])!.visitors, at = cols.indexOf(first[b]!);
+    expect(rows.slice(0, 2).map((r) => r.key)).toEqual([first[a], first[a]]);
+    expect([rows[0]!.cells[at], rows[0]!.cells.at(-1)]).toEqual([first.visitors, total]);
+    expect(rows[1]!.cells).toEqual([...cols.map((c) => (c === first[b] ? 777 : undefined)), undefined]);
+  });
+  it('is read with its segment in a circle divided twice, which has one place for the two', () => {
+    const { spec } = all.sunburst!, { query } = expand(spec), result = twice(spec), first = result.rows[0]!, { rows, x } = rowsAt(build(spec, result), query, result);
+    expect(rows[0]).toEqual(expect.arrayContaining([first, result.rows[1]]));
+    expect(rows.flat()).toHaveLength(result.rows.length);
+    expect(rows.every((rs) => rs.every((r) => r[x!] === rs[0]![x!]))).toBe(true);
+  });
+});

@@ -150,7 +150,8 @@ export function readoutLines(rows: Row[], total: Row | undefined, q: Query, cata
  * then `x` and `split` name the two dimensions, and a point has a row per series, in the series' order, whether they
  * are painted apart (`scene.series`) or not (`scene.detail`). A point is
  * found by the key core gave its rows (rowKeys), never by their value: two rows may say one value, and each has a
- * point of its own. Nor by its place among them: a row with no place in the plot (core's standsBy) has no point. */
+ * point of its own, or in a circle divided twice, which has one segment for the two, they are read together. Nor by its
+ * place among them: a row with no place in the plot (core's standsBy) has no point. */
 export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][]; x?: string | undefined; split?: string } {
   const keys = scene.rows ?? [], by = q.by || [], order = scene.series ?? scene.detail ?? [];
   if (!order.length || by.length !== 2) {
@@ -160,8 +161,8 @@ export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][];
   }
   // The first row that has a point says which of the two is along x.
   const x = result.rows.reduce<string | undefined>((d, r) => d ?? by.find((f) => r[f] != null && keys.includes(String(r[f]))), undefined) ?? by[0]!, split = by.find((d) => d !== x)!;
-  const rank = (r: Row) => order.indexOf(String(r[split])), own = rowKeys(result.rows, x, split);
-  return { rows: keys.map((k) => result.rows.filter((r) => own.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
+  const rank = (r: Row) => order.indexOf(String(r[split])), at = new Map([...rowKeys(result.rows, x, split)].map(([r, k]) => [r, keys.includes(k) ? k : String(r[x])]));
+  return { rows: keys.map((k) => result.rows.filter((r) => at.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
 }
 
 /** A value a crosshair marks at one point of a plot: how far up the plot it is, what it says, which y axis it is read

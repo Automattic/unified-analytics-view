@@ -772,7 +772,7 @@ A scene is what is drawn, as data: `{ layout, parts, nodes }`. Nodes are flat an
 
 Every node also has:
 
-- **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice still gets a key for each row (`Google#2`).
+- **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice, or a pair of them, still gets a key for each row (`Google#2`), and with it a mark and a line of the table.
 - **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`. A series' paint is also what its pattern hangs on (section 14), so a scene says nothing more for one.
 - **`part`:** the part it is drawn in, which is what a fit rule hides or shows.
 

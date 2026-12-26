@@ -35,7 +35,7 @@
     "totalsBy": {
       "type": "object",
       "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/row" } },
-      "description": "With two dimensions in by: for each one, by its name, a row for each of its values holding the metrics' totals over the other dimension, in the dimension's own order. A total covers the rows past the limit. A facet's views take their totals from here."
+      "description": "With two dimensions in by: for each one, by its name, a row for each of its values holding the metrics' totals over the other dimension, in the dimension's own order. A total covers the rows past the limit. A facet's views take their totals from here. Every value the rows have is here: one that is not is drawn after the ones that are, with no total, and is refused where a mark's place is that total."
     },
     "other": {
       "$ref": "#/definitions/row",

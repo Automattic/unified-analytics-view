@@ -1,4 +1,4 @@
-import { SERIES, isDim, isMetric, layerKeys, registerMark, registerPreset, roleOf, rowKeys, tooManySeries } from '@unified-analytics/core';
+import { SERIES, isDim, isMetric, layerKeys, registerMark, registerPreset, roleOf, rowKeys, tooManySeries, totalled } from '@unified-analytics/core';
 import type { CustomMark, FitRule, Part, PathNode, RectNode, Row, SceneNode, TextNode } from '@unified-analytics/core';
 
 /* The `link` mark: a ribbon from a value of one dimension to a value of another, as a custom mark (core's marks.ts).
@@ -51,6 +51,7 @@ export const linkMark: CustomMark = {
     // A node is as tall as the engine's total for its value. The rows are one per pair, and are never summed to make one.
     const none = [src, tgt].find((d) => !Array.isArray(result.totalsBy?.[d]));
     if (none) throw new Error('A "' + l.mark + '" layer makes each node as tall as the engine\'s total for its value, and this result has no totalsBy for "' + none + '". Return it from the query layer: a row for each value of "' + none + '", holding its total of "' + m + '".');
+    for (const d of [src, tgt]) totalled(result.rows, result.totalsBy![d]!, d, 'no node to run it ' + (d === src ? 'from' : 'to'));
     const sources = result.totalsBy![src]!.length;
     if (sources > SERIES) throw new Error(tooManySeries('Running from "' + src + '"', sources, 'sources'));
 

@@ -306,7 +306,7 @@ export function facets(spec0: Spec, result: Result, catalog: Catalog, rules: Con
   checkResult(result);
   checkValues(rest.query, result, catalog);                              // of the whole answer, so a row is named by its place in it
   // The engine's total for a value: its row of totalsBy where the query has a second dimension, and its own row where it has none.
-  const whole = result.totalsBy && result.totalsBy[f], values = [...new Set((whole || result.rows).map((r) => String(r[f])))], F = formats(rules.locale, rules.words);
+  const whole = result.totalsBy && result.totalsBy[f], values = [...new Set([...(whole || []), ...result.rows].map((r) => String(r[f])))], F = formats(rules.locale, rules.words);
   if (!values.length) return [{ key: '', label: dim.label, spec, result }];
   const views = values.map((v): Facet => {
     const rows = result.rows.filter((r) => String(r[f]) === v), total = (by.length > 1 ? whole && whole.find((r) => String(r[f]) === v) : rows[0]) || {};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, expand, explain, resolve, type Result, type Row, type Spec } from '@unified-analytics/core';
-import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
+import { buildScene, expand, explain, facets, resolve, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 
 /* A row with no value along a time or a quantity. A null is no value and never zero (reference, section 4), so such a
  * row has no place there, as one with no value on y has none up a plot: it is no mark's, and no scale's. It was drawn
@@ -54,5 +54,34 @@ describe('a row with no value along a time or a quantity', () => {
     expect(said(answer(spec))).toEqual([]);
     // A list has a row for every one of its values, and so has a category a place: neither says anything of them.
     for (const [name, f] of [['pages', 'page'], ['grouped', 'channel']] as const) { const result = answer(all[name]!.spec); (result.rows[2] as Row)[f] = null; expect(explain(all[name]!.spec, result, catalog).entries.filter((b) => /not drawn/.test(b.what))).toEqual([]); }
+  });
+});
+
+/* A value that the rows have and the engine's totals leave out. The totals say the order of a dimension's values, and
+ * what is not in them went without a word: a series, a row of a grid, a view of a facet. It is drawn after the ones they
+ * say. A mark whose place is the total itself has none, and is refused, as a treemap's box is. */
+describe('a value the engine\'s totals leave out', () => {
+  const cut = (result: Result, d: string) => { const v = result.totalsBy![d]![1]![d]; return { v, result: { ...result, totalsBy: { ...result.totalsBy, [d]: result.totalsBy![d]!.filter((r) => r[d] !== v) } } }; };
+  const marks = (spec: Spec, result: Result) => drawn(spec, result).scene.nodes.filter((n) => n.layer === 'data' && n.kind !== 'text').map((n) => n.key).sort();
+  const pairs = Object.entries(all).flatMap(([name, s]) => (s.spec.query.by?.length === 2 ? s.spec.query.by.map((d) => [name, d] as const) : []));
+  // What is as wide, as tall or as long as the total for a value of the dimension, or is a share of it.
+  const placed: Record<string, string> = { 'treemap section': 'no box to put it in', 'sunburst device': 'no segment to divide', 'marimekko channel': 'nothing for it to be a share of', 'sankey channel': 'no node to run it from', 'sankey landing': 'no node to run it to' };
+
+  it.each(pairs)('%s by %s: every row is still drawn, or the value is refused by name', (name, d) => {
+    const spec = all[name]!.spec, whole = answer(spec), { v, result } = cut(whole, d), so = placed[name + ' ' + d];
+    if (so) expect(() => drawn(spec, result)).toThrow('The result has a row for the "' + d + '" "' + v + '", and totalsBy["' + d + '"] has no total for it, so there is ' + so + '. Return a total for every "' + d + '" the rows hold.');
+    else expect(marks(spec, result)).toEqual(marks(spec, whole));
+  });
+  it('comes after the values the totals say, and leaves their paint as it was', () => {
+    const spec = moreSamples.series!.spec, { v, result } = cut(answer(spec), 'device');
+    expect(drawn(spec, result).scene.series).toEqual([...result.totalsBy!.device!.map((r) => r.device), v]);
+  });
+  it('has a view in a facet, which says its total is not known', () => {
+    for (const [name, { spec }] of Object.entries(facetSamples).filter(([, s]) => s.spec.query.by!.length === 2)) {
+      const { v, result } = cut(structuredClone(runQuery(spec.query)), spec.facet!), views = facets(spec, result, catalog);
+      expect(views.at(-1)!.key, name).toBe(v);
+      expect(views.at(-1)!.result.rows.length, name).toBeGreaterThan(0);
+      expect(Object.values(views.at(-1)!.result.totals).every((t) => t === null), name).toBe(true);
+    }
   });
 });

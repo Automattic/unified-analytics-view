@@ -1,4 +1,4 @@
-import { SERIES, isDim, isMetric, layerKeys, metricOf, registerMark, registerPreset, roleOf, seqScale, tooManySeries, uniqueKeys } from '@unified-analytics/core';
+import { SERIES, isDim, isMetric, layerKeys, metricOf, registerMark, registerPreset, roleOf, seqScale, tooManySeries, totalled, uniqueKeys } from '@unified-analytics/core';
 import type { CustomMark, FitRule, MarkView, Part, RectNode, Row, SceneNode, TextNode } from '@unified-analytics/core';
 
 /* The `partition` mark: a box divided by area, nested once, which is a treemap. A custom mark (core's marks.ts). This
@@ -96,8 +96,7 @@ function read({ layers, query, result, catalog, formats: F }: Omit<MarkView, 'gu
   // box for it: its rows may be short of it by a `limit`, and are never summed.
   if (two && !by2) throw new Error('A ' + q + ' layer divided by "' + dim + '" and then "' + detail + '" sizes each "' + dim + '" by the engine\'s total for it, and this result has no totalsBy["' + dim + '"]. Return totalsBy from the query layer, or remove "' + detail + '" from detail and from query.by, for one level.');
   const tops = two ? by2! : result.rows, of = (r: Row) => String(r[dim]), is = (v: unknown): v is number => typeof v === 'number' && v > 0;
-  const lost = two ? result.rows.find((r) => !tops.some((t) => of(t) === of(r))) : undefined;
-  if (lost) throw new Error('The result has a row for the "' + dim + '" "' + of(lost) + '", and totalsBy["' + dim + '"] has no total for it, so there is no box to put it in. Return a total for every "' + dim + '" the rows hold.');
+  if (two) totalled(result.rows, tops, dim, 'no box to put it in');
   // Nothing is a share of a total that is null or zero, and a value that is null, zero or below zero has no area.
   const total = result.totals[size], shown = total ? tops.filter((r) => is(r[size])) : [];
   const drawn = two ? result.rows.filter((r) => is(r[size]) && shown.some((t) => of(t) === of(r))) : shown;

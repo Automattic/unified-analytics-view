@@ -19,8 +19,8 @@ const num = (r: Row, f: string) => r[f] as number;
  * what a painter wrote into an attribute, so it is a string from here on. */
 const str = (r: Row, f: string) => String(r[f]);
 /** A dimension's values in its own order, which is the engine's: its row of totals for each where it sends them, and
- * else the order its rows first have them, each a key's string. `has` is which rows count, where not every one does. */
-const orderOf = (result: Result, f: string, has: (r: Row) => boolean = () => true) => [...new Set(((result.totalsBy && result.totalsBy[f]) || result.rows).filter(has).map((r) => str(r, f)))];
+ * then any value that only the rows have, in the order they first have it, each a key's string. `has` is which rows count, where not every one does. */
+const orderOf = (result: Result, f: string, has: (r: Row) => boolean = () => true) => [...new Set([...((result.totalsBy && result.totalsBy[f]) || []), ...result.rows].filter(has).map((r) => str(r, f)))];
 /** The ends of a linear scale that holds zero and whatever is on either side of it. With nothing to hold it is 0 to 1;
  * with nothing above zero it ends at zero. */
 const holdingZero = (vals: number[]): [number, number] => { const lo = Math.min(0, min(vals) ?? 0); return [lo, Math.max(0, max(vals) ?? 0) || (lo ? 0 : 1)]; };
@@ -375,6 +375,12 @@ export const SERIES = 6;
  * `what` what it makes of each value, and `more` another fix, where there is one. A custom mark throws it too. */
 export const tooManySeries = (lead: string, n: number, what: string, more = '') =>
   lead + ' makes ' + n + ' ' + what + ', and there are ' + SERIES + ' series colours. Add "limit": ' + SERIES + ' to the query, or less' + more + '.';
+/** Refuse a row whose value of `dim` the engine's totals for it leave out, where a mark is placed by that total: with
+ * none there is nowhere to draw the row, and it is not dropped. `so` is what it goes without. A custom mark asks it too. */
+export function totalled(rows: Row[], totals: Row[], dim: string, so: string): void {
+  const has = new Set(totals.map((r) => str(r, dim))), lost = rows.find((r) => !has.has(str(r, dim)));
+  if (lost) throw new Error('The result has a row for the "' + dim + '" "' + lost[dim] + '", and totalsBy["' + dim + '"] has no total for it, so there is ' + so + '. Return a total for every "' + dim + '" the rows hold.');
+}
 const BANDS = 3;    // and from band.1 to band.3: the parts a metric's catalog `bands` divide its range into, the least first
 
 /** The dimension a plot's layers put on x. */
@@ -512,6 +518,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (l.mark === 'tick' && roleOf(l) === 'reference') { const to = metricOf(catalog, f)?.target; if (to != null) rows.forEach((r) => out.set(r, [0, to])); return out; }
     if (!l.stack || !splitOf(catalog, l, xField)) { rows.forEach((r) => { if (r[f] != null) out.set(r, [0, num(r, f)]); }); return out; }
     if (share && rows.length && !whole.size) throw new Error('stack: "normalize" divides by the engine\'s total for each "' + xField + '", and this result has no totalsBy. Return it from the query layer, or use stack: "zero".');
+    if (share) totalled(rows, [...whole.values()], xField, 'nothing for it to be a share of');
     return stacked(rows, series, split!, k, f, l.stack, share ? (r) => (whole.get(str(r, xField))![f] as number) || Infinity : () => 1);   // no total for this x: no share, so no height
   });
   // A dot `at` values is the dot of the rows that have them, so its scale holds those rows and none it does not draw.
@@ -1164,6 +1171,7 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       // With a second ring a row is a pair, so the segments are the engine's own rows for the first dimension.
       const whole = split ? result.totalsBy && result.totalsBy[dim] : result.rows;
       if (!whole) throw new Error(n + ' divides each "' + dim + '" by "' + split + '", and a segment\'s span is the engine\'s total for it: this result has no totalsBy. Return it from the query layer, or remove "detail".');
+      if (split) totalled(result.rows, whole, dim, 'no segment to divide');
       const rows = whole, own = rowKeys(rows, dim), k = (r: Row) => own.get(r)!, edge = split ? inner + (1 - inner) * SPLIT : 1;
       if (rows.length > SERIES) throw new Error(tooManySeries('Splitting by "' + dim + '"', rows.length, 'segments'));
       // The second ring's values in the engine's order, which each segment's arcs run in.

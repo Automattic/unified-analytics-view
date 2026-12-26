@@ -2,8 +2,7 @@ import { SERIES, isDim, isMetric, layerKeys, metricOf, registerMark, registerPre
 import type { CustomMark, FitRule, MarkView, Part, RectNode, Row, SceneNode, TextNode } from '@unified-analytics/core';
 
 /* The `partition` mark: a box divided by area, nested once, which is a treemap. A custom mark (core's marks.ts). This
- * is its half for core: a scene in ratios and its place in pixels, with no DOM and no dependency but core. The
- * painter is in dom.ts.
+ * is its half for core: a scene in ratios, with no DOM and no dependency but core. The painter is in dom.ts.
  *
  *   { "mark": "partition", "encode": { "x": <the parent dimension>, "detail": <the child dimension>, "size": <a metric>, "color": <a metric> } }
  *
@@ -162,12 +161,6 @@ export const partitionMark: CustomMark = {
     if (fill && guides.ramp) parts.push('ramp');
     return { nodes, rows: result.rows.map((r) => String(r[dim])), aspect: ASPECT, parts };
   },
-
-  /* A box of the part's shape: as wide as the view up to MAX, no taller than the room, and in the middle of the width.
-   * Parents are 2 px apart, a pixel in from the part's edge all round, and children 1 px. A parent's name has a line at the top of its box, over its children,
-   * while the box can give it one, and a name is set only where it fits its box, by a width worked out from its
-   * length: nothing is measured here. Where a parent's name does not fit, its children's are left out too, so a
-   * child is never named without the parent it is in. */
 };
 
 /** Register the `partition` mark, and the presets that go with it. A spec then names the mark in `mark`, or `treemap` in `use`. */

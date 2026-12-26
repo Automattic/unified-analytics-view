@@ -1,6 +1,6 @@
 import { lineOf } from '../layout.ts';
 import { TINT, type Scene, type TextNode } from '@unified-analytics/core';
-import { attr, ensure, keyed, nodePaint, pageWay, paintVar, patternOf, prop, text } from '../dom.ts';
+import { attr, ensure, keyed, nodePaint, paintVar, patternOf, prop, text } from '../dom.ts';
 import { PATTERN_PLAIN, wears } from './pattern.ts';
 import { SWATCH, swatch as asSwatch } from './swatch.ts';
 
@@ -8,10 +8,12 @@ import { SWATCH, swatch as asSwatch } from './swatch.ts';
  *
  * Where an entry has a value, a whole split by colour, it is a grid: a swatch, a name and the value to a line, the
  * swatch an element of its own in the first column. A band and a circle of arcs have it.
- * Where an entry is a name alone, a plot or a row split into series, it is a row that wraps (`data-names`): the name
- * holds its own swatch, drawn before it from the scene's swatch node, so a wrap cannot part the two. That is why the
+ * Where an entry is a name alone, a plot or a row split into series, it is a row that wraps (`data-names`): the entry
+ * holds its own swatch, drawn before its name from the scene's swatch node, so a wrap cannot part the two. That is why the
  * two forms are not one markup: a swatch that is its own element is a grid's cell, and in a wrapping row it would be
  * left at a line's end with its name on the next.
+ * A name reads by its own first letter and a legend as the page does (chrome/label.ts). So an entry that holds its swatch
+ * is the page's, with the swatch on the side the page starts on, and its name is an element in it, a `<bdi>`.
  *
  * Beside it, `.uav-legend-top`: the one line that stands in for the whole legend where a rule swaps them. It is in
  * its series' paint where the scene names one (a row split by colour), and else in the label's (a share's legend):
@@ -26,7 +28,8 @@ export const LEGEND_MARGIN = 0.75, LEGEND_GAP = 0.3;
 export const LEGEND_CSS = `
 .uav-legend { display: grid; grid-template-columns: ${SWATCH.legend}em minmax(0, 1fr) auto; grid-auto-rows: var(--uav-legend-line); gap: ${LEGEND_GAP}em 0.6em; align-items: center; margin-block-start: ${LEGEND_MARGIN}em; }
 .uav-legend i { grid-column: 1; }
-.uav-legend span, .uav-legend-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--uav-paint); }
+.uav-legend span, .uav-legend-top span { white-space: nowrap; color: var(--uav-paint); }
+.uav-legend:not([data-names]) span, .uav-legend-top span, .uav-legend bdi { overflow: hidden; text-overflow: ellipsis; }
 .uav-legend .uav-f-label { grid-column: 2; }
 .uav-legend .uav-f-value { grid-column: 3; justify-self: end; }
 .uav-legend-top { display: none; }
@@ -34,8 +37,10 @@ export const LEGEND_CSS = `
 /* The plan names the legend, or the view has none. */
 .uav:not([data-parts~="legend"]) .uav-legend { display: none; }
 .uav-legend[data-names] { display: flex; flex-wrap: wrap; gap: 0 1.05em; margin-block-start: 0.45em; }
-.uav-legend[data-names] span { line-height: var(--uav-legend-line); }
-.uav-legend[data-names] span::before { margin-inline-end: 0.45em; vertical-align: -0.075em; }`;
+.uav-legend[data-names] span { display: flex; align-items: baseline; min-inline-size: 0; line-height: var(--uav-legend-line); }
+.uav-legend[data-names] span::before { position: relative; inset-block-start: 0.075em; margin-inline-end: 0.45em; }
+/* The box a name is cut in is a little wider than its words, or a letter that leans out of its place, as a j does, would lose its edge. */
+.uav-legend bdi { padding-inline: 0.2em; margin-inline: -0.2em; }`;
 
 /** A view with no legend left and nothing in its place, for a layout's `fit` under the rule that sets `split: plain`:
  * every mark whose colour the legend was the key to is in the first series' paint, over what each wrote on itself, and
@@ -46,11 +51,16 @@ export const SPLIT_PLAIN: Record<string, string> = {
   '[data-legend][data-tone]': '--uav-paint: ' + nodePaint({ paint: 'series.1', kind: 'rect', tone: TINT.tone, opacity: TINT.opacity }) + ' !important;',
 };
 
+/** The name in an entry that holds its swatch beside it: made once, in place of whatever the entry held. */
+function nameIn(entry: Element): Element {
+  const had = entry.querySelector(':scope > bdi');
+  if (!had) entry.replaceChildren(document.createElement('bdi'));
+  return had ?? entry.firstElementChild!;
+}
 /** Both legends, after whatever the body holds already: the full one in the form its nodes ask for, and the one line.
- * Each is there, empty, where the scene has none, and reads the way the page does whichever way the body is set. */
+ * Each is there, empty, where the scene has none. */
 export function paintLegend(body: HTMLElement, scene: Scene): void {
   const legend = ensure(body, 'div', 'uav-legend'), top = ensure(body, 'div', 'uav-legend-top');
-  pageWay(legend, body); pageWay(top, body);
   const nodes = scene.nodes.filter((n) => n.part === 'legend'), names = nodes.length > 0 && !nodes.some((n) => n.kind === 'text' && n.font === 'value');
   attr(legend, 'data-names', names ? '' : null);
   // An entry's swatch and its name share what follows the colon in their keys: a series' value, or a metric's name.
@@ -60,10 +70,11 @@ export function paintLegend(body: HTMLElement, scene: Scene): void {
     // are dots, which have none. One a name holds is a line where the series is drawn by lines alone, and has their dash.
     const paint = n.kind === 'text' ? swatch.get(id(n.key)) ?? n.paint : n.paint, as = worn.get(paint);
     if (n.kind !== 'text') { asSwatch(el, 'legend'); attr(el, 'data-pattern', as === 'fill' ? patternOf(n) : null); return; }
-    asSwatch(el, names ? (as === 'line' ? 'legend line' : 'legend') : null, true); text(el, n); prop(el, '--uav-swatch', names ? paintVar(paint) : null);
+    asSwatch(el, names ? (as === 'line' ? 'legend line' : 'legend') : null, true); text(el, n, names ? nameIn(el) : el); prop(el, '--uav-swatch', names ? paintVar(paint) : null);
+    attr(el, 'dir', !names && n.font !== 'value' ? 'auto' : null);
     if (names) attr(el, 'data-pattern', as ? patternOf({ paint }) : null);
   });
-  keyed(top, scene.nodes.filter((n): n is TextNode => n.part === 'legend-top' && n.kind === 'text'), () => 'span', text);
+  keyed(top, scene.nodes.filter((n): n is TextNode => n.part === 'legend-top' && n.kind === 'text'), () => 'span', (el, n) => { text(el, n); attr(el, 'dir', 'auto'); });
 }
 
 /** The swap of a band's legends in a box, which a circle of arcs has too: the full legend while the body's height

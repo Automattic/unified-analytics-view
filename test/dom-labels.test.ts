@@ -70,6 +70,7 @@ describe('a label cut short', () => {
     bindWhole(body);
     cut.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
     expect(body.querySelector('.uav-whole')?.textContent).toBe('/blog/analytics-without-cookies');
+    expect(body.querySelector('.uav-whole')?.getAttribute('dir')).toBe('auto');   // a name, so it reads by its own first letter
     whole.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
     expect(body.querySelector('.uav-whole')).toBeNull();
     body.remove();

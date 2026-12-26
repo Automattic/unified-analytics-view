@@ -70,7 +70,7 @@ const LINE_SWATCH = 1.8;
 const under = (fig: string): string => `${Object.entries(PATTERNS).map(([n, p]) =>
   `${fig} [data-pattern="${n}"] { --uav-pattern-fill: ${p.fill}; --uav-pattern-dash: ${p.dash.map((d) => d + 'em').join(' ')}; --uav-pattern-gaps: ${gaps(p.dash)}; }`).join('\n')}
 ${fig} [data-swatch~="line"] { --uav-swatch-i: ${em(LINE_SWATCH)}; --uav-swatch-b: calc(${token('stroke-width-line')} * 2); --uav-swatch-r: 0px; --uav-pattern-fill: var(--uav-pattern-gaps, none); }
-${fig} .uav-legend [data-swatch~="line"]::before { vertical-align: 0.3em; }`;
+${fig} .uav-legend [data-swatch~="line"]::before { inset-block-start: -0.3em; }`;
 
 export const PATTERN_CSS = `
 /* The patterns over the fills an SVG draws (paintHatch): a box over the SVG's own, and in it one for each fill, cut to its shape. */

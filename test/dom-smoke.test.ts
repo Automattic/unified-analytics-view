@@ -346,6 +346,48 @@ describe('the element, in a document', () => {
     expect(symbols.root.querySelectorAll('.uav-land [data-emphasis]').length).toBe(0);
     for (const { v } of [bars, lines, band, grid, tree, box, rings, symbols]) v.remove();
   });
+  it('sets a name the data gave by its own first letter, whichever way the page reads: a list\'s labels, a legend\'s entries and the line that stands in for them', async () => {
+    const painted = async (spec: Spec) => { const v = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }); return { v, all: (sel: string) => [...v.shadowRoot!.querySelectorAll(sel)], way: (sel: string) => [...new Set([...v.shadowRoot!.querySelectorAll(sel)].map((el) => el.getAttribute('dir')))] }; };
+    const list = await painted(samples.pages!.spec), whole = await painted(samples.mix!.spec), split = await painted(moreSamples.series!.spec);
+    // A value and a header are the view's own words, and read the way the page does.
+    expect([list.way('.uav-row > .uav-f-label'), list.way('.uav-row > .uav-f-value, .uav-columns > span')]).toEqual([['auto'], [null]]);
+    expect([whole.way('.uav-legend > .uav-f-label, .uav-legend-top > span'), whole.way('.uav-legend > .uav-f-value')]).toEqual([['auto'], [null]]);
+    // An entry that holds its swatch is the page's, so the swatch stands on the page's side, and its name is an element in it.
+    const names = () => split.all('.uav-legend[data-names] > span').map((el) => [el.getAttribute('dir'), el.children.length, el.firstElementChild?.localName, el.textContent === el.firstElementChild?.textContent]);
+    expect(names()).toEqual([[null, 1, 'bdi', true], [null, 1, 'bdi', true], [null, 1, 'bdi', true]]);
+    // And there is still one of it, with the same words, when the same series are painted again.
+    const again = new Promise((r) => split.v.addEventListener('ua-drawn', r, { once: true })), said = split.all('.uav-legend[data-names] > span').map((el) => el.textContent);
+    split.v.result = runQuery(moreSamples.series!.spec.query, 'no-prior'); await again;
+    expect(names()).toEqual([[null, 1, 'bdi', true], [null, 1, 'bdi', true], [null, 1, 'bdi', true]]);
+    expect(split.all('.uav-legend[data-names] > span').map((el) => el.textContent)).toEqual(said);
+    for (const { v } of [list, whole, split]) v.remove();
+  });
+  it('sets the same name so wherever else it is said: over a facet\'s view, in a table\'s headings and in the lines of a readout', async () => {
+    const painted = async (spec: Spec) => { const v = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }); return { v, all: (sel: string) => [...v.shadowRoot!.querySelectorAll(sel)] }; };
+    const facet = await painted(Object.values(facetSamples)[0]!.spec);
+    expect(new Set(facet.all('.uav-facet-name').map((el) => el.getAttribute('dir')))).toEqual(new Set(['auto']));
+    // A table's cell is the page's, so a heading over numbers stays over them, and its words are an element in it.
+    const list = await painted(samples.pages!.spec), shown = new Promise((r) => list.v.addEventListener('ua-drawn', r, { once: true }));
+    list.v.toggleAttribute('table', true); await shown;
+    const headings = list.all('.uav-table th');
+    expect(headings.length).toBeGreaterThan(list.all('.uav-table tbody tr').length);
+    expect(new Set(headings.map((el) => [el.children.length, el.firstElementChild?.localName, el.textContent === el.firstElementChild?.textContent].join()))).toEqual(new Set(['1,bdi,true']));
+    expect(new Set(list.all('.uav-table td').map((el) => el.children.length))).toEqual(new Set([0]));
+    // A readout of one line is a sentence, and so is its head: the page's. A line of it is a name and a value.
+    const bars = await painted(moreSamples.stacked!.spec);
+    bars.all('.uav-hits [data-row]')[3]!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(bars.all('.uav-readout > b, .uav-readout > span').map((el) => el.getAttribute('dir'))).toEqual([null, 'auto', null, 'auto', null, 'auto', null]);
+    for (const { v } of [facet, list, bars]) v.remove();
+  });
+  it('reads the way its container does where that is said in CSS alone, which `:dir()` in a rule does not see', async () => {
+    const way = async (direction: string) => {
+      document.body.style.direction = direction;
+      const v = await drawn({ spec: samples.pages!.spec, result: runQuery(samples.pages!.spec.query, 'typical'), catalog }), said = v.shadowRoot!.querySelector('.uav')!.getAttribute('dir');
+      v.remove(); document.body.style.direction = '';
+      return said;
+    };
+    expect([await way(''), await way('rtl')]).toEqual([null, 'rtl']);
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

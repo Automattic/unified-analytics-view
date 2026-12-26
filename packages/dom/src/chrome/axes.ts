@@ -26,8 +26,7 @@ export const AXES_CSS = `
 .uav-x-axis { box-sizing: border-box; block-size: var(--uav-x-axis-block); padding-block-start: ${X_AXIS_PAD}em; grid-template-columns: minmax(0, 1fr); }
 .uav-x-axis span { grid-area: 1 / 1; justify-self: start; position: relative; inset-inline-start: calc(var(--uav-x) * 100%); translate: calc(${ANCHOR.middle} + var(--uav-shift, 0px)); ${LABEL} color: ${token('color-label-axis')}; }
 .uav-x-axis [data-anchor="start"] { translate: var(--uav-shift, 0px); }
-.uav-x-axis [data-anchor="end"] { translate: calc(${ANCHOR.end} + var(--uav-shift, 0px)); }
-:is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) > span { unicode-bidi: plaintext; }`;
+.uav-x-axis [data-anchor="end"] { translate: calc(${ANCHOR.end} + var(--uav-shift, 0px)); }`;
 
 /** The axes, and between them the plot they stand about, which is made here only so that it keeps that place among
  * the body's children and is handed back for the layout to fill. `far` makes the second y axis as well, for a layout

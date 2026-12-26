@@ -37,6 +37,14 @@ describe('a value or a pair the result says twice', () => {
     expect([...root.querySelectorAll('.uav-table td')].some((el) => /777/.test(el.textContent!)), 'the second figure is in the table').toBe(true);
     view.remove();
   });
+  it.each([['stripes', 'date.day'], ['calendar', 'date.week'], ['bins2d', 'load_time'], ['bins2d', 'page_weight']])('%s by %s: is no fault in a grid that has no place for it, and each row is listed', async (name, d) => {
+    const { spec } = all[name]!, whole = answer(spec), result = { ...whole, rows: [...whole.rows, { ...whole.rows[0]!, [d]: null }, { ...again(whole.rows[0]!), [d]: null }] };
+    expect(build(spec, result).nodes).toEqual(build(spec, whole).nodes);
+    const view = await painted({ spec, result, catalog }, true), was = await painted({ spec, result: whole, catalog }, true), cells = (v: UaView) => [...v.shadowRoot!.querySelectorAll('.uav-table tbody td')].map((el) => el.textContent!).filter((t) => /\d/.test(t));
+    expect(cells(view)).toHaveLength(cells(was).length + 2);
+    expect(cells(view).filter((t) => /777/.test(t))).toHaveLength(1);
+    view.remove(); was.remove();
+  });
   it('is a line of its own in a table of two dimensions, which says the total of a value once', () => {
     const { spec } = all.grouped!, { query } = expand(spec), result = twice(spec), [a, b] = query.by as [string, string], { cols, rows } = pivot(query, result, ['visitors']);
     const first = result.rows[0]!, total = result.totalsBy![a]!.find((t) => t[a] === first[a])!.visitors, at = cols.indexOf(first[b]!);

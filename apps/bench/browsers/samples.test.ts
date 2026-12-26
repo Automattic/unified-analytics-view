@@ -57,21 +57,16 @@ for (const [page, query] of [['with no theme', ''], ['with the theme', '?theme']
     const { page } = await open(inject('host') + query, { reducedMotion: 'reduce' });
     const { circles, wrong } = await page.evaluate(async () => {
       const circles = new Set<string>(), wrong: string[] = [];
-      const box = (el: Element) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
-      // What an SVG draws in, which its padding is no part of: a rect over the whole of its view box fills it.
-      const drawn = (svg: SVGSVGElement) => {
-        const all = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect')), { x, y, width, height } = svg.viewBox.baseVal;
-        for (const [name, n] of Object.entries({ x, y, width, height })) all.setAttribute(name, String(n));
-        const at = box(all); all.remove(); return at;
-      };
       for (const room of [{ width: 480 }, { width: 250, height: 120 }]) {
         host.showAll(room); await host.settled();
         for (const [name, view] of host.shown) for (const part of view.shadowRoot!.querySelectorAll('.uav-radial')) {
-          const [, , width, height] = box(part) as [number, number, number, number], aspect = +getComputedStyle(part).getPropertyValue('--uav-aspect'), dots = box(part.querySelector(':scope > .uav-dots')!);
-          if (!width) continue;
+          // The box its dots are placed in, and each SVG its arcs and its lines are drawn in: the one with its points wears the focus ring, which is to keep off the names.
+          const [dots, ...svgs] = [part.querySelector(':scope > .uav-dots')!, ...part.querySelectorAll(':scope > svg')].map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+          if (!dots![2]) continue;
           circles.add(name);
+          const { width, height } = part.getBoundingClientRect(), aspect = +getComputedStyle(part).getPropertyValue('--uav-aspect');
           if (Math.abs(width - height * aspect) > 0.1) wrong.push(`${name}, ${room.width} px wide: ${width} by ${height} px, for a shape of ${aspect}`);
-          for (const at of [...part.querySelectorAll<SVGSVGElement>(':scope > svg')].map(drawn)) if (at.some((n, i) => Math.abs(n - dots[i]!) > 0.1)) wrong.push(`${name}, ${room.width} px wide: an SVG draws in ${at.map(Math.round)}, under dots in ${dots.map(Math.round)}`);
+          for (const svg of svgs) if (svg.some((n, i) => Math.abs(n - dots![i]!) > 0.1)) wrong.push(`${name}, ${room.width} px wide: an SVG at ${svg.map(Math.round)} over dots at ${dots!.map(Math.round)}`);
         }
       }
       return { circles: [...circles], wrong };

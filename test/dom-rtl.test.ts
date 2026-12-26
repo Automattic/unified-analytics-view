@@ -33,7 +33,7 @@ describe('right to left', () => {
     expect(rows.css).toContain('[data-mark="dot"] { inset-block: calc(50% - 0.225em); inline-size: 0.45em; border-radius: 50%; inset-inline-start: calc(calc(var(--uav-row-gap) + var(--uav-x) * (100% - 2 * var(--uav-row-gap))) - 0.225em); }');
   });
   it('runs a circle clockwise and a number from its first character, whichever way the page reads', () => {
-    expect(radial.css).toMatch(/\.uav-radial > svg \{[^}]*direction: ltr;/);
+    expect(radial.css).toMatch(/\.uav-radial svg \{[^}]*direction: ltr;/);
     expect(DOTS_CSS).toMatch(/\.uav-glyphs \{[^}]*direction: ltr;/);
   });
 

@@ -1,5 +1,5 @@
 import { geoEqualEarth, geoIdentity, geoPath, type ExtendedFeatureCollection, type GeoProjection } from 'd3-geo';
-import { common, isDim, isMetric, layerKeys, metricOf, notShownNote, registerMark, registerPreset, roleOf, seqScale, sizeKey, sizeStep, steady } from '@unified-analytics/core';
+import { common, isDim, isMetric, layerKeys, metricOf, notShownNote, registerMark, registerPreset, roleOf, saidOnce, seqScale, sizeKey, sizeStep, steady } from '@unified-analytics/core';
 import type { CircleNode, CustomMark, FitRule, Part, PathNode, Row, SceneNode } from '@unified-analytics/core';
 
 /* The `geo` mark: a map of regions, as a custom mark (core's marks.ts). This is its half for core: a scene in ratios
@@ -14,6 +14,7 @@ import type { CircleNode, CustomMark, FitRule, Part, PathNode, Row, SceneNode } 
  *
  * A row whose value is no shape's id is not on the map: the map draws what it can, and a note under it says how many
  * rows it left out, in core's words and by the dimension's label. A row with no value there, null or empty, is one of them.
+ * Two rows for one shape are refused, since it can be filled by one of them.
  *
  * The boundary shapes are an input, handed in when the mark is made, as the catalog is handed to core. They are
  * projected here, once, into a box 100 wide. The part holds that box's shape and is never stretched.
@@ -93,6 +94,8 @@ export function geoMark(shapes: Shapes, { name = 'geo', projection }: GeoOptions
       if (named.length && !drawn.length) {
         throw new Error('None of the ' + named.length + ' values of "' + dim + '" is the id of a boundary shape. The first is "' + named[0]![dim] + '", and the shapes ' + (shapes.keys ? 'are keyed on ' + shapes.keys + ': ' : 'have ') + keyed.slice(0, 2).map((s) => '"' + s.id + '"').join(', ') + ' and ' + (keyed.length - 2) + ' more. Have the engine send those ids for "' + dim + '", or hand geoMark() shapes whose ids are its values.');
       }
+      const ids = new Set(regions.map((s) => s.id)), shaped = (r: Row) => ids.has(String(r[dim]));
+      saidOnce(rows, [dim], 'the result', 'a map has one region for the two', shaped);
       const of = (id: string | null, f: unknown) => (typeof f === 'string' ? (at.get(id)?.[f] as number | null | undefined) : undefined);
       const values = (f: unknown) => drawn.map((s) => of(s.id, f)).filter((v): v is number => v != null);
       // The colour scale runs over the regions drawn, as a grid's runs over its cells: geometry, read from the rows.
@@ -105,7 +108,7 @@ export function geoMark(shapes: Shapes, { name = 'geo', projection }: GeoOptions
       if (typeof size === 'string') nodes.push(...drawn.filter((s) => of(s.id, size) != null).map((s): CircleNode => ({ key: id + ':' + s.key + ':symbol', part: 'points', kind: 'circle', pulse: false, x: s.x, y: s.t,
         size: sizeStep(of(s.id, size)!, top), opacity: 0.7, row: s.id!, paint: l.paint || 'series.1', layer: 'data', role })));
       // Rows the map has no shape for: a count of rows, and of nothing in them.
-      const ids = new Set(regions.map((s) => s.id)), note = notShownNote(rows.length - named.filter((r) => ids.has(String(r[dim]))).length, catalog.dimensions[dim]!.label, F);
+      const note = notShownNote(rows.length - named.filter(shaped).length, catalog.dimensions[dim]!.label, F);
       if (note) nodes.push({ key: 'note:not-shown', part: 'note', kind: 'text', text: note, anchor: 'start', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' });
       if (fill) nodes.push(...fill.ramp(regions.some((s) => of(s.id, color) == null)));
       if (typeof size === 'string') nodes.push(...sizeKey(metricOf(catalog, size)!, top, F));

@@ -172,6 +172,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **Statistics come the same way:** `metric@p25`, `metric@lower`, `metric@running`, `metric@rank`, and `dimension@end` for a bin. Core computes none. A query cannot yet ask for one by name.
 - **A value is a finite number or null.** `NaN`, an infinity or a string is refused, by field and row.
 - **A row has every field of the query, and so do the totals.** One that lacks a dimension or a metric is refused, by field and row. A figure there is none of is sent as null. A companion is not asked for.
+- **A value, or a pair, is said once where a view has one place for it.** Two rows for one cell of a grid, one region of a map or one column as wide as its share are refused, by the two rows: whichever were drawn, the other's figures would be lost. Anywhere else each has a mark and a line of the table, under a key of its own (section 11).
 - **`totalsBy` has a row for every value the rows have,** in the dimension's own order. One it leaves out is still drawn, after the ones it has where they give the order, and its total is not known. Where a mark is placed by that total, the answer is refused by the value: a stack drawn as shares, a circle divided twice, a treemap's box, a Sankey's node.
 - **A total may be null.** It is written as a dash, no change is said of it, and a share view says each value in place of its percentage.
 - **`partial: true`** marks an unfinished bucket, and **`meta.empty: true`** a period with no data.

@@ -19,7 +19,7 @@ export { SERIES, SIZES, TINT, common, seqScale, sizeKey, sizeStep, tooManySeries
 export { radius as dotRadius } from './sizes.ts';
 export { fallbackOf, fallbackRule, gaveWay } from './fit.ts';
 export { customMarks, registerMark, unregisterMark, type CustomMark, type MarkView } from './marks.ts';
-export { totalled } from './scene.ts';
+export { saidOnce, totalled } from './scene.ts';
 export { FIELDS, NEEDS, READS, type Field, type Held, type Reads } from './reads.ts';
 export { GUIDES, guidesOf, type Guide } from './guides.ts';
 export { UNIT_CELLS, UNIT_MOST, UNIT_SEATS, unitCount, unitSeats, unitShares, unitWorth } from './unit.ts';

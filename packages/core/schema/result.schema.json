@@ -25,7 +25,7 @@
     "rows": {
       "type": "array",
       "items": { "$ref": "#/definitions/row" },
-      "description": "One row for each value of the query's dimension, or for each pair of values where it has two (rows come back long), in the engine's order. Each has every field of the query, with null where there is no value: one that lacks a field is refused. One row where the query has no dimension. None where nothing was recorded, with meta.empty."
+      "description": "One row for each value of the query's dimension, or for each pair of values where it has two (rows come back long), in the engine's order. Each has every field of the query, with null where there is no value: one that lacks a field is refused. So is a second row for one cell of a grid or one region of a map: send what tells two things of one name apart. One row where the query has no dimension. None where nothing was recorded, with meta.empty."
     },
     "totals": {
       "type": "object",

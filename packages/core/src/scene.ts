@@ -378,6 +378,18 @@ export const SERIES = 6;
  * `what` what it makes of each value, and `more` another fix, where there is one. A custom mark throws it too. */
 export const tooManySeries = (lead: string, n: number, what: string, more = '') =>
   lead + ' makes ' + n + ' ' + what + ', and there are ' + SERIES + ' series colours. Add "limit": ' + SERIES + ' to the query, or less' + more + '.';
+/** Refuse a second row for a value of the one dimension of `dims`, or for a pair of the two, where a view has one place
+ * for it: whichever row has the place, the other's figures are lost or are said of it. `of` is what the rows are, `so`
+ * is what there is one of, and `has` which of the rows have a place. A custom mark asks it too. */
+export function saidOnce(rows: Row[], dims: string[], of: string, so: string, has: (r: Row) => boolean = () => true): void {
+  const first = new Map<string, number>();
+  rows.forEach((r, i) => {
+    if (!has(r)) return;
+    const k = dims.map((d) => str(r, d)).join('\n'), n = first.get(k);
+    if (n != null) throw new Error('Rows ' + (n + 1) + ' and ' + (i + 1) + ' of ' + of + ' are both of ' + dims.map((d) => 'the "' + d + '" ' + JSON.stringify(r[d])).join(' and ') + ', and ' + so + '. Return one row for each from the query layer, and where two things share a name send what tells them apart.');
+    first.set(k, i);
+  });
+}
 /** Refuse a row whose value of `dim` the engine's totals for it leave out, where a mark is placed by that total: with
  * none there is nowhere to draw the row, and it is not dropped. `so` is what it goes without. A custom mark asks it too. */
 export function totalled(rows: Row[], totals: Row[], dim: string, so: string): void {
@@ -567,6 +579,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
   if (wide && keys.length) {
     const all = result.totals[wide];
     if (!all) throw new Error('A bar with "' + wide + '" on size is as wide as its share of the engine\'s total of it, and this result\'s totals give ' + JSON.stringify(all) + ' for "' + wide + '". Return the total from the query layer, or remove "size" for columns of one width.');
+    saidOnce(result.rows, [xField, split!], 'the result', 'a column as wide as its share has one place for the two');
     let run = 0;
     const from = new Map(keys.map((key) => { const at = run, w = ((whole.get(said.get(key)!)?.[wide] as number) || 0) / all; widths.set(key, w); run += w; return [key, at]; }));
     unit = { x: (key) => from.get(key)!, w: 0, cx: (key) => from.get(key)! + widths.get(key)! / 2, span: (key) => widths.get(key)! };
@@ -1280,7 +1293,10 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   });
   // Each dimension in its own order, which is the engine's, so the grid does not turn with the ranking.
   // A binned quantity has an order of its own, least first, whatever the engine ranked its rows by.
-  const stands = standsBy(catalog, 'matrix', [l]), rows = result.rows.filter((r) => stands.every((f) => r[f] != null)), listed = (f: string) => orderOf(result, f, (r) => !stands.includes(f) || r[f] != null);
+  const stands = standsBy(catalog, 'matrix', [l]), placed = (r: Row) => stands.every((f) => r[f] != null), rows = result.rows.filter(placed), sides = [xf, yf].filter((f) => f != null);
+  // A pair has one place in a grid.
+  saidOnce(result.rows, sides, 'the result', 'a grid has one place for the two', placed);
+  const listed = (f: string) => orderOf(result, f, (r) => !stands.includes(f) || r[f] != null);
   const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? listed(f).sort((a, b) => Number(a) - Number(b)) : listed(f));
   // Down the side a category is read from the top, as a table is. A quantity beside another dimension is read from the
   // foot, as a plot's y axis is: its least bin is the bottom row. Alone it is one column, a list, and reads down.

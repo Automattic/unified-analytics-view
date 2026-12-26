@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-/* The pages, in the nav's order: what the nav links and what the build takes in. */
-const PAGES = { 'playground.html': 'Playground', 'index.html': 'Views', 'board.html': 'Board', 'marks.html': 'Marks', 'parts.html': 'Parts', 'tokens.html': 'Tokens', 'container.html': 'Container type' };
+/* The pages, in the nav's order: what the nav links, what the build takes in, and what the browser suite opens (browsers/). */
+export const PAGES = { 'playground.html': 'Playground', 'index.html': 'Views', 'board.html': 'Board', 'marks.html': 'Marks', 'parts.html': 'Parts', 'tokens.html': 'Tokens', 'container.html': 'Container type' };
 
 /** A fieldset of radios, the first checked. */
 const radios = (legend: string, name: string, choices: [string, string][]) => `<fieldset><legend>${legend}</legend>`

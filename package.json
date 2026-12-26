@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --dir test",
+    "browsers": "vitest run --config apps/bench/browsers/vitest.config.ts",
     "bench": "pnpm --filter @unified-analytics/bench dev",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.strict.json",
     "agent": "node packages/agent/src/server.ts"

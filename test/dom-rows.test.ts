@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, EM, FIT_RULES, SLACK, fitTo } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, NOTE_BLOCK, SLACK, fitTo } from '@unified-analytics/core';
 import { compileFitRules } from '@unified-analytics/dom';
 import { rows } from '../packages/dom/src/layouts/rows.ts';
 
@@ -27,6 +27,24 @@ describe('the rows layout', () => {
     for (const room of [0, 20, 27.4, 27.6, 28, 59.4, 59.6, 60, 91.6, 100, 400]) {
       const css = Math.max(0, Math.floor((room + gap * EM + SLACK) / ((rowHeight + gap) * EM)));
       expect(fitTo({ layout: 'rows', parts: ['rows'], rows: Array<string>(20).fill('r'), nodes: [{ part: 'rows' }] }, { view: { inline: 300, block: 400 }, rows: { inline: 300, block: room } }, [whole]).rows, room + ' px').toBe(css);
+    }
+  });
+
+  it('sets what a limit left out under the last row, in the rows\' columns, and in a box only where every row and its own line have room', () => {
+    const note = '.uav[data-layout="rows"] .uav-note', all = 'calc(var(--uav-n) * (var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap))';
+    // In a stack it is as far down as the rows reach, and the list is so much taller. A map has a note as well, and no rule here is its.
+    expect(rows.css).toContain(note + ' { grid-row: 2; align-self: start; align-items: center; block-size: 1.5em; margin-block-start: ' + all + '; overflow: hidden; }');
+    expect(rows.css).toContain('.uav[data-layout="rows"]:not([data-parts~="note"]) .uav-note { display: none; }');
+    expect(rows.css.match(/(\S+) \.uav-note/g)!.filter((s) => !/\[data-layout="rows"\]/.test(s))).toEqual([]);
+    // In a box it is whole or gone, by core's `others` rule: the stylesheet is the same sum at the same sizes, every
+    // row and the note's line of the room the rows have, read half a px under.
+    expect(rows.css).toContain('max-block-size: max(0px, (100% - ' + all + ' - 1.5em + 0.5px + 0.01px) * 999999); }');
+    const rule = FIT_RULES.find((r) => r.id === 'others')!, { rowHeight, gap } = CONTAINER_RULES.rows;
+    expect([rule.needs.block, rule.each, rule.hide]).toEqual([rowHeight + NOTE_BLOCK, rowHeight + gap, ['note']]);
+    for (const n of [1, 5, 12]) for (const off of [-40, -0.6, -0.4, 0, 0.6, 40]) {
+      const need = (n * (rowHeight + gap) - gap + NOTE_BLOCK) * EM, css = off + SLACK + 0.01 > 0;
+      const fit = fitTo({ layout: 'rows', parts: ['rows', 'note'], rows: Array<string>(n).fill('r'), nodes: [{ part: 'rows' }, { part: 'note' }] }, { view: { inline: 300, block: 600 }, rows: { inline: 300, block: need + off } }, [rule]);
+      expect(fit.parts.includes('note'), n + ' rows, ' + off + ' px from their need').toBe(css);
     }
   });
 

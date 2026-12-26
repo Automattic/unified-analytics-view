@@ -1,4 +1,4 @@
-import { COLUMNS_BLOCK, EM, SLACK, columnRooms, inColumn, ruleFor, type PathNode, type RowNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
+import { COLUMNS_BLOCK, EM, NOTE_BLOCK, SLACK, columnRooms, inColumn, ruleFor, type PathNode, type RowNode, type Scene, type SceneNode, type TextNode } from '@unified-analytics/core';
 import { LEGEND_FIT, paintLegend } from '../chrome/legend.ts';
 import { attr, ensure, ensureSvg, keyed, prop, svg, text } from '../dom.ts';
 import { FILL } from '../chrome/pattern.ts';
@@ -18,6 +18,10 @@ import { paintUnitKey } from '../chrome/unit.ts';
  * it: a container query cannot hold a number that depends on the data. Only the need is estimated, never a width.
  *
  * Under a height limit only whole rows show: the list is as tall as the rows that fit, rounded down.
+ *
+ * Under the last row stands a note of what the query's limit left out, where the engine says what that comes to: a line
+ * in the headers' face, its figures in the rows' columns. It is no row, so nothing chooses it, and it stands outside
+ * the list a reader steps through. It is in the rows' own room, and goes before one of them does.
  *
  * A row divided into series has their key under the rows, in a grid row of its own: a swatch and a name for each, in a
  * line that wraps, as a split plot's is (chrome/legend.ts), or the one line that names the series with the most, in its colour. The plan
@@ -45,34 +49,46 @@ function roomsHere(body: HTMLElement, scene: Scene): number[] {
   if (!tick || !value) return columnRooms(scene).map((r) => r * unit);
   for (const n of scene.nodes.filter(inColumn)) {
     const i = n.rank || 0;
-    room[i] = Math.max(room[i] || 0, Math.ceil(n.text.length * (n.part === 'columns' ? tick : value)) + 2 * PAD * unit);
+    room[i] = Math.max(room[i] || 0, Math.ceil(n.text.length * (n.font === 'tick' ? tick : value)) + 2 * PAD * unit);
   }
   return room;
 }
+/** A list's note. A map has one too, so this one is named by its layout, which weighs nothing here. */
+const NOTE = ':where(.uav[data-layout="rows"]) .uav-note';
+/** A line whose cells stand in the columns: a row, the headers over them all and the note under them. */
+const LINE = `:is(.uav-row, .uav-columns, ${NOTE})`;
+/** How tall the rows are where every one of them shows, from the head of the first to the foot of the last. */
+const ALL = 'calc(var(--uav-n) * (var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap))';
 const css = `
 .uav[data-layout="rows"] .uav-body { display: grid; grid-template: auto minmax(0, 1fr) / var(--uav-tracks, minmax(0, 1fr)); }
-.uav-columns, .uav-rows, .uav-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.uav-columns, .uav-rows, .uav-row, ${NOTE} { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
 .uav-columns { grid-row: 1; align-items: center; block-size: var(--uav-columns-block); max-block-size: max(0px, ${short}); overflow: hidden; }
 .uav[data-layout="rows"]:not([data-parts~="columns"]) .uav-columns { display: none; }
 .uav-rows { position: relative; grid-row: 2; align-content: start; row-gap: var(--uav-row-gap); overflow: hidden; }
 .uav-row { position: relative; align-items: center; block-size: var(--uav-row-block); }
 .uav-row > i { position: absolute; grid-column: var(--uav-track, 1 / 3); inset-block: 0; inset-inline-start: calc(var(--uav-x, 0) * 100%); inline-size: max(0.225em, calc(var(--uav-v) * 100%));
   ${FILL} border-radius: ${token('border-radius-bar')}; }
-:is(.uav-row, .uav-columns) > span { position: relative; grid-row: 1; padding-inline: ${em(PAD)}; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--uav-paint); }
+${LINE} > span { position: relative; grid-row: 1; padding-inline: ${em(PAD)}; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--uav-paint); }
 .uav-row > .uav-f-label { grid-column: var(--uav-col, 1); padding-inline-end: 0; }
-:is(.uav-row, .uav-columns) > span:not(.uav-f-label) { grid-column: var(--uav-col); }
-:is(.uav-row, .uav-columns) > [data-anchor="end"] { text-align: end; }
+${LINE} > span:not(.uav-f-label) { grid-column: var(--uav-col); }
+${LINE} > [data-anchor="end"] { text-align: end; }
 .uav-columns > [title] { cursor: help; }
 .uav[data-definitions] .uav-columns > [title] { text-decoration: underline dotted; text-underline-offset: 0.2em; }
-:is(.uav-row, .uav-columns) > [data-rank] { max-inline-size: max(0px, ${short}); padding-inline: min(${em(PAD)}, max(0px, ${short})); }
+${LINE} > [data-rank] { max-inline-size: max(0px, ${short}); padding-inline: min(${em(PAD)}, max(0px, ${short})); }
 .uav[data-layout="rows"] :is(.uav-legend, .uav-legend-top) { grid-column: 1 / -1; grid-row: 3; }
+/* The note of what the limit left out stands in the rows' own part of the grid, as far down it as they reach, so it is
+ * under the last of them and not at the foot of a taller box. The list is then no taller than its rows, or it would
+ * lie under the note. */
+.uav[data-layout="rows"] .uav-note { grid-row: 2; align-self: start; align-items: center; block-size: ${NOTE_BLOCK}em; margin-block-start: ${ALL}; overflow: hidden; }
+.uav[data-layout="rows"]:not([data-parts~="note"]) .uav-note { display: none; }
+.uav[data-layout="rows"][data-parts~="note"] .uav-rows { align-self: start; }
 /* What runs down a list from row to row (core's \`track\` part): the plot's lines and areas, drawn by the plot's painter
  * in one SVG laid over the tracks of all the rows and turned on its side. A place along a plot's x is then a place down
  * the rows, and a value up its y a value along the track. The SVG is as tall as the rows with half a gap above each and
  * below it, so the middle of a row is the middle of its share, and as wide as a row's marks have: a gap inside each end
  * of the track (track.ts). Its holder is the rows' own box, and in a box it is clipped as they are, to the rows that show. */
 .uav-track { grid-row: 2; grid-column: var(--uav-track); position: relative; align-self: start; pointer-events: none;
-  block-size: calc(var(--uav-n) * (var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }
+  block-size: ${ALL}; }
 .uav[data-layout="rows"]:not([data-parts~="track"]) .uav-track { display: none; }
 .uav-track svg { position: absolute; inset-block-start: calc(var(--uav-row-gap) / -2); inset-inline-start: var(--uav-row-gap); inline-size: calc(100% - 2 * var(--uav-row-gap));
   block-size: calc(var(--uav-n) * (var(--uav-row-block) + var(--uav-row-gap))); overflow: visible; }
@@ -84,6 +100,9 @@ const css = `
 ${IN_BOX} {
   :is(.uav-rows, .uav-track) { max-block-size: calc(round(down, 100% + var(--uav-row-gap) + ${SLACK}px, var(--uav-row-block) + var(--uav-row-gap)) - var(--uav-row-gap)); }
   .uav-track { overflow: hidden; }
+  /* The note is whole or gone: core's \`others\` rule, the same sum with the note's line after the last row. A box is a
+   * height to stand down from, so it is let down by that and not by a margin, which would reach past a box that cuts the rows. */
+  .uav[data-layout="rows"] .uav-note { position: relative; margin-block-start: 0; inset-block-start: min(100%, ${ALL}); max-block-size: max(0px, (100% - ${ALL} - ${NOTE_BLOCK}em + ${SLACK}px + 0.01px) * 999999); }
 }`;
 
 /** The room a list's rows have, in px: the track of the body's grid they stand in, before it is cut to whole rows.
@@ -115,7 +134,7 @@ export const rows: LayoutPainter = {
   fit: { ...LEGEND_FIT, marks: NUMBER_ALONE, ...TRACK_FIT },
 
   paint(body, scene, rules) {
-    const head = ensure(body, 'div', 'uav-columns'), list = ensure(body, 'div', 'uav-rows'), by = new Map<string, SceneNode[]>();
+    const head = ensure(body, 'div', 'uav-columns'), list = ensure(body, 'div', 'uav-rows'), foot = ensure(body, 'div', 'uav-note'), by = new Map<string, SceneNode[]>();
     const beside = scene.track === 'beside', room = (id: string) => ruleFor(rules.fit, 'rows', id)?.needs.inline;
     // Core's rooms until the measured pass reads the faces (measure, below).
     const rooms = columnRooms(scene), label = (beside ? room('track') : undefined) ?? room('marks') ?? 0, cells: [HTMLElement | SVGElement, number | undefined][] = [];
@@ -131,6 +150,8 @@ export const rows: LayoutPainter = {
     prop(body, '--uav-tracks', 'auto '.repeat(lead) + (beside ? 'minmax(0, auto) ' : '') + 'minmax(0, 1fr)' + ' auto'.repeat(rooms.length));
     prop(body, '--uav-track', beside ? first - 1 + ' / ' + first : lead ? '1 / ' + (first + 1) : null); attr(body, 'data-track', scene.track);
     prop(body, '--uav-row-block', rules.rows.rowHeight + 'em'); prop(body, '--uav-row-gap', rules.rows.gap + 'em'); prop(body, '--uav-columns-block', COLUMNS_BLOCK + 'em');
+    prop(body, '--uav-n', scene.rows?.length ?? 0);
+    const notes = scene.nodes.filter((n): n is TextNode => n.part === 'note' && n.kind === 'text');
     // A column's cell says which track is its own, so one that is given up leaves the others where they are.
     const cell = (c: HTMLElement | SVGElement, n: TextNode) => {
       text(c, n); c.setAttribute('data-anchor', n.anchor);
@@ -138,6 +159,8 @@ export const rows: LayoutPainter = {
       if (n.part === 'columns') { if (n.note) (c as HTMLElement).title = n.note; else c.removeAttribute('title'); }
       // The header over the labels stands in their column, the first, and is never given up for room.
       if (n.part === 'columns' && n.anchor === 'start') prop(c, '--uav-col', 1);
+      // The note's word starts where that header does and has the labels' room, so it widens no column that stands before them. A note that is one line has every column's.
+      else if (n.part === 'note' && n.anchor === 'start') prop(c, '--uav-col', '1 / ' + (notes.length > 1 ? lead + 2 : -1));
       else if (n.font !== 'label') { prop(c, '--uav-col', (n.rank || 0) + first); prop(c, '--uav-need', need(n.rank)); cells.push([c, n.rank]); }
       else prop(c, '--uav-col', lead ? col.get(n.key) : null);
     };
@@ -154,10 +177,11 @@ export const rows: LayoutPainter = {
         else if (n.kind === 'line' || n.kind === 'circle') trackMark(c, n);
       });
     });
+    keyed(foot, notes, () => 'span', cell);
     // What runs down the list from row to row: the plot's paths, in one SVG over the rows' tracks, turned on its side
     // by the group they are in. Along a path's x is down the rows, and up its y is along the track from its start.
     const track = ensure(body, 'div', 'uav-track'), sheet = ensureSvg(track), turned = sheet.querySelector('g') ?? sheet.appendChild(svg('g'));
-    turned.setAttribute('transform', 'matrix(0 1 -1 0 100 0)'); prop(track, '--uav-n', scene.rows?.length ?? 0);
+    turned.setAttribute('transform', 'matrix(0 1 -1 0 100 0)');
     paintPaths(turned, scene.nodes.filter((n): n is PathNode => n.part === 'track' && n.kind === 'path'));
     paintUnitKey(body, scene);
     // The key to a divided row's series, and the one line that stands in for it.

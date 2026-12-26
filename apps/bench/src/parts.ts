@@ -56,7 +56,9 @@ function measure(frame: HTMLElement): FrameMeasure {
   const facet = [...(root?.querySelectorAll<HTMLElement>('.uav-facets > .uav-facet') ?? [])];
   const roots = facet.length ? facet.map((c) => ({ in: c.querySelector('ua-view')?.shadowRoot, as: '@' + (c.dataset.key ?? '') })) : [{ in: root, as: '' }];
   for (const r of roots) for (const part of PARTS) {
-    const p = part + r.as, shown = [...(r.in?.querySelectorAll(`.uav-${part}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && n.getBoundingClientRect().width > 0);
+    // The note under a list is taken by its stylesheet, which clips it to nothing where the rows' room has no line for it: at no height it is gone.
+    const has = (n: Element, { width, height } = n.getBoundingClientRect()) => width > 0 && (part !== 'note' || height > 0);
+    const p = part + r.as, shown = [...(r.in?.querySelectorAll(`.uav-${part}`) ?? [])].filter((n) => n.checkVisibility({ visibilityProperty: true }) && has(n));
     if (!shown.length) continue;
     // A part reaches as far as what it holds and nothing clips: an axis's box is its row, and a label centred near its end runs past it.
     // What a box clips is counted as clipped, below, and not here.

@@ -369,7 +369,8 @@ export class UaView extends Base {
     if (this.#fig.dataset.fit === 'prose') return e.entries.some((b) => b.what === 'shown as its sentence') ? [] : [{ what: 'shown as its sentence', from: 'query.metrics[0]', why: 'measured: the number beside its marks is wider or taller than the room' }];
     // Labels by the part they are in: the parts the explanation names, which have a class of their name.
     // A label is its innermost part's: one in a part that stands inside another (a plot's labels, a circle's rim) is said once.
-    const parts = new Map([...new Set(e.entries.map((b) => b.part).filter((p): p is string => !!p))].map((p) => [p, this.#fig.querySelector<HTMLElement>('.uav-' + p)]));
+    // A part a rule took has nothing more to say, though a list's note then has a box still, of no height (layouts/rows.ts).
+    const parts = new Map([...new Set(e.entries.filter((b) => b.what !== 'hidden').map((b) => b.part).filter((p): p is string => !!p))].map((p) => [p, this.#fig.querySelector<HTMLElement>('.uav-' + p)]));
     for (const [p, el] of parts) {
       if (!el?.getClientRects().length) continue;
       const within = [...parts.values()].filter((q): q is HTMLElement => !!q && q !== el && el.contains(q));

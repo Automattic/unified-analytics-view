@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nodePaint, paintVar } from '../packages/dom/src/dom.ts';
-import { HUES, HUES_CSS, INK_IN_TEXT, NAMED } from '../packages/dom/src/tokens.ts';
+import { HUES, HUES_CSS, INK_IN_TEXT, NAMED, TOKENS } from '../packages/dom/src/tokens.ts';
 
 /* A view on a page that sets no token is still told apart by its series (tokens.ts, `named`). What is held here is
  * what can be reckoned with no browser: that each series has a colour of its own, that each holds its contrast on a
@@ -86,7 +86,8 @@ describe('a view with no theme', () => {
   });
   it('gives a paint named after a token of the table that token\'s fallback: a treemap\'s label on its box', () => {
     expect(paintVar('background')).toBe('var(--ua-charts-color-background, Canvas)');
-    // One whose fallback is the paint itself would make `--uav-paint` read itself, which is no value: it is the text's.
-    expect(paintVar('label.axis')).toBe('var(--ua-charts-color-label-axis, currentColor)');
+    expect(paintVar('label.axis')).toBe('var(--ua-charts-color-label-axis, var(--ua-charts-color-label-secondary, GrayText))');
+    // None falls back to the paint of the node it is on: a node's paint is `--uav-paint`, which would then read itself, and that is no value.
+    expect(Object.entries(TOKENS).filter(([, v]) => v.includes('--uav-paint'))).toEqual([]);
   });
 });

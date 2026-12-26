@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { UaView, defineUaView } from '@unified-analytics/dom';
+import { UaView, defineUaView, nodePaint, paintAxes, token } from '@unified-analytics/dom';
 import { catalog, facetSamples, moreSamples, runQuery, samples } from '@unified-analytics/fixtures';
 import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import type { Spec } from '@unified-analytics/core';
+import type { Scene, Spec, TextNode } from '@unified-analytics/core';
 import { POINTS_CSS, measurePoints } from '../packages/dom/src/layouts/points.ts';
 
 // The one suite with a DOM: the element itself, painting every sample into a document that lays nothing out. It holds
@@ -179,6 +179,15 @@ describe('the element, in a document', () => {
     expect(laid.length).toBeGreaterThan(0);
     for (const i of laid) expect(order.indexOf(i.parentElement!)).toBeLessThan(bars);
     view.remove();
+  });
+
+  it('sets an axis tick in the axis\'s own colour, and one the scene paints otherwise in the paint it has', () => {
+    const tick = (key: string, paint: string): TextNode => ({ key, part: 'x-axis', kind: 'text', x: 0.5, text: key, anchor: 'middle', font: 'tick', paint, layer: 'guide' });
+    const body = document.createElement('div');
+    paintAxes(body, { nodes: [tick('plain', 'ink.muted'), tick('painted', 'series.2')] } as unknown as Scene);
+    const paint = (key: string) => body.querySelector<HTMLElement>(`[data-key="${key}"]`)!.style.getPropertyValue('--uav-paint');
+    expect(paint('plain')).toBe(token('color-label-axis'));
+    expect(paint('painted')).toBe(nodePaint({ kind: 'text', paint: 'series.2' }));
   });
 
   it('lists what a limit left out in the table, over the total', async () => {

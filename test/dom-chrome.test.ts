@@ -42,7 +42,9 @@ describe('chrome', () => {
     expect(LABEL_CSS).toContain('.uav [data-halo] { -webkit-text-stroke: calc(var(--ua-charts-stroke-width-halo, 1.5px) * 2) var(--ua-charts-color-background');
     // The atom is its words in its paint. Its tone and its cut are each parent's.
     expect(LABEL).toBe('white-space: nowrap; color: var(--uav-paint);');
-    expect(AXES_CSS).toContain(`${LABEL} color: var(--ua-charts-color-label-axis`);
+    // On an axis too: which paint is an axis's own is said where its ticks are painted (paintAxes), and the sheet sets none over it.
+    expect(AXES_CSS.split(LABEL).length - 1).toBe(2);
+    expect(AXES_CSS).not.toMatch(/color: var\(--ua-/);
     expect(cut('14ch')).toBe('max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis;');
     expect(linkPainter.css).toContain(`${LABEL} ${cut('45%')}`);
     expect(LABEL_CSS).toContain('.uav-labels span[data-emphasis="highlighted"] { text-decoration: underline; }');

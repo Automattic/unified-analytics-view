@@ -53,6 +53,13 @@ describe('a value is named as its readout names it, wherever a key stands for it
     expect(texts('legend', bars, ['sku', 'country'], pairs('sku', SKUS, 'country', COUNTRIES), totalsBy)).toEqual([...NAMES, 'Italy']);
     expect(texts('legend-top', bars, ['sku', 'country'], pairs('sku', SKUS, 'country', COUNTRIES), totalsBy)[0]).toMatch(/^Germany /);
   });
+  it('and by a name that is its own: the same day of two years is said in full, and a share is not rounded to the next', () => {
+    const legend = (by: string, vs: Row[string][]) => texts('legend', [{ mark: 'bar', encode: { x: 'sku', y: 'revenue', color: by } }], ['sku', by], pairs('sku', ['A-100'], by, vs));
+    expect(legend('day', ['2025-09-08', '2026-09-08', '2026-09-09'])).toEqual(['2025-09-08', '2026-09-08', 'Sep 9']);
+    expect(legend('quantile', [0.5, 0.99, 0.995, 0.999])).toEqual(['50%', '99%', '99.5%', '99.9%']);
+    // Two values that are both none have the one name there is for none.
+    expect(legend('country', ['DE', null, ''])).toEqual(['Germany', NONE, NONE]);
+  });
   it('along both axes of a grid', () => {
     const cells = [{ mark: 'cell', encode: { x: 'country', y: 'sku', color: 'revenue' } }], rows = pairs('sku', SKUS, 'country', COUNTRIES);
     expect(texts('x-axis', cells, ['sku', 'country'], rows)).toEqual(NAMES);

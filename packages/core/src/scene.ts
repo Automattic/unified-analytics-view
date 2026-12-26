@@ -685,7 +685,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     // Both keys to the series, each in its own part, as a band has. The plan names one in `parts`; a fit rule swaps them.
     // A label sits beside the plot at the height its line ends. Two lines that end close have labels that collide:
     // that is the painter's to see to, since only it knows how tall a label is (reference, Open 5).
-    const name = nameOf(catalog, F, result, split!);
+    const name = seriesNames(catalog, F, result, split!, series);
     series.forEach((s, j) => {
       if (ends.has(s)) nodes.push({ key: 'label:' + s, part: 'labels', kind: 'text', series: s, y: ends.get(s)!, text: name(s), anchor: 'start', baseline: 'middle', font: 'tick', paint: 'series.' + (j + 1), layer: 'guide', says: 'name' });
     });
@@ -940,7 +940,7 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   if (painted) {
     // Both keys to the series, each in its own part, as a band has: a swatch and a name for each, and one line that
     // names the series with the most, in its colour, by the engine's totals. The plan names one in `parts`.
-    const name = nameOf(catalog, F, result, split!), f = layers.find((l) => spans.has(l))!.encode!.x as string, by = result.totalsBy && result.totalsBy[split!];
+    const name = seriesNames(catalog, F, result, split!, series), f = layers.find((l) => spans.has(l))!.encode!.x as string, by = result.totalsBy && result.totalsBy[split!];
     nodes.push(...seriesLegend(series, name));
     const top = by && leader(result, split!, f);
     if (top) nodes.push({ key: 'legend-top', part: 'legend-top', kind: 'text', series: str(top, split!), text: name(str(top, split!)) + ' ' + portion(F, num(top, f), result.totals[f], metricOf(catalog, f)!), anchor: 'start', font: 'label', paint: 'series.' + (series.indexOf(str(top, split!)) + 1), layer: 'guide' });
@@ -995,6 +995,14 @@ const legendEntry = (k: string, of: { row?: string; series?: string }, text: str
 const nameOf = (catalog: Catalog, F: Formats, result: Result, f: string) => {
   const held = new Map([...result.rows, ...((result.totalsBy && result.totalsBy[f]) || [])].map((r) => [str(r, f), r[f]])), dim = catalog.dimensions[f]!;
   return (key: string): string => F.dimension(held.has(key) ? held.get(key) : key, dim);
+};
+/** What each series of a plot or a list is called. A tick is told from another by its place too, and a series by its name
+ * alone: so two that would have one name, the same day of two years, are each said as the engine sent them. Two values
+ * that are both none are not: there is one name for none. */
+const seriesNames = (catalog: Catalog, F: Formats, result: Result, split: string, series: string[]) => {
+  const names = series.map(nameOf(catalog, F, result, split)), none = F.dimension(null, catalog.dimensions[split]!);
+  const shared = new Set(names.filter((n, i) => n !== none && names.indexOf(n) !== i));
+  return (key: string): string => { const n = names[series.indexOf(key)]!; return shared.has(n) ? key : n; };
 };
 // The legend of a plot or of rows split into series that are painted apart: an entry for each, in the series' own
 // order, which is the order of their paints. An entry has no value: a series is read against the axis.

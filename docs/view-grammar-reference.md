@@ -751,6 +751,8 @@ What a label says decides how far it may go, and every label's node says it (`sa
 
 A figure is never cut, since a cut figure reads as another: a name with no letter in it is whole, moved or marked. Where labels stand one over another a label is a line tall, so it is whole, moved or marked. A label cut or marked is said whole on a tooltip where the pointer is over it, and wherever its datum is named. The number, a list's columns and a legend keep the rules they have (sections 8 and 10.2).
 
+**A row whose name is cut** has a readout as any point has. A row of a list whose words say all its readout would is its own readout, and shows none. One whose name is cut has not said what its value is of, so it is said whole under a mouse, at a touch's first press and from the keyboard. The readout takes the place of the name's tooltip, so a name is said once, and it comes at once, where the other readouts of a list wait. A row that has given up a column for room has not said all of it either, and its readout waits as those do. A first form to judge (December 26, 2026).
+
 ---
 
 ## 11. The scene

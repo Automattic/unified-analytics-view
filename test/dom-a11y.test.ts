@@ -78,6 +78,74 @@ describe('a view whose host keeps no selection', () => {
   });
 });
 
+describe('a row of a list whose name is cut short', () => {
+  /** The list of a sample, with what shows over it. Nothing is laid out here, so a cell is cut by saying so, as the measured pass does. */
+  const list = async (name: string) => {
+    const spec = all[name]!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!, body = root.querySelector<HTMLElement>('.uav-body')!;
+    const cells = (i: number) => [...root.querySelectorAll('.uav-row')[i]!.querySelectorAll<HTMLElement>('span')], tip = root.querySelector<HTMLElement>('.uav-readout')!;
+    const over = (el: HTMLElement, pointerType: string) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType }));
+    /** What a browser sends for a finger put down on the glass and lifted, in its order. */
+    const tap = (el: HTMLElement) => {
+      over(el, 'touch');
+      for (const type of ['pointerdown', 'pointerup', 'pointerout']) el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'touch' }));
+      body.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'touch' }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    };
+    return { view, root, cells, tap, over, tip, says: () => (tip.hidden ? null : tip.textContent), chip: () => root.querySelector('.uav-whole')?.textContent ?? null };
+  };
+  const name = '/blog/analytics-without-cookies', said = name + ': Page views 455';
+
+  it('has a readout that says it whole, which a touch\'s first press shows and the next leaves up as it activates the row', async () => {
+    const { view, cells, tap, says, chip } = await list('pages'), sent: unknown[] = [];
+    view.addEventListener('ua-activate', (e) => sent.push((e as CustomEvent).detail.row.page));
+    expect(cells(6)[0]!.textContent).toBe(name);
+    tap(cells(6)[0]!);
+    expect(says()).toBeNull();                                             // whole, the row is its own readout
+    cells(6)[0]!.dataset.label = 'cut';
+    tap(cells(1)[0]!); expect(says()).toBeNull();
+    tap(cells(6)[0]!);
+    expect([says(), chip(), sent]).toEqual([said, null, []]);
+    tap(cells(6)[0]!);
+    expect([says(), chip(), sent]).toEqual([said, null, [name]]);
+    view.remove();
+  });
+  it('shows it as the keyboard comes to the row, and under a mouse in place of the name\'s own chip', async () => {
+    const { view, root, cells, over, says, chip } = await list('pages'), holder = root.querySelector<HTMLElement>('[data-hits]')!;
+    cells(6)[0]!.dataset.label = 'cut';
+    const down = () => holder.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    const seen = Array.from({ length: 8 }, () => { down(); return says(); });
+    expect(seen).toEqual([null, null, null, null, null, null, said, null]);
+    over(cells(6)[0]!, 'mouse');
+    expect([says(), chip()]).toEqual([said, null]);
+    over(cells(7)[0]!, 'mouse');
+    expect([says(), chip()]).toEqual([null, null]);
+    view.remove();
+  });
+  it('comes at once, where the readout of a row whose name is whole waits', async () => {
+    const { view, cells, over, says, tip } = await list('league');
+    over(cells(2)[0]!, 'mouse');
+    expect(says()).toMatch(/^\/blog\/launch-notes: Page views 2,105, previous period 640/);   // more than the row says, its name whole
+    expect(tip.hasAttribute('data-cut')).toBe(false);
+    cells(3)[1]!.dataset.label = 'cut';
+    over(cells(3)[0]!, 'mouse');
+    expect(tip.hasAttribute('data-cut')).toBe(true);
+    over(cells(2)[0]!, 'mouse');
+    expect(tip.hasAttribute('data-cut')).toBe(false);
+    view.remove();
+  });
+  it('and so has a row with a column given up for room, which is in the page and not to be read', async () => {
+    const { view, cells, over, says, tip } = await list('conversions');
+    over(cells(3)[0]!, 'mouse');
+    expect(says()).toBeNull();
+    const last = cells(3).at(-1)!;
+    last.dataset.label = 'cut';
+    over(cells(2)[0]!, 'mouse'); over(cells(3)[0]!, 'mouse');
+    expect(says()).toContain(last.textContent);
+    expect(tip.hasAttribute('data-cut')).toBe(false);                      // it says its name and its first value, so this one waits
+    view.remove();
+  });
+});
+
 describe('the table', () => {
   it('is a tab stop while it is wider or taller than its box, so the keys can scroll it, and no longer', async () => {
     const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;

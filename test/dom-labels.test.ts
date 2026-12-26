@@ -74,6 +74,21 @@ describe('a label cut short', () => {
     expect(body.querySelector('.uav-whole')).toBeNull();
     body.remove();
   });
+  it('gives the chip up to its row\'s readout, where that is up and says it, and keeps it for words the readout has not', () => {
+    const div = (cls: string, ...inside: HTMLElement[]) => { const el = document.createElement('div'); el.className = cls; el.append(...inside); return el; };
+    const name = label('/blog/analytics-without-cookies', 186), leaves = label('0 0 1 1 2 3 3 4', 90), tick = label('/blog/analytics-without-cookies', 186), readout = div('uav-readout');
+    for (const el of [name, leaves, tick]) el.dataset.label = 'cut';
+    const body = div('uav-body', div('uav-row', name, leaves), div('uav-x-axis', tick)), fig = div('uav', body, readout), chip = (el: HTMLElement) => { el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); return body.querySelector('.uav-whole')?.textContent; };
+    document.body.append(fig); bindWhole(body);
+    readout.textContent = name.textContent + ': Page views 455';
+    expect(chip(name)).toBeUndefined();
+    expect(chip(leaves)).toBe(leaves.textContent);
+    // A label on an axis stands apart from its point, where the readout is: it keeps its own chip.
+    expect(chip(tick)).toBe(tick.textContent);
+    readout.hidden = true;
+    expect(chip(name)).toBe(name.textContent);
+    fig.remove();
+  });
   it('is one whose words run past its box by less than a px as well, which its scroll width does not say', () => {
     const el = label('/blog/analytics-without-cookies', 187), range = Range.prototype.getBoundingClientRect;
     Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 187 });

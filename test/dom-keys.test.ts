@@ -26,6 +26,10 @@ describe('written', () => {
     expect(written('/a1,113', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(false);
     expect(written('/a1,113999', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(true);
   });
+  it('is not one that leaves its name unsaid: a name cut short is none of the words it is handed', () => {
+    expect(written('1,113', row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(false);
+    expect(written('/a 1,113', row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(true);
+  });
 });
 
 describe('runOf', () => {

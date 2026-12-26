@@ -29,7 +29,8 @@ import { tip } from './tip.ts';
  *   gone       `data-thin`: given up, keeping its box, so the next measurement reads the same.
  *
  * A label cut or marked is said whole where the pointer is over it, on a tooltip chip (WHOLE), and wherever its datum
- * is named: the readout, the table.
+ * is named: the readout, the table. A list's row whose name is cut has a readout for it (keys.ts), which takes the
+ * chip's place: under a mouse, at a touch's first press and from the keyboard.
  *
  * In Figma the atom is `Plot label`, Text and the shared states, and its parents hold these as overrides: the axes,
  * Line ends, Point labels, Rule and Link / Column. */
@@ -161,15 +162,18 @@ export function isCut(el: HTMLElement): boolean {
 
 const bound = new WeakSet<Element>();
 /** Say a label cut short whole where the pointer is over it, on a tooltip chip over it, inside the view: any label in
- * the body, whichever cut it. Bound once, on the body, which outlives every paint. */
+ * the body, whichever cut it, but one that its row's readout has just said. Bound once, on the body, which outlives
+ * every paint, and after the points are (keys.ts), so that the readout is up before this looks for it. */
 export function bindWhole(body: HTMLElement): void {
   if (bound.has(body)) return;
   bound.add(body);
   let chip: HTMLElement | null = null;
   const off = () => { chip?.remove(); chip = null; };
+  // A row's readout stands beside the row, as the chip would. A label on an axis stands apart from its point's readout.
+  const read = (el: HTMLElement) => !!el.closest('.uav-row') && !!body.closest('.uav')?.querySelector('.uav-readout:not([hidden])')?.textContent?.includes(el.textContent ?? '');
   body.addEventListener('pointerover', (e) => {
     const el = (e.target as Element | null)?.closest?.('span, b, text');
-    if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el)) { off(); return; }
+    if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el) || read(el)) { off(); return; }
     chip ??= tip(document.createElement('span'), 'axis');
     chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = el.textContent;
     body.append(chip);

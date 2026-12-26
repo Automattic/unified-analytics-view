@@ -1,4 +1,4 @@
-import { BAND_BAR, COLUMNS_BLOCK, EM, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
+import { BAND_BAR, COLUMNS_BLOCK, EM, NOTE_BLOCK, NUMBER_GAP, PLOT_TOP, SCREEN_LEAST, UNIT_KEY_BLOCK, X_AXIS_BLOCK, numberSizes, type NumberSizes } from './sizes.ts';
 import type { Layout } from './types.ts';
 
 /* Fit rules: one declaration per part. Each names a container, the room the part
@@ -30,8 +30,9 @@ export interface FitRule {
    * and room enough over them that what is left is this share of the whole. */
   share?: number;
   /** For a part that is many alike, a list's rows: what each one after the first needs more, in em. The rule holds
-   * where its container has no room for them all, and then takes the last of them, whole. It hides no part:
-   * `fitTo` says how many stay (`Fit.rows`). */
+   * where its container has no room for them all. One that hides no part then takes the last of them, whole, and
+   * `fitTo` says how many stay (`Fit.rows`). One that hides a part is of what stands under every one of them, with its
+   * room in the need of the first: it takes that part, and leaves the rows to the rule that is theirs. */
   each?: number;
   /** Parts or roles given up otherwise, `axis:2` for the marks drawn on the second y axis, and `number.note` for the note under the number. */
   hide: string[];
@@ -114,12 +115,13 @@ export const LEAST = {
   glyphs: { inline: 21, block: 12 },
 };
 /** What stands over or under a list's rows takes of the view's height, in em, where that is the same whatever it
- * holds: the headers, the legend's one line, the key to a unit's glyphs. The track lies over the rows and takes none.
+ * holds: the headers, the legend's one line, the key to a unit's glyphs. The track lies over the rows and takes none,
+ * and nor does the note under the last of them: it stands in their room, and goes before a row does (`others`).
  * A part that is not here is as tall as its content, as a legend that wraps is, and the rows' room is then the surface's to say. */
-const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, track: 0 };
+const WITH_ROWS: Record<string, number> = { columns: COLUMNS_BLOCK, 'legend-top': LEAST.legendLine, 'unit-key': UNIT_KEY_BLOCK, track: 0, note: 0 };
 /** Every part of a plot's body, and of a list's: what a rule takes where the view is its number alone. */
 const PLOT = ['plot', 'points', 'point-labels', 'x-axis', 'y-axis', 'y-axis-2', 'labels', 'legend', 'ramp', 'size', 'unit-key'];
-const ROWS = ['rows', 'track', 'columns', 'legend', 'legend-top', 'unit-key'];
+const ROWS = ['rows', 'track', 'columns', 'note', 'legend', 'legend-top', 'unit-key'];
 /** A legend's ladder, said once, for the layouts whose legend has nothing but its own one line to give way to: a list
  * divided into series, a band and a circle. It is whole while the view has its width, and its height where a rule can
  * say one (`whole`): a list's wraps, and the height it is given is picked. A band's and a circle's is a line for each
@@ -226,6 +228,10 @@ export const FIT_RULES: FitRule[] = [
   { id: 'delta',      layout: 'none', container: 'view', needs: {}, of: 'delta',  hide: [], set: { delta: 'short' } },        // the change, with what it is a change on
   { id: 'note',       layout: 'none', container: 'view', needs: {}, of: 'note',   hide: ['number.note'] },                    // the note's own width, and its line under the number
   { id: 'number',     layout: 'none', container: 'view', needs: {}, of: 'number', hide: ['number'], show: ['prose'] },        // the least the number is set at, and its height without its note
+  // What a limit left out, in a note under a list's last row, stays while the rows' room has every row and its line. It
+  // is the engine's figure for the values past the limit and says nothing of a row a box cuts, so under a list that is
+  // cut it would be read as all that is not shown, which it is not. So it goes first, before any row does.
+  { id: 'others',     layout: 'rows', has: 'note', container: 'rows', needs: { block: LEAST.row + NOTE_BLOCK }, each: LEAST.row + LEAST.rowGap, hide: ['note'] },
   // A list in a box shows whole rows. The first needs a row's height of the room the rows have, and each one after it a gap and a row more.
   { id: 'whole-rows', layout: 'rows', container: 'rows', needs: { block: LEAST.row }, each: LEAST.row + LEAST.rowGap, hide: [] },
 ];
@@ -407,8 +413,11 @@ export function fitTo(scene: { layout: Layout; parts: string[]; track?: string |
     if (r.each == null || !mine(r)) continue;
     const c = r.container !== 'rows' || room.rows !== undefined ? room[r.container] : rowsRoom(fit, room, em, sizes ? numberBlock(sizes, fit.set, gone.has('number.note')) + NUMBER_GAP * em : undefined);
     if (c?.block == null) continue;
-    fit.rows = Math.max(0, Math.min(count, Math.floor((c.block + SLACK - (r.needs.block ?? 0) * em) / (r.each * em)) + 1));
-    if (fit.rows < count) fit.held.push({ rule: r, hid: [], showed: [] });
+    const fits = Math.max(0, Math.min(count, Math.floor((c.block + SLACK - (r.needs.block ?? 0) * em) / (r.each * em)) + 1));
+    // What stands under every row goes where they and it do not all fit. The rows are counted by the rule that is theirs.
+    if (r.hide.length) { if (fits < count) hold(r); continue; }
+    fit.rows = fits;
+    if (fits < count) fit.held.push({ rule: r, hid: [], showed: [] });
   }
   fit.hidden = [...gone];
   return fit;

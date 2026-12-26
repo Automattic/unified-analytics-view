@@ -66,6 +66,17 @@ describe('explain', () => {
     expect(rows('likert', { inline: 346, block: 300 })).toEqual(['rows | not asked | rule "whole-rows" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask | ']);
     expect(rows('likert', { inline: 346, block: 100 })[0]).toMatch(/^rows \| 2 of \d+ rows shown/);
   });
+  it('says what a limit left out where a list closes with it, and which rule took it in a box that has not every row and it', () => {
+    const note = (room?: ExplainRoom) => of('others', room).entries.filter((b) => b.part === 'note' || b.rule === 'others').map((b) => [b.part, b.what, b.from, b.why, b.lever ?? ''].join(' | '));
+    expect(note()).toEqual(['note | shown | result.other | what the limit left out, by the engine\'s own figure | ']);
+    expect(note({ inline: 346, block: 196 })).toEqual(note());
+    expect(note({ inline: 346, block: 180 })).toEqual(['note | hidden | result.other | rule "others" needs 48 px tall of the room the rows have for the first and 32 px for each one after, and it has what the view\'s 180 px leave it | give the rows 176 px tall']);
+    // A box that cuts the rows has taken it already, and says both.
+    expect(of('others', { inline: 346, block: 100 }).entries.filter((b) => b.rule).map((b) => [b.part, b.what, b.rule])).toEqual([['note', 'hidden', 'others'], ['rows', '2 of 5 rows shown', 'whole-rows']]);
+    // Over a legend that wraps, nobody has said what room the rows have: neither rule was asked.
+    const spec = all.likert!.spec, result = { ...runQuery(spec.query), other: { [spec.query.metrics[0]!]: 40 } };
+    expect(explain(spec, result, catalog, { inline: 346, block: 300 }).entries.filter((b) => b.what === 'not asked').map((b) => [b.part, b.rule])).toEqual([['note', 'others'], ['rows', 'whole-rows']]);
+  });
   it('says a view a rule hands to another preset is drawn as that preset', () => {
     const e = of('units', { inline: 200 });
     expect(e.entries.at(-1)!.what).toMatch(/^drawn as "/);

@@ -39,7 +39,7 @@
     },
     "other": {
       "$ref": "#/definitions/row",
-      "description": "With a limit: the engine's own figure, for each metric, of the values the limit left out. It is said after the sentence and listed in the table, over the total. No mark draws it."
+      "description": "With a limit: the engine's own figure, for each metric, of the values the limit left out. It is said after the sentence and listed in the table, over the total, and a list closes with a note of it. No mark draws it, since it is no value of the dimension."
     },
     "domains": {
       "type": "object",

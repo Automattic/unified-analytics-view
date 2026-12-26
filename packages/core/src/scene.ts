@@ -745,8 +745,8 @@ function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string;
 export const TICK_W = CHAR_W - 0.06;   // rough advance of the tick face, which a column's header is set in
 /** The gap after a row's column of values. */
 export const COLUMN_PAD = 1.05;
-/** The room a column of values takes: its widest value, or its header where it has one and that is wider, and the gap after it. Measured in characters, and given in em. */
-export const columnRoom = (valueChars: number, headerChars = 0) => Math.max(valueChars * CHAR_W, headerChars * TICK_W) + COLUMN_PAD;
+/** The room a column of values takes: its widest value, or its header or the note's figure under it where it has one and that is wider, and the gap after it. Measured in characters, and given in em. */
+export const columnRoom = (valueChars: number, tickChars = 0) => Math.max(valueChars * CHAR_W, tickChars * TICK_W) + COLUMN_PAD;
 
 
 /* A row's track draws the plot's marks, turned (reference, Decided 51): a list is a plot on its side, so what a plot
@@ -935,6 +935,15 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
       unit: { x: (k) => place.get(k)! / count, w: 1 / count, cx: (k) => (place.get(k)! + 0.5) / count }, ends: (r) => [v(0), v(on(l, r)[0] as number)],
     }));
   });
+  // What the limit left out, where the engine says what it comes to (`other`): a note under the rows, with a figure under
+  // each column as a header is over it, said as a row says its own. It is no value of the dimension, so it is no row: it
+  // has no mark and nothing chooses it, and the track's scale is the rows' own. A list with no column of values says it
+  // in one line, the word and the figure of the metric its marks measure.
+  const other = result.other ?? {}, note = { part: 'note', kind: 'text', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' } as const;
+  if (cols.some((l) => other[l.encode!.text as string] != null)) {
+    nodes.push({ ...note, key: 'note:others', text: F.say('others'), anchor: 'start' });
+    cols.forEach((l) => { const cell = cellOf(catalog, F, l, other); nodes.push({ ...note, key: 'note:others:' + ids[layers.indexOf(l)], text: cell.text, ...(cell.paint !== 'ink' && { paint: cell.paint }), anchor: 'end', ...rank(l) }); });
+  } else if (!cols.length && other[of] != null) nodes.push({ ...note, key: 'note:others', text: F.say('others') + ' ' + F.value(num(other, of), metricOf(catalog, of)!), anchor: 'start' });
   worths.forEach((worth, l) => nodes.push(...unitKey(F, ids[layers.indexOf(l)]!, worth, metricOf(catalog, l.encode!.x))));
   if (painted) {
     // Both keys to the series, each in its own part, as a band has: a swatch and a name for each, and one line that
@@ -1419,6 +1428,7 @@ export function buildScene(p: PlanShape, q: Query, result: Result, catalog: Cata
     parts.push('rows');
     body = sceneRows(catalog, F, p.layers, result, !!p.guides.legend);
     if (body.nodes.some((n) => n.part === 'track')) parts.push('track');
+    if (body.nodes.some((n) => n.part === 'note')) parts.push('note');
     unitKeyed();
     // The key to a divided row's series, under the rows.
     if (body.series && p.guides.legend) parts.push('legend');

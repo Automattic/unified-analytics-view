@@ -100,9 +100,9 @@ describe('compileFitRules', () => {
       '.uav[data-layout="cartesian"][data-held~="under"] .uav-number { display: block; }',
     ]);
   });
-  it('passes over a rule whose need is the content\'s own: the number\'s, and a list\'s whole rows', () => {
+  it('passes over a rule whose need is the content\'s own: the number\'s, a list\'s whole rows and what stands under them', () => {
     const own = FIT_RULES.filter((r) => !queried(r));
-    expect(own.map((r) => r.id)).toEqual(['beside', 'under', 'value', 'short', 'delta', 'note', 'number', 'whole-rows']);
+    expect(own.map((r) => r.id)).toEqual(['beside', 'under', 'value', 'short', 'delta', 'note', 'number', 'others', 'whole-rows']);
     expect(compileFitRules(own.filter((r) => !arranged(r)))).toBe('');
     expect(compileFitRules(FIT_RULES)).not.toMatch(/uav-rows \(|data-layout="none"|uav-prose/);
   });

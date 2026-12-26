@@ -20,11 +20,14 @@ view.catalog = catalog; view.spec = spec; view.result = result;
 
 ## Mounting one
 
-The element is a custom element with a shadow root, and three things about that are not obvious. Spacefast's wrapper (`packages/collab-sdk/src/analytics/views/chart.tsx`) is thirty lines that do these and nothing else.
+The element is a custom element with a shadow root, and four things about that are not obvious. Spacefast's wrapper (`packages/collab-sdk/src/analytics/views/chart.tsx`) is thirty lines that do the first three and nothing else.
 
 1. **Set the inputs before the first paint.** A view with no spec is loading, and one whose spec is wrong says so in red. In React that is `useLayoutEffect`, not `useEffect`.
 2. **Adopt `SURFACE_CSS` into the root the view stands in.** `.ua-stack` and `.ua-row` are the host's classes, so they are styled where the host's markup is: the document, or the shadow root of an overlay.
-3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`.
+3. **Declare a web font on the document, never in a shadow root.** A `@font-face` inside a shadow root is not loaded. An overlay adds its faces to `document.adoptedStyleSheets`. One that comes late is fine: the views on the page settle their labels again when it has loaded.
+4. **Never hand a view its data in a `ResizeObserver` callback.** The view paints it before that frame is over, and where that changes its height the browser reports a "ResizeObserver loop" to the page. A host that asks a different query by the room it has hands the answer over in `requestAnimationFrame`.
+
+A page with a strict content security policy makes no exception for a view, trusted types among it: nothing in one is an inline script or style, and no string is made into markup. The faces in `packages/tokens/fonts` are the one thing to allow, since they are in their stylesheets as `data:` (`font-src data:`). Where they are refused, the values are set in the next face of the token.
 
 ## Drawing a map
 
@@ -180,4 +183,4 @@ What it does not say is how a view looks: nothing here lays text out. A number w
 
 ## What it costs
 
-In Spacefast's bundle the four packages are about 257 KB before minifying, where the copy of October was about 161 KB. Every built-in layout is in it whichever a host draws. The map is apart: it loads with `packages/geo`.
+One minified bundle of the element, with core and d3 in it, is about 315 kB, and 105 kB gzip (December 26, 2026). Every built-in layout is in it whichever a host draws. The map, the Sankey and the treemap are apart, each in a package of its own: with all three it is 366 kB, and 124 kB gzip, before any map's shapes.

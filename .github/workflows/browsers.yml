@@ -1,0 +1,47 @@
+name: Browsers
+
+# The views in a page, in each of the three engines: every sample at every width and in every state of its data, the
+# bench's pages, and what a host and a reader do (apps/bench/browsers). Apart from the tests, which need no browser and
+# are done sooner: the bench's previews (bench.yml) wait on those and not on this.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      # What one engine draws wrong, the others may not: each says so for itself.
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    name: ${{ matrix.browser }}
+    # The longest took six. A browser whose download hangs would else hold the check for GitHub's own limit, six hours.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @unified-analytics/bench exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm browsers --project ${{ matrix.browser }}
+      # A picture of each page a test failed on.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-${{ matrix.browser }}
+          path: apps/bench/captures/failed/
+          if-no-files-found: ignore

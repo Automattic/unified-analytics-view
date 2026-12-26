@@ -115,7 +115,10 @@ export function mix(from: XV[], to: XV[], p: number, round = false): XV[] {
  *                 it: one that comes opens out of the row before it, and one that goes closes onto the row after.
  *
  * With no row in common there is nothing to follow. The old shape is then read at the new places, or, where a line runs
- * in no order along x, point for point as they come. */
+ * in no order along x, point for point as they come.
+ * ponytail: over bars a row's place is the middle of its band, and its line stops there. While rows slide in or out the
+ * line runs on through the last half band to the plot's side, so that half band comes with the first frame or goes with
+ * the last. A clip at the line's own end, if that is ever seen. */
 export function paired(from: XV[], n: Pick<PathNode, 'points' | 'part'>): [XV[], XV[]] {
   const to: XV[] = n.points, ordered = n.part === 'plot' || n.part === 'track';
   // A point that is no row's is the end of an area's piece, where two lines cross (core's cut), and is known as the first

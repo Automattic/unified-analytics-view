@@ -724,6 +724,7 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - the layout, and why the layers asked for it;
 - every part the plan has, and the place in the spec it comes from: `layers[0].encode.color`, `query.metrics[0]`, or `use "donut": layers[0]` for a preset's;
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
+- how many rows have no place in the plot or the grid, and the field they have no value of (section 13);
 - a filter, straight after the layout.
 
 `UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels moved, cut short, marked or given up (section 10.5). The agent's `check()` is the same reading with no browser, at the rooms it is handed.
@@ -808,6 +809,7 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 | Loading | A placeholder, which fades in after 150 ms so that a view that paints at once never shows it. A view already drawn stays drawn while new inputs are awaited | Proven |
 | Error | The last valid view stays drawn, with the message under it | Proven |
 | An answer of another query | Refused: a row or the totals lack a field the query names | Proven |
+| A row with no place | A row with no value of the time or the quantity along a plot's x or a side of a grid is not drawn, and no scale counts it: a null is never 0. The table lists it, and `explain` says how many there are. A list, a circle and a category have a place for every row | Proven |
 | Stale or late data | | Asked of the API (Decided 75) |
 | Filtered (bots, consent) | | Asked of the API (Decided 75) |
 | Metric unavailable here | | Asked of the API (Decided 75) |

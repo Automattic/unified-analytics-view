@@ -37,11 +37,12 @@ export function emptyTable(table: HTMLTableElement, title: string | undefined): 
 
 /** A result by two dimensions as a pivot: a row per value of the first, a column per value of the second for each
  * field, then the field over all of them. Totals are the engine's, per value of each dimension, so a cell is empty
- * where the result has none. The columns run in the engine's order, as the series of a plot do. */
+ * where the result has none. The columns run in the engine's order, as the series of a plot do, and a value its totals
+ * leave out and a row has comes after them. */
 export function pivot(q: Query, result: Result, fields: string[]): { cols: Row[string][]; rows: { key: Row[string]; cells: Row[string][] }[]; foot: Row[string][] } {
   const [a, b] = q.by as [string, string], uniq = (rows: Row[], d: string) => [...new Set(rows.map((r) => r[d]))];
   const of = (d: string, v: Row[string]) => result.totalsBy?.[d]?.find((t) => t[d] === v);
-  const cols = uniq(result.totalsBy?.[b] ?? result.rows, b);
+  const cols = uniq([...(result.totalsBy?.[b] ?? []), ...result.rows], b);
   return {
     cols,
     rows: uniq(result.rows, a).map((key) => {

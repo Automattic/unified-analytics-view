@@ -191,6 +191,25 @@ describe('the element, in a document', () => {
     expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
     view.remove();
   });
+  // A row with no value along a time or a quantity has no mark there (core's standsBy), and is not dropped without a word: the table has it.
+  it.each([['trend', 'date.day'], ['series', 'date.day'], ['histogram', 'load_time'], ['calendar', 'date.week'], ['stripes', 'date.day'], ['bins2d', 'load_time'], ['bins2d', 'page_weight']])('lists every figure of %s in its table where one row has no value of "%s"', async (name, f) => {
+    const listed = async (spec: Spec, result: unknown) => {
+      const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+      expect(root.querySelector('.uav-error')!.textContent).toBe('');
+      view.toggleAttribute('table', true); await again;
+      const said = [...root.querySelectorAll('.uav-table tbody td')].map((el) => el.textContent).filter((t) => t && t !== '–').sort();
+      view.remove();
+      return said;
+    };
+    // Whichever of two dimensions is down the side: across it, the table takes its columns from the engine's totals, which have none for this row.
+    const sample = all[name]!.spec as Spec, by = sample.query.by!;
+    for (const order of by.length > 1 ? [by, [...by].reverse()] : [by]) {
+      const spec = { ...sample, query: { ...sample.query, by: order } }, whole = runQuery(spec.query, 'typical'), gap = structuredClone(whole), row = gap.rows[3]!;
+      expect(row[f], f).not.toBeUndefined();
+      for (const k of [f, f + '@end']) if (k in row) row[k] = null;
+      expect(await listed(spec, gap), order.join()).toEqual(await listed(spec, whole));
+    }
+  });
   it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
     const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
     // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.

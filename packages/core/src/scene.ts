@@ -19,8 +19,8 @@ const num = (r: Row, f: string) => r[f] as number;
  * what a painter wrote into an attribute, so it is a string from here on. */
 const str = (r: Row, f: string) => String(r[f]);
 /** A dimension's values in its own order, which is the engine's: its row of totals for each where it sends them, and
- * else the order its rows first have them, each a key's string. */
-const orderOf = (result: Result, f: string) => [...new Set(((result.totalsBy && result.totalsBy[f]) || result.rows).map((r) => str(r, f)))];
+ * else the order its rows first have them, each a key's string. `has` is which rows count, where not every one does. */
+const orderOf = (result: Result, f: string, has: (r: Row) => boolean = () => true) => [...new Set(((result.totalsBy && result.totalsBy[f]) || result.rows).filter(has).map((r) => str(r, f)))];
 /** The ends of a linear scale that holds zero and whatever is on either side of it. With nothing to hold it is 0 to 1;
  * with nothing above zero it ends at zero. */
 const holdingZero = (vals: number[]): [number, number] => { const lo = Math.min(0, min(vals) ?? 0); return [lo, Math.max(0, max(vals) ?? 0) || (lo ? 0 : 1)]; };
@@ -455,20 +455,31 @@ function stacked(rows: Row[], series: string[], split: string, k: (r: Row) => st
   return out;
 }
 
+/** The field a plot's x is measured along, where that is a linear scale: the metric its layers have there, or a number dimension. */
+const linearOn = (catalog: Catalog, layers: Layer[], xDim = xDimOf(catalog, layers)): string | null | undefined =>
+  !xDim ? layers.map((l) => (across(l) ? undefined : l.encode && l.encode.x)).find((f): f is string => typeof f === 'string') : catalog.dimensions[xDim]!.type === 'number' ? xDim : null;
+/** The fields a row stands by, so a row with no value of one has no place: what a plot's x runs along, or a side of a
+ * grid, where that is a time or a quantity. Such a row is no mark's and no scale's. The table has it, and explain()
+ * says how many there are. A category is none of these: it has a place for no value, named as one. */
+export function standsBy(catalog: Catalog, layout: string, layers: Layer[]): string[] {
+  const on = layout === 'cartesian' ? [linearOn(catalog, layers) ?? xDimOf(catalog, layers)] : layout === 'matrix' ? [layers[0]?.encode?.x, layers[0]?.encode?.y] : [];
+  return on.filter((f): f is string => typeof f === 'string' && catalog.dimensions[f]?.type !== 'categorical');
+}
+
 // A dimension on x, a metric on y, and with a second dimension on color a series for each of its values.
 // The scales are derived here, once: x from its dimension, and a y for each unit the layers measure in.
 // Each layer's mark draws against them.
 // With a metric on x as well, a row is still one value of a dimension: the query's, `by`. `xField` is the dimension the
 // rows are keyed by either way, and `xOn` the field x is measured along where that is a linear scale.
 function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: Guides, result: Result, by?: string): Body {
-  const nodes: SceneNode[] = [], rows = result.rows;
-  const xDim = xDimOf(catalog, layers), xField = (xDim || pointDimOf(catalog, layers, by))!;
-  const xOn = !xDim ? (layers.map((l) => (across(l) ? undefined : l.encode && l.encode.x)).find((f) => typeof f === 'string') as string) : catalog.dimensions[xDim]!.type === 'number' ? xDim : null;
+  const nodes: SceneNode[] = [], stands = standsBy(catalog, 'cartesian', layers), rows = result.rows.filter((r) => stands.every((f) => r[f] != null));
+  const xDim = xDimOf(catalog, layers), xField = (xDim || pointDimOf(catalog, layers, by))!, xOn = linearOn(catalog, layers, xDim);
   // A view has two dimensions at most and one is on x, so there is one to split by. Its order is the engine's, not the rows':
   // paint follows it, so a value keeps its colour when the ranking moves.
   const split = layers.map((l) => splitOf(catalog, l, xField)).find(Boolean) || null;
   // A row of the engine's totals is not one of the result's, and is keyed by its value as it is.
-  const own = rowKeys(rows, xField, split), k = (r: Row) => own.get(r) ?? str(r, xField), keys = [...new Set(rows.map(k))];
+  // Keys are counted over every row of the result, so one with no place takes no other's (keys.ts reads them back the same way).
+  const own = rowKeys(result.rows, xField, split), k = (r: Row) => own.get(r) ?? str(r, xField), keys = [...new Set(rows.map(k))];
   // What a key says on the axis: its row's value, which a repeat shares with the row it repeats.
   const said = new Map(rows.map((r) => [k(r), str(r, xField)]));
   const series = split ? orderOf(result, split) : [];
@@ -1250,11 +1261,12 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   });
   // Each dimension in its own order, which is the engine's, so the grid does not turn with the ranking.
   // A binned quantity has an order of its own, least first, whatever the engine ranked its rows by.
-  const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? orderOf(result, f).sort((a, b) => Number(a) - Number(b)) : orderOf(result, f));
+  const stands = standsBy(catalog, 'matrix', [l]), rows = result.rows.filter((r) => stands.every((f) => r[f] != null)), listed = (f: string) => orderOf(result, f, (r) => !stands.includes(f) || r[f] != null);
+  const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? listed(f).sort((a, b) => Number(a) - Number(b)) : listed(f));
   // Down the side a category is read from the top, as a table is. A quantity beside another dimension is read from the
   // foot, as a plot's y axis is: its least bin is the bottom row. Alone it is one column, a list, and reads down.
   const xs = binned(xf), ys = xf != null && yf != null && catalog.dimensions[yf]!.type === 'number' ? binned(yf).reverse() : binned(yf);
-  const held = (f: string) => new Map(result.rows.map((r) => [of(r, xf) + '\n' + of(r, yf), r[f] as number | null | undefined])), known = (at: Map<string, number | null | undefined>) => [...at.values()].filter((v): v is number => v != null);
+  const held = (f: string) => new Map(rows.map((r) => [of(r, xf) + '\n' + of(r, yf), r[f] as number | null | undefined])), known = (at: Map<string, number | null | undefined>) => [...at.values()].filter((v): v is number => v != null);
   // The colour scale runs from the least to the most of the cells drawn. That is geometry, as the top of a y scale is,
   // and not a total, so it is read from the rows. A domain the catalog states for the metric comes before it.
   const at = metric(m) ? held(m) : null, vals = at ? known(at) : [], seq = at && seqScale(vals, catalog.metrics[m as string]!, result, F);
@@ -1281,9 +1293,9 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   });
   // The plot's marks, each handed the grid's places: a row of the result is a pair, in the middle of its place on each axis.
   for (const i of sharedAt) {
-    const own = layers[i]!, f = own.encode?.text, rows = result.rows.filter((r) => typeof f !== 'string' || r[f] != null);
+    const own = layers[i]!, f = own.encode?.text;
     nodes.push(...GRID_MARKS[own.mark]!(own, {
-      id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows, say: sayOf(catalog, F), v: (n) => n,
+      id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows: rows.filter((r) => typeof f !== 'string' || r[f] != null), say: sayOf(catalog, F), v: (n) => n,
       k: (r) => of(r, xf) + '\n' + of(r, yf), unit: { x: (k) => xs.indexOf(k.split('\n')[0]!) / nx, w: 1 / nx, cx: (k) => (xs.indexOf(k.split('\n')[0]!) + 0.5) / nx },
       ends: (r) => { const t = 1 - (ys.indexOf(of(r, yf)) + 0.5) / ny; return [t, t]; },
       of: (r) => ({ key: ids[i] + ':' + of(r, xf) + ':' + of(r, yf), pair: [of(r, xf), of(r, yf)] }),

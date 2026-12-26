@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildScene, resolve, rowKeys, type Catalog, type Spec } from '@unified-analytics/core';
-import { catalog, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
+import { catalog, moreSamples, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
 import { TIP_CSS, centred } from '../packages/dom/src/chrome/tip.ts';
 import { Keys, crossMarks, hitNodes, placeReadout, readout, rowsAt, runOf, step, written } from '../packages/dom/src/keys.ts';
 import { ofUnbounded } from './helpers.ts';
@@ -154,6 +154,31 @@ describe('row keys', () => {
       expect(scene.nodes.filter((n) => n.row != null).every((n) => typeof n.row === 'string'), scene.layout).toBe(true);
     }
     expect(hitNodes(buildScene(resolve(bars, result, hours), query, result, hours)).map((h) => h.row)).toEqual(['9', '10', '11']);
+  });
+});
+
+// A row with no value along a time or a quantity has no point (core's standsBy), so a scene's points are fewer than the
+// result's rows. Each point is still its own row, wherever in the result the one with no place is.
+describe('a row with no place', () => {
+  const answer = (spec: Spec) => structuredClone(runQuery(spec.query));
+  it.each([['histogram', 'load_time'], ['trend', 'date.day'], ['scatter', 'visitors']] as const)('leaves every other point of %s its own row', (name, f) => {
+    const spec = { ...samples, ...moreSamples }[name]!.spec, d = spec.query.by![0]!;
+    for (const i of [0, 3]) {
+      const result = answer(spec);
+      result.rows[i]![f] = null;
+      const { scene } = ofUnbounded(spec, result), at = rowsAt(scene, spec.query, result);
+      expect(scene.rows).toHaveLength(result.rows.length - 1);
+      expect(at.rows.map(([r]) => String(r![d]))).toEqual(scene.rows);
+      expect(at.rows.flat()).not.toContain(result.rows[i]);
+    }
+  });
+  it.each([[['date.day', 'device']], [['device', 'date.day']]])('leaves every other point of a split plot its own rows, by %s', (by) => {
+    const spec = { ...moreSamples.series!.spec, query: { ...moreSamples.series!.spec.query, by } }, result = answer(spec);
+    result.rows[0]!['date.day'] = null;
+    const { scene } = ofUnbounded(spec, result), at = rowsAt(scene, spec.query, result);
+    expect([at.x, at.split]).toEqual(['date.day', 'device']);
+    at.rows.forEach((rows, i) => expect(rows.length > 0 && rows.every((r) => r['date.day'] === scene.rows![i])).toBe(true));
+    expect(at.rows.flat()).toHaveLength(result.rows.length - 1);
   });
 });
 

@@ -24,6 +24,8 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     name: ${{ matrix.browser }}
+    # The longest took six. A browser whose download hangs would else hold the check for GitHub's own limit, six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

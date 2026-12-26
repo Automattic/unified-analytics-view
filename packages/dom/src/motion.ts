@@ -5,11 +5,11 @@ import { FACES, token } from './tokens.ts';
  * does not change with the room.
  *
  * Positions are registered custom properties, so an update is a CSS transition on them. An entering node starts
- * from `@starting-style` and a leaving one is kept, marked `data-exit`, until it has faded. Both are the
- * stylesheet's, timed by tokens, and both are scoped to `data-moving` on the figure: the element sets it for a
- * data change and settle() lifts it when the last transition is over, so a part a container query brings back
- * later does not fade in. A path's shape is the one thing CSS cannot move, so morph() redraws it each frame, and
- * takes each of its points where the marks of its row go (paired).
+ * from `@starting-style` and a leaving one is kept, marked `data-exit`, until it has faded, or a slice of a circle
+ * until it has closed. Both are the stylesheet's, timed by tokens, and both are scoped to `data-moving` on the figure:
+ * the element sets it for a data change and settle() lifts it when the last transition is over, so a part a container
+ * query brings back later does not fade in. A path's shape is the one thing CSS cannot move, so morph() redraws it
+ * each frame, and takes each of its points where the marks of its row go (paired).
  *
  * What takes room in the flow (the number's lines, a row, a legend entry) leaves at once. So nothing kept for a
  * fade can change a size the measured pass reads. */
@@ -48,15 +48,20 @@ export const MOTION_CSS = `
   @starting-style {
     .uav[data-moving] [data-key] { opacity: 0 !important; }
     .uav[data-moving] :is(.uav-bars, .uav-band, .uav-row) > i { --uav-v: var(--uav-v0, 0) !important; }
+    /* A slice opens between its neighbours (radial.ts): it is there from the first, and its clock starts at nothing. */
+    .uav[data-moving] .uav-radial > svg > [data-row] { opacity: 1 !important; --uav-p: 0 !important; }
   }
   /* Leaving. Only what is placed by a ratio is kept to fade: --uav-leaving says so, and settle() reads it. */
-  .uav[data-moving] :is(.uav-plot, .uav-band) [data-exit] { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}; }
+  .uav[data-moving] :is(.uav-plot, .uav-band, .uav-radial > .uav-dots) [data-exit],
+  .uav[data-moving] .uav-radial > svg > [data-exit]:not([data-row]) { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}; }
+  /* A slice does not fade: it closes between its neighbours, as one that comes opens (radial.ts). */
+  .uav[data-moving] .uav-radial > svg > [data-exit][data-row] { --uav-leaving: 1; pointer-events: none; }
   /* A line slides along with its rows, and what comes or goes does it past the sides of the plot (paired), but for a stroke's width at each. */
   .uav[data-moving][data-layout="cartesian"] .uav-plot > svg { clip-path: inset(-1em -0.15em); }
   .uav[data-moving] :is(.uav-bars, .uav-band) [data-exit] { --uav-v: var(--uav-v0, 0) !important; }
   /* An axis changes in order, so no two of its labels ever stand on each other: the ones that go leave at once, the
-   * ones that stay move with the marks, and the new ones come in when that move is over. */
-  .uav[data-moving] :is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2) [data-key] { transition: ${MOVED.map((p) => p + ' ' + UPDATE).join(', ')}, opacity ${TOKEN('entrance')} ${token('motion-duration-update')}; }
+   * ones that stay move with the marks, and the new ones come in when that move is over. So do the names round a circle. */
+  .uav[data-moving] :is(.uav-x-axis, .uav-y-axis, .uav-y-axis-2, .uav-rim) [data-key] { transition: ${MOVED.map((p) => p + ' ' + UPDATE).join(', ')}, opacity ${TOKEN('entrance')} ${token('motion-duration-update')}; }
   /* A change's arrow, every so often, goes the way it points: out of its box and in again from the other side, in
    * steps as the face's pixels are. Most of the time it stands still. */
   .uav-trend > b { animation: uav-beat-up 9s steps(6) var(--uav-beat, 0s) infinite; }

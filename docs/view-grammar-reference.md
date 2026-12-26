@@ -891,6 +891,7 @@ Audited against WCAG 2.1 at level AA on December 4, 2026, without a screen reade
 - Positions are registered custom properties, so the **design system's motion tokens** animate them in plain CSS.
 - **What needs script:** a line's shape when its data changes, and a switch between layouts.
 - **A line goes where its rows go.** A row that both answers have goes from its old place to its new one, and the line passes through it all the way, as its dot, its bar and its label do. A longer or a shorter range slides the whole line along its scale, and what comes or goes does it past the side of the plot. About a centre and between two metrics there is no scale to slide along, so a row opens out of the one before it and closes onto the one after.
+- **A circle stays whole.** A slice or a ring that goes closes where its neighbours come to meet, and one that comes opens where they part. Everything else that goes fades in its place, but for an axis label and what takes room of its own: those go at once, so that no two ever stand on each other.
 - Nothing animates while a container is being resized. A change of data or of spec does.
 
 ---

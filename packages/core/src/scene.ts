@@ -1340,7 +1340,7 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
     const top = soleLeader(result, by, m);                                   // with two dimensions a row is a pair, so the leader is the engine's
     // With no total there is no share to say, and where the engine has no figure for any value there is no top one
     // either, nor where two values tie for the most.
-    if (top) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name }); }
+    if (top && top[m] != null) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : F.say('top', { name }); }
   }
   const dl = q.compare === 'previous' ? F.delta(t[m] as number, t[m + '@previous'], M.polarity) : null;
   value(F.value(t[m], M), F.value(t[m], M, 'compact'));

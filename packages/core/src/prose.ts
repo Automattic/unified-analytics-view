@@ -40,8 +40,8 @@ export const most = (rows: Row[], f: string): Row | undefined =>
   rows.reduce<Row | undefined>((top, r) => (!top || (r[f] != null && (top[f] == null || (r[f] as number) > (top[f] as number))) ? r : top), undefined);
 
 /** A value as its share of the engine's total. With no total, or a total of zero, there is no share to say, so the
- * value is said itself: a share is never worked out of the rows. */
-export const portion = (F: Formats, v: number, total: number | null | undefined, metric: MetricDef) => (total ? F.pct(v / total) : F.value(v, metric));
+ * value is said itself: a share is never worked out of the rows. Nor is there one of a value there is none of, which is a dash. */
+export const portion = (F: Formats, v: number | null | undefined, total: number | null | undefined, metric: MetricDef) => (total && v != null ? F.pct(v / total) : F.value(v, metric));
 
 /** The tldr prose: the number block in words (reference, section 16). It says what the number says and nothing that a
  * kind of view adds, so every view's sentence is of one shape: each metric's total from the engine, with its change
@@ -76,8 +76,8 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
   const pct = share && t[m] ? t[m]! : 0;
   // What the limit left out, where the engine says what it comes to.
   const rest = result.other && result.other[m] != null ? ' ' + F.say('saidOthers', { value: F.value(result.other[m] as number, M) }) : '';
-  if (!top || (!pct && top[m] == null)) return said + rest;
-  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct(((top[m] as number) || 0) / pct) : '' }) + rest;
+  if (!top || top[m] == null) return said + rest;
+  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct((top[m] as number) / pct) : '' }) + rest;
 }
 
 /** What a filter holds each dimension to, in words: "channel Search or Social, and day from Sep 1 to Sep 7". A view

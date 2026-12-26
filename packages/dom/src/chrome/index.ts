@@ -16,7 +16,7 @@ import { UNIT_CSS } from './unit.ts';
  * The tooltip chip is the readout's and the crosshair's, which keys.ts places. */
 export const CHROME_CSS = LABEL_CSS + SWATCH_CSS + AXES_CSS + LEGEND_CSS + RAMP_CSS + SIZE_CSS + TIP_CSS + RULE_CSS + '\n' + UNIT_CSS + PATTERN_CSS + `
 /* What says what the marks are reads the way the page does, in a body that is set from the left and does not turn (cartesian.ts).
- * The way is the page's \`dir\`, which \`:dir()\` goes by and follows as it turns. A page turned by CSS \`direction\` alone is not followed. */
+ * The way is the page's \`dir\`, which \`:dir()\` goes by and follows as it turns, or the figure's where the page says it in CSS alone (view.ts). */
 :is(.uav-legend, .uav-legend-top, .uav-ramp, .uav-size, .uav-unit-key):dir(rtl) { direction: rtl; }`;
 
 export { paintAxes, thinAxis } from './axes.ts';

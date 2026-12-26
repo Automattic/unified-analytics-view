@@ -379,6 +379,15 @@ describe('the element, in a document', () => {
     expect(bars.all('.uav-readout > b, .uav-readout > span').map((el) => el.getAttribute('dir'))).toEqual([null, 'auto', null, 'auto', null, 'auto', null]);
     for (const { v } of [facet, list, bars]) v.remove();
   });
+  it('reads the way its container does where that is said in CSS alone, which `:dir()` in a rule does not see', async () => {
+    const way = async (direction: string) => {
+      document.body.style.direction = direction;
+      const v = await drawn({ spec: samples.pages!.spec, result: runQuery(samples.pages!.spec.query, 'typical'), catalog }), said = v.shadowRoot!.querySelector('.uav')!.getAttribute('dir');
+      v.remove(); document.body.style.direction = '';
+      return said;
+    };
+    expect([await way(''), await way('rtl')]).toEqual([null, 'rtl']);
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

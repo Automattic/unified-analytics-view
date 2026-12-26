@@ -616,6 +616,7 @@ export class UaView extends Base {
    * body to its layout. Nothing it reads depends on what it writes, so one run settles it. What the number's data-fit
    * is at those sizes is the fit rules' to say (fitNumber): the pass reads, and decides nothing of it. */
   #measure(painted: boolean): void {
+    this.#way();
     pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
     const seen = JSON.stringify([room, sizes]);
@@ -667,6 +668,13 @@ export class UaView extends Base {
   #scrolls(): void {
     const fig = this.#fig, scrolls = this.hasAttribute('table') && (fig.scrollWidth > fig.clientWidth || fig.scrollHeight > fig.clientHeight);
     if (scrolls || this.#root.activeElement !== fig) attr(fig, 'tabindex', scrolls ? 0 : null);
+  }
+  /** A view reads the way its container does. Where the page says that with `dir`, `:dir()` in a rule goes by it and
+   * follows it as it turns. Where it is said in CSS alone no rule can see it, so it is read here and is the figure's own `dir`.
+   * ponytail: and so a page that turns in CSS alone is followed when the view is next painted or changes size. */
+  #way(): void {
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    attr(this.#fig, 'dir', rtl === this.matches(':dir(rtl)') ? null : rtl ? 'rtl' : 'ltr');
   }
 }
 

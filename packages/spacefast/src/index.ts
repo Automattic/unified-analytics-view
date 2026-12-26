@@ -14,8 +14,9 @@ interface ApiPeriod { since: string; until: string; rows: ApiRow[]; totals: ApiR
 export interface ApiResult extends ApiPeriod { id: string; timezone: string; granularity: 'none' | 'hour' | 'day'; columns: ApiColumn[]; previous?: ApiPeriod | undefined }
 
 export interface AdaptOptions {
-  /** The metric the rows were ordered by, largest first, when it was not the first one. Its rank is the row's place. */
-  rankedBy?: string;
+  /** The metric the query's `order` named, largest first: its rank is the row's place. Left out, it is the one the API
+   * orders by then, the first that is not money. */
+  rankedBy?: string | undefined;
 }
 export interface Adapted { query: Query; result: Result; catalog: Catalog }
 
@@ -32,6 +33,9 @@ const DIGITS: Record<string, number> = { bif: 0, clp: 0, djf: 0, gnf: 0, isk: 0,
 const major = (amount: number, currency: string) => amount / 10 ** (DIGITS[currency] ?? 2);
 // The API takes any three letters as a currency, so a typo arrives as one. Core writes only the ones there are.
 const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
+// The metric the API orders a breakdown's rows by where the query names none, as `order` in its contract says: the first
+// that is not money, since an amount in each currency is no one order. Rows of money alone go by the breakdown's value.
+const orderedBy = (api: ApiResult) => api.columns.find((c) => c.kind === 'metric' && c.type !== 'money')?.id;
 
 /** One answer as a view's query, result and catalog.
  * - The bucket is the time dimension `bucket`, and a row is `partial` where its bucket is not `complete`: the last while it is
@@ -40,7 +44,8 @@ const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerC
  *   a list, null where the value was not there before.
  * - Buckets are cut in UTC, as `timezone` says, and go to the view as they came. Any other zone is refused, since the instant would then name another day.
  * - Time with a breakdown is refused here, and is `adaptOverTime`'s: a view of two dimensions needs each one's totals over the other, which one answer does not hold.
- * - A list's rows carry their place as `<metric>@rank`, since the API says rank is row order.
+ * - A list's rows carry their place as `<metric>@rank`, since the API says rank is row order. The metric is the one they
+ *   are ordered by: `rankedBy`, or the first that is not money. A list of money alone is in no metric's order, and has no rank.
  * - A scroll bucket is a `number` dimension in percent, ten points wide. All ten are in the result: one the API sent no row for is a count of 0.
  * - A rise is good, bad or neither as the answer's column says, and a metric's definition is the column's.
  * - Totals are the API's own, and so is `other`, what a limit left out: it goes to the result as it came. `truncated` says
@@ -88,7 +93,7 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
     const a = amounts(r, c.of).find((m) => m.currency === c.currency);
     return a ? major(a.amountMinor, c.currency) : null;
   };
-  const before = api.previous, ranked = dim && !bins ? options.rankedBy ?? metrics[0]!.id : null;
+  const before = api.previous, order = options.rankedBy ?? orderedBy(api), ranked = dim && !bins ? metrics.find((c) => c.id === order)?.id : undefined;
   const was = (r: ApiRow, i: number) => (!before ? undefined : dim ? before.rows.find((p) => p[dim.id] === r[dim.id]) : before.rows[i]);
   const rows = api.rows.map((r, i): Row => {
     const row: Row = {}, prev = was(r, i);
@@ -148,7 +153,8 @@ export function adapt(api: ApiResult, options: AdaptOptions = {}): Adapted {
  *
  * - `series` is the time series of everything, and `breakdown` the list of values, each with no filter.
  * - `each` is a series for a value, under the value as the breakdown's row has it. A value with none is left out.
- * - The metrics are the breakdown's that the series has too.
+ * - The metrics are the breakdown's that the series has too. A value's rank is of the one the breakdown is ordered by, so
+ *   there is none where the series lacks that metric.
  * - Every total is the API's own: the view's from `series`, each bucket's from its rows, each value's from `breakdown`.
  *   Nothing here adds a row to another.
  */
@@ -160,7 +166,7 @@ export function adaptOverTime(series: ApiResult, breakdown: ApiResult, each: Rec
   const keep = breakdown.columns.filter((c) => c.kind === 'metric' && has(series, c.id)).map((c) => c.id);
   if (!keep.length) throw new Error('The series and the breakdown by "' + dim.id + '" share no metric, so there is nothing to draw of both. Ask for the same metrics in each.');
   const cut = (a: ApiResult): ApiResult => ({ ...a, columns: a.columns.filter((c) => c.kind !== 'metric' || keep.includes(c.id)) });
-  const s = adapt(cut(series), options), b = adapt(cut(breakdown), options);
+  const s = adapt(cut(series), options), b = adapt(cut(breakdown), { ...options, rankedBy: options.rankedBy ?? orderedBy(breakdown) });
   const values = b.result.rows.filter((r) => Object.hasOwn(each, String(r[dim.id])));
   if (!values.length) throw new Error('adaptOverTime() was given a series for none of the values of "' + dim.id + '" in the breakdown (' + b.result.rows.map((r) => JSON.stringify(r[dim.id])).join(', ') + '). Key each series by its value as the breakdown writes it.');
   const rows = values.flatMap((v) => {

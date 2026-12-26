@@ -720,6 +720,9 @@ export class Keys {
     // that keeps its choice has just shown it again: the keys leave it be.
     if (box || at != null || entry) this.#show(held && !this.#entry ? at : null, held && !this.#entry && this.#series != null && this.#order.includes(this.#series) ? this.#series : null);
     this.select(this.#selected);
+    // A point is an option until the pass finds it is not on show. Said here, while nothing of the paint is styled yet:
+    // a stylesheet reads the role, so said with the names it had every point of a long line styled once more.
+    for (const el of Array.from(box?.children ?? [])) if (!el.hasAttribute('role')) el.setAttribute('role', 'option');
   }
 
   /** Mark Selected every atom whose rows all hold the filter the host keeps, and every other not. So a filter on the

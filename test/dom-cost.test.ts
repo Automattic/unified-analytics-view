@@ -27,6 +27,19 @@ function drawn(inputs: { spec: unknown; result: unknown; catalog: unknown }): Pr
 const all = { ...samples, ...moreSamples };
 
 describe('a view as it is drawn', () => {
+  it('has given each point its role by the time it is first measured: a stylesheet reads it, and a point given it later is styled again', async () => {
+    const without: number[] = [];
+    const read = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { without.push((this.getRootNode() as ShadowRoot).querySelectorAll('[data-hits] > :not([role])').length); return new DOMRect(0, 0, 800, 300); });
+    try {
+      for (const { spec } of [samples.trend!, samples.pages!]) {
+        const view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog });
+        expect(view.shadowRoot!.querySelectorAll('[data-hits] > *').length).toBeGreaterThan(5);
+        expect(new Set(without)).toEqual(new Set([0]));
+        view.remove(); without.length = 0;
+      }
+    } finally { read.mockRestore(); }
+  });
+
   it('builds its scene once each time it draws', async () => {
     let built = 0;
     const spec = moreSamples.treemap!.spec, mark = customMarks().get('partition')!, hold = { spec, result: runQuery(spec.query, 'typical'), catalog };

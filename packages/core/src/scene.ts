@@ -58,14 +58,16 @@ export function uniqueKeys(): (k: string, within?: string) => string {
 }
 /** Whether a row's incomplete bucket has ended, in the answer the row is of: a whole bucket comes after it in time. The
  * range began inside it, so it holds a part of its time and will fill no further. One with no whole bucket after it is
- * taken to be filling, since a view has no clock to tell by. A row of two times, the week its people joined and the
- * week they are counted in, has ended where each has a whole one after it.
+ * taken to be filling, since a view has no clock to tell by. A bucket is whole only where it has a figure: an answer that
+ * compares may run on past today, over days with nothing but their period before. A row of two times, the week its people
+ * joined and the week they are counted in, has ended where each has a whole one after it.
  * ponytail: so the last bucket of a range that is past, and ended inside it, is said to be so far. The engine would
  * have to say which of the two it is. */
 export function endedIn(q: Query, result: Result, catalog: Catalog): (row: Row) => boolean {
   const times = (q.by || []).filter((d) => catalog.dimensions[d]?.type === 'time'), at = (r: Row, d: string) => (r[d] == null ? NaN : timeOf(r[d] as string | number).t);
+  const whole = (r: Row) => !r.partial && q.metrics.some((m) => r[m] != null);
   let last: number[] | undefined;                                          // the last whole bucket along each, read once and only where a row is partial
-  return (row) => !!row.partial && times.length > 0 && (last ??= times.map((d) => max(result.rows, (r) => (r.partial ? NaN : at(r, d))) ?? NaN)).every((t, i) => at(row, times[i]!) < t);
+  return (row) => !!row.partial && times.length > 0 && (last ??= times.map((d) => max(result.rows, (r) => (whole(r) ? at(r, d) : NaN)) ?? NaN)).every((t, i) => at(row, times[i]!) < t);
 }
 /** The role a layer plays: the one it states, or the one its mark and series imply. */
 export function roleOf(l: Layer): Role {

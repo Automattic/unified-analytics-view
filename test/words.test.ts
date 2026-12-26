@@ -74,6 +74,10 @@ describe('what follows a value from an incomplete bucket', () => {
     expect(said([day(8), day(9, true), day(10, true)])).toEqual(['', 'so far', 'so far']);
     expect(said([day(9, true), day(10, true)])).toEqual(['so far', 'so far']);
   });
+  it('is "so far" of today where the answer runs on past it, with the period before and no figure of its own', () => {
+    const ahead = { ...day(9), carts: null, 'carts@previous': 4 };
+    expect(said([day(6, true), day(7), day(8, true), ahead])).toEqual(['partial', '', 'so far', '']);
+  });
   it('says the same of each series of a day', () => {
     const both = (n: number, partial = false) => ['A-100', 'B-200'].map((sku) => day(n, partial, { sku }));
     expect(said([...both(7, true), ...both(8), ...both(9, true)], ['day', 'sku'])).toEqual(['partial', 'partial', '', '', 'so far', 'so far']);

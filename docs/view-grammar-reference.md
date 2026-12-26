@@ -171,8 +171,8 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **Statistics come the same way:** `metric@p25`, `metric@lower`, `metric@running`, `metric@rank`, and `dimension@end` for a bin. Core computes none. A query cannot yet ask for one by name.
 - **A value is a finite number or null.** `NaN`, an infinity or a string is refused, by field and row.
 - **A total may be null.** It is written as a dash, no change is said of it, and a share view says each value in place of its percentage.
-- **`partial: true`** marks an incomplete bucket: the last one, still filling, or a first one the range starts inside. A value of it is followed by "so far", and by "partial" where a whole bucket comes after it in time, since that one will fill no further.
-- **`meta.empty: true`** marks a period with no data.
+- **`partial: true`** marks an unfinished bucket, and **`meta.empty: true`** a period with no data.
+- **An unfinished bucket is the last one, still filling, or a first one that the range starts inside.** A value of it is followed by "so far", and by "partial" where a whole bucket with a figure comes after it in time, since that one will fill no further.
 - **A spec may be drawn against an answer that already exists.** It names metrics that answer has, and its `by`, `range` and `compare` are the answer's.
 
 The fixture engine (`packages/fixtures`) has three data states, `typical`, `no-prior` and `empty`. It answers `where` from the pairs it makes, within limits it names.

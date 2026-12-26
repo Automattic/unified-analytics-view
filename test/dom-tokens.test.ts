@@ -186,6 +186,10 @@ describe('the readout', () => {
     expect(css).toContain('.uav:has(.uav-row > .uav-f-value) > .uav-readout[data-cut] { transition: none; }');
     expect(new Set(css.match(/[^\n}]*\.uav-readout \{ transition:/g)).size).toBe(1);
   });
+  // A long URL is one word to a browser: without this it runs off the chip, and off a phone's screen.
+  it('breaks a name that has nowhere to break rather than let it run off the chip', () => {
+    expect(css.match(/\n\.uav-readout \{[^}]*\}/)?.[0]).toContain('overflow-wrap: break-word');
+  });
 });
 
 describe('the faces', () => {

@@ -285,9 +285,10 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
 /* A point of a line with no dot drawn on it has no paint to bring out, so the pointer's is ringed. */
 .uav-points i[data-bare]${IS.hover} { ${HOVER.around} }
-/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. It stands
+/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. A name with
+ * nowhere to break, a long URL's, breaks where it must and is never let run off the chip. It stands
  * over a plot raised for its crosshair (below), which it may be shown with, where it is not in the top layer. */
-.uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); }
+.uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); overflow-wrap: break-word; }
 /* At a point of a split plot it is a head and a line to each series: a swatch of its paint, its name, and its value at the end. */
 .uav-readout[data-lines] { display: grid; grid-template-columns: ${em(SWATCH.readout)} minmax(0, 1fr) auto; column-gap: 0.5em; align-items: center; min-inline-size: min(20em, 100%); }
 .uav-readout[data-lines] > b { grid-column: 1 / -1; font-weight: inherit; }

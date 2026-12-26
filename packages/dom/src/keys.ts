@@ -104,12 +104,22 @@ export function readout(row: Row, q: Query, catalog: Catalog, layers: Layer[], F
 
 /** Whether a row's own words already say all its readout would: its name, and every value, each metric's, the period
  * before where the query compares, and what the engine sent with it. Such a row has no readout to show: it would be the
- * row again. `shown` is the words a reader can read there, so what is cut short for room is not among them (#show). */
-export function written(shown: string, row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): boolean {
-  return (q.by || []).every((d) => shown.includes(dimName(row, d, catalog, F))) && q.metrics.every((m) => {
+ * row again. `cells` is the words of each cell a reader can read there (cellsOf). A cell says one thing: a value is not
+ * said by another cell that happens to read the same, nor by one that has it among its digits. */
+export function written(cells: readonly string[], row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): boolean {
+  const left = [...cells], said = (words: string) => { const i = left.indexOf(words); if (i >= 0) left.splice(i, 1); return i >= 0; };
+  return (q.by || []).every((d) => said(dimName(row, d, catalog, F))) && q.metrics.every((m) => {
     const def = catalog.metrics[m]!, prev = q.compare === 'previous' && row[m + '@previous'] != null ? [m + '@previous'] : [];
-    return [m, ...prev, ...companions(m, row, layers, also).filter((f) => row[f] != null)].every((f) => shown.includes(F.value(row[f] as number | null, metricOf(catalog, f) ?? def)));
+    return [m, ...prev, ...companions(m, row, layers, also).filter((f) => row[f] != null)].every((f) => said(F.value(row[f] as number | null, metricOf(catalog, f) ?? def)));
   });
+}
+
+/** A row of a list as a reader has it: the words of each cell that can be read, and the cells that cannot, one cut
+ * short and one given up for room, which are both in the page all the same. Null for a point that is no row of a list. */
+function cellsOf(point: Element): { words: string[]; cut: HTMLElement[] } | null {
+  if (!point.classList?.contains('uav-row')) return null;
+  const cells = Array.from(point.querySelectorAll('span')), cut = cells.filter(isCut);
+  return { words: cells.filter((c) => !cut.includes(c)).map((c) => c.textContent ?? ''), cut };
 }
 
 /** What the readout says for one point of a split plot, from the rows there: the x value, each metric with the
@@ -820,11 +830,10 @@ export class Keys {
     if (this.#order.length && box) for (const el of Array.from(box.children)) this.#call(el, el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')], el === point ? pair : undefined);
     // With no point held, each has its own name again: the one a series was chosen in gives that series' up.
     if (!point || cross) return;
-    // A row that has its name and every value in writing is its own readout. The option's name above still says it to a
-    // screen reader. A name cut short is not in writing, and neither is a column given up for room, though both are in the page.
-    const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]), cells = (point as Element).classList?.contains('uav-row') ? Array.from((point as Element).querySelectorAll('span')) : [], cut = cells.filter(isCut);
-    if (row && cells.length && written(cells.filter((c) => !cut.includes(c)).map((c) => c.textContent).join(' '), row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
-    tip.toggleAttribute('data-cut', cut.some((c) => c.classList.contains('uav-f-label') && says.includes(c.textContent ?? '')));
+    // A row that has its name and every value in writing is its own readout. The option's name above still says it to a screen reader.
+    const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]), cells = cellsOf(point);
+    if (row && cells && written(cells.words, row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
+    tip.toggleAttribute('data-cut', !!cells?.cut.some((c) => c.classList.contains('uav-f-label') && says.includes(c.textContent ?? '')));
     const lines = pair ? null : this.#lines[i];
     say(tip, !lines ? says : [el('b', lines.head), ...lines.lines.flatMap((l) => {
       const swatch = document.createElement('i'); swatchOf(swatch, 'readout');

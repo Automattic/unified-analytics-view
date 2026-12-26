@@ -19,16 +19,22 @@ describe('written', () => {
   const cat = { metrics: { views: { label: 'Page views', unit: 'count' as const, polarity: 'up' as const }, time: { label: 'Engaged time', unit: 'ms' as const, polarity: 'up' as const } }, dimensions: { path: { label: 'Page', type: 'categorical' as const } } };
   const row = { path: '/a', views: 1113, time: 25100, 'views@previous': 999 };
   it('is a row whose words already say every value its readout would', () => {
-    expect(written('/a1,11325.1s', row, { metrics: ['views', 'time'], by: ['path'] }, cat, [])).toBe(true);
-    expect(written('/a1,113', row, { metrics: ['views', 'time'], by: ['path'] }, cat, [])).toBe(false);
+    expect(written(['/a', '1,113', '25.1s'], row, { metrics: ['views', 'time'], by: ['path'] }, cat, [])).toBe(true);
+    expect(written(['/a', '1,113'], row, { metrics: ['views', 'time'], by: ['path'] }, cat, [])).toBe(false);
   });
   it('is not one that leaves the period before unsaid', () => {
-    expect(written('/a1,113', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(false);
-    expect(written('/a1,113999', row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(true);
+    expect(written(['/a', '1,113'], row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(false);
+    expect(written(['/a', '1,113', '999'], row, { metrics: ['views'], by: ['path'], compare: 'previous' }, cat, [])).toBe(true);
   });
   it('is not one that leaves its name unsaid: a name cut short is none of the words it is handed', () => {
-    expect(written('1,113', row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(false);
-    expect(written('/a 1,113', row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(true);
+    expect(written(['1,113'], row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(false);
+    expect(written(['/a', '1,113'], row, { metrics: ['views'], by: ['path'] }, cat, [])).toBe(true);
+  });
+  it('is not one that seems to say a value by another cell: by its digits, or by one that reads the same', () => {
+    const q = { metrics: ['views', 'clicks'], by: ['path'] }, both = { ...cat, metrics: { ...cat.metrics, clicks: { label: 'Clicks', unit: 'count' as const, polarity: 'up' as const } } };
+    expect(written(['/a', '455'], { path: '/a', views: 455, clicks: 5 }, q, both, [])).toBe(false);
+    expect(written(['/a', '5'], { path: '/a', views: 5, clicks: 5 }, q, both, [])).toBe(false);
+    expect(written(['/a', '5', '5'], { path: '/a', views: 5, clicks: 5 }, q, both, [])).toBe(true);
   });
 });
 

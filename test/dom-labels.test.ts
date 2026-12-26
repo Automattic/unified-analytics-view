@@ -93,7 +93,7 @@ describe('a label cut short', () => {
     const el = label('/blog/analytics-without-cookies', 187), range = Range.prototype.getBoundingClientRect;
     Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 187 });
     let right = 187;
-    Range.prototype.getBoundingClientRect = () => ({ left: 0, right }) as DOMRect;
+    Range.prototype.getBoundingClientRect = () => ({ left: 0, right, width: right }) as DOMRect;
     document.body.append(el);
     try {
       expect(isCut(el)).toBe(false);
@@ -104,5 +104,14 @@ describe('a label cut short', () => {
       right = 187;
       expect(isCut(el)).toBe(false);
     } finally { Range.prototype.getBoundingClientRect = range; el.remove(); }
+  });
+  it('is none with no words to cut, such as the legend entry of a series whose name is empty', () => {
+    // A range over nothing is a box of nothing at the page's corner, which is off to the left of any label.
+    const el = label('', 40);
+    el.style.textOverflow = 'ellipsis'; Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 40 });
+    Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 120, right: 160, width: 40 }) });
+    document.body.append(el);
+    expect(isCut(el)).toBe(false);
+    el.remove();
   });
 });

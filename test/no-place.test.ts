@@ -45,6 +45,13 @@ describe('a row with no value along a time or a quantity', () => {
     expect(scene.nodes.filter((n) => n.layer === 'data' && 'row' in n && n.row != null)).toEqual([]);
     expect(JSON.stringify(scene)).not.toMatch(/NaN|"null"/);
   });
+  it('may be several in columns as wide as their shares, which refuse a second row for a pair that has a place', () => {
+    const { spec: channels } = moreSamples.marimekko!, x = 'date.day', by = [x, 'device'];
+    const spec: Spec = { ...channels, layers: channels.layers!.map((l) => ({ ...l, encode: { ...l.encode, x } })), query: { ...channels.query, by, range: '7d' } }, result = answer(spec), row = result.rows[0]!;
+    const two = { ...result, rows: [{ ...row, [x]: null }, { ...row, [x]: null }, ...result.rows] };
+    expect(drawn(spec, two).scene).toEqual(drawn(spec, result).scene);
+    expect(() => drawn(spec, { ...two, rows: [...two.rows, row] })).toThrow('Rows 3 and ' + (two.rows.length + 1) + ' of the result are both of the "date.day" ' + JSON.stringify(row[x]) + ' and the "device" ' + JSON.stringify(row.device) + ', and a column as wide as its share has one place for the two.');
+  });
   it('explain() says how many there are, and along what', () => {
     const spec = moreSamples.histogram!.spec, { gap } = without(spec, 'load_time', 3), n = gap.rows.length;
     const said = (result: Result) => explain(spec, result, catalog).entries.filter((b) => /not drawn/.test(b.what));

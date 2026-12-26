@@ -493,7 +493,7 @@ export function standsBy(catalog: Catalog, layout: string, layers: Layer[]): str
 // With a metric on x as well, a row is still one value of a dimension: the query's, `by`. `xField` is the dimension the
 // rows are keyed by either way, and `xOn` the field x is measured along where that is a linear scale.
 function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: Guides, result: Result, by?: string): Body {
-  const nodes: SceneNode[] = [], stands = standsBy(catalog, 'cartesian', layers), rows = result.rows.filter((r) => stands.every((f) => r[f] != null));
+  const nodes: SceneNode[] = [], stands = standsBy(catalog, 'cartesian', layers), placed = (r: Row) => stands.every((f) => r[f] != null), rows = result.rows.filter(placed);
   const xDim = xDimOf(catalog, layers), xField = (xDim || pointDimOf(catalog, layers, by))!, xOn = linearOn(catalog, layers, xDim);
   // A view has two dimensions at most and one is on x, so there is one to split by. Its order is the engine's, not the rows':
   // paint follows it, so a value keeps its colour when the ranking moves.
@@ -579,7 +579,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
   if (wide && keys.length) {
     const all = result.totals[wide];
     if (!all) throw new Error('A bar with "' + wide + '" on size is as wide as its share of the engine\'s total of it, and this result\'s totals give ' + JSON.stringify(all) + ' for "' + wide + '". Return the total from the query layer, or remove "size" for columns of one width.');
-    saidOnce(result.rows, [xField, split!], 'the result', 'a column as wide as its share has one place for the two');
+    saidOnce(result.rows, [xField, split!], 'the result', 'a column as wide as its share has one place for the two', placed);
     let run = 0;
     const from = new Map(keys.map((key) => { const at = run, w = ((whole.get(said.get(key)!)?.[wide] as number) || 0) / all; widths.set(key, w); run += w; return [key, at]; }));
     unit = { x: (key) => from.get(key)!, w: 0, cx: (key) => from.get(key)! + widths.get(key)! / 2, span: (key) => widths.get(key)! };

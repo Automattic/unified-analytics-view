@@ -43,11 +43,13 @@ const frames = async (n: number) => { while (n--) await new Promise(requestAnima
 const views = (root: ParentNode): UaView[] => [...root.querySelectorAll<UaView>('ua-view')].flatMap((v) => [v, ...views(v.shadowRoot!)]);
 /** Wait until every view says it is drawn. */
 async function drawn(): Promise<void> { while (!views(document).every((v) => v.getAttribute('state') === 'drawn')) await frames(1); }
+/** What plays in a view. The box of one that waits for its data fades in for every reader, and is no motion. */
+const plays = (view: UaView) => view.shadowRoot!.getAnimations().filter((a) => !(a.effect as KeyframeEffect).target!.matches('.uav-loading'));
 /** What of a view is on its way: a mark that is moving or leaving, a digit that rolls, a transition. The change's arrow
  * beats for as long as it is there, so it is on its way nowhere. */
-const moves = ({ shadowRoot: root }: UaView) => !!root!.querySelector('[data-moving], [data-exit], [data-roll]') || root!.getAnimations().some((a) => a.effect!.getComputedTiming().endTime !== Infinity);
+const moves = (view: UaView) => !!view.shadowRoot!.querySelector('[data-moving], [data-exit], [data-roll]') || plays(view).some((a) => a.effect!.getComputedTiming().endTime !== Infinity);
 /** The samples in which anything moves, a beat among it. */
-const moving = () => [...shown].filter(([, view]) => [view, ...views(view.shadowRoot!)].some((v) => moves(v) || v.shadowRoot!.getAnimations().length)).map(([name]) => name);
+const moving = () => [...shown].filter(([, view]) => [view, ...views(view.shadowRoot!)].some((v) => moves(v) || plays(v).length)).map(([name]) => name);
 /** Wait until every view is drawn with the page's faces and nothing in one is on its way: a room that changed is read
  * in the frame after, and a change of data moves its marks for a while. */
 async function settled(): Promise<void> {

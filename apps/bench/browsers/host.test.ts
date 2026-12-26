@@ -145,8 +145,11 @@ describe('a reader', () => {
       const { page } = await open(inject('host'), { reducedMotion, viewport: { width: 2400, height: 2400 } });
       return page.evaluate(async () => {
         host.showAll({ width: 250, height: 120, scenario: 'empty' }); await host.settled();
-        host.answer('typical'); await host.drawn(); await host.frames(2);
-        return host.moving();
+        // Looked for in every frame, until all are drawn: they are not all in one, and a motion can be over in the next.
+        const seen = new Set<string>(); let drawn = false;
+        host.answer('typical'); void host.drawn().then(() => { drawn = true; });
+        while (!drawn) { await host.frames(1); for (const name of host.moving()) seen.add(name); }
+        return [...seen];
       });
     };
     expect(await moved('reduce')).toEqual([]);

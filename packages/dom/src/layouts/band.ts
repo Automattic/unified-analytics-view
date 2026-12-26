@@ -14,6 +14,8 @@ const shape = holdShape('12em', 1);
 const css = `
 .uav-band { display: flex; gap: 0.15em; block-size: ${BAND_BAR}em; }
 .uav-band i { flex: var(--uav-v) 1 0px; min-inline-size: 0; ${FILL} border-radius: ${token('border-radius-bar')}; }
+/* With no share to draw the band is one segment of no row's, from end to end: those of no length take no gap before it. */
+.uav-band:has(> [data-key="seg#rest"]) { gap: 0; }
 /* In a box the body is a size container, so cqb is the room the band and its legend have. The full legend needs the
  * bar, 0.75 em and a line and its 0.3 em gap for each row, less the last gap: a height that depends on the data, which a container query cannot
  * hold, so paint() states the row count and a clamp does the swap. The legend that goes gives up its gap as well, or

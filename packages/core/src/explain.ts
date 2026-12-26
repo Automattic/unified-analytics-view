@@ -6,7 +6,7 @@ import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
 import { alongTime, facets, layoutOf, resolve } from './plan.ts';
 import { filterSaid } from './prose.ts';
-import { buildScene, layerKeys, measuresOf } from './scene.ts';
+import { buildScene, layerKeys, measuresOf, standsBy } from './scene.ts';
 import { baseOf } from './types.ts';
 import type { Catalog, ContainerRules, Layout, PresetLibrary, Result, Spec, Where } from './types.ts';
 
@@ -100,6 +100,21 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const asked = q.compare === 'previous';
     out.push({ what: 'not drawn', from: at(i) + '.series', why: asked ? 'the result has no previous period to compare with' : 'the query does not ask for the previous period', lever: asked ? undefined : 'add "compare": "previous" to the query' });
   });
+
+  // A row with no value along a time or a quantity has no place there, so no mark is its (scene.ts, standsBy).
+  for (const f of standsBy(catalog, plan.layout, plan.layers)) {
+    const n = result.rows.filter((r) => r[f] == null).length, one = n === 1;
+    if (n) out.push({ what: n + ' of ' + result.rows.length + ' rows not drawn', from: 'result', why: (one ? 'it has' : 'they have') + ' no "' + f + '", and a row stands along that axis at its value of it. The table lists ' + (one ? 'it' : 'them'), lever: 'have the engine send ' + (one ? 'its' : 'their') + ' "' + f + '"' });
+  }
+
+  // A band or a circle with no share to draw is whole, and painted as no value (scene.ts, `shares`).
+  const divided = plan.share && (plan.layout === 'band' || plan.layout === 'radial') ? plan.layers.findIndex((l) => l.encode?.color != null) : -1;
+  if (divided >= 0 && !scene.nodes.some((n) => n.part === plan.layout && n.row != null && (n.kind === 'rect' ? n.w! > 0 : n.kind !== 'arc' || n.a1 > n.a0))) {
+    const ch = plan.layers[divided]!.encode!.x != null ? 'x' : 'angle', m = plan.layers[divided]!.encode![ch] as string, total = result.totals[m];
+    out.push({ part: plan.layout, what: 'drawn whole, in the paint of no value', from: of(divided) + '.encode.' + ch,
+      why: 'a segment is its share of the engine\'s total of "' + m + '", and ' + (total == null ? 'the result has no total' : total ? 'no row has a value above 0' : 'that total is 0') + '. The legend says each value',
+      ...(total == null && { lever: 'have the engine send a total of "' + m + '"' }) });
+  }
 
   // A list draws every bar layer that runs from zero along a metric in its row's one track, in layer order, so a later
   // one covers an earlier one wherever it is as long. Nothing refuses that yet, and nothing is dropped without a word

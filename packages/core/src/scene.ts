@@ -19,8 +19,8 @@ const num = (r: Row, f: string) => r[f] as number;
  * what a painter wrote into an attribute, so it is a string from here on. */
 const str = (r: Row, f: string) => String(r[f]);
 /** A dimension's values in its own order, which is the engine's: its row of totals for each where it sends them, and
- * else the order its rows first have them, each a key's string. */
-const orderOf = (result: Result, f: string) => [...new Set(((result.totalsBy && result.totalsBy[f]) || result.rows).map((r) => str(r, f)))];
+ * then any value that only the rows have, in the order they first have it, each a key's string. `has` is which rows count, where not every one does. */
+const orderOf = (result: Result, f: string, has: (r: Row) => boolean = () => true) => [...new Set([...((result.totalsBy && result.totalsBy[f]) || []), ...result.rows].filter(has).map((r) => str(r, f)))];
 /** The ends of a linear scale that holds zero and whatever is on either side of it. With nothing to hold it is 0 to 1;
  * with nothing above zero it ends at zero. */
 const holdingZero = (vals: number[]): [number, number] => { const lo = Math.min(0, min(vals) ?? 0); return [lo, Math.max(0, max(vals) ?? 0) || (lo ? 0 : 1)]; };
@@ -106,7 +106,7 @@ interface Draw {
   unit: ReturnType<typeof xScale> & { span?: (k: string) => number };
   /** A value on x, as a ratio of the plot's width, where x is linear. */
   xv?: ((n: number) => number) | undefined;
-  /** What a row says of a field: a metric's value in its unit, and anything else as itself. */
+  /** What a row says of a field: a metric's value in its unit, and anything else as itself. A value with no name says so, and a figure there is none of says nothing. */
   say: (r: Row, f: string) => string;
   /** The plot sets one metric against another, and its dots are a part of their own, `points`. */
   points?: boolean;
@@ -138,7 +138,7 @@ interface Draw {
 }
 type MarkFn = (l: Layer, d: Draw) => SceneNode[];
 /** What a row says of a field, in a catalog's terms. */
-const sayOf = (catalog: Catalog, F: Formats): Draw['say'] => (r, f) => { const M = metricOf(catalog, f); return typeof r[f] !== 'number' ? String(r[f]) : F.metric(r[f] as number, M); };
+const sayOf = (catalog: Catalog, F: Formats): Draw['say'] => (r, f) => { const v = r[f]; return v == null || v === '' ? (catalog.dimensions[f] ? F.say('unknown') : '') : typeof v === 'number' ? F.metric(v, metricOf(catalog, f)) : String(v); };
 /** A mark's key and what it came from: its layer, its row, and its series where the row has one of it for each. */
 const markOf = (id: string, k: string, series?: string) => ({ key: id + ':' + k + (series == null ? '' : ':' + series), row: k, ...(series != null && { series }) });
 /** A field's definition: its own, where the catalog has one under its whole name, and for a companion with none the
@@ -303,11 +303,13 @@ const rule: MarkFn = (l, { id, series, role, rows, k, unit, ends, v, xv, at }) =
 export const SIZES = 4;    // the steps a value on `size` falls into. How big each is, in pixels, is the painter's
 /** The step for a value, 1 to SIZES, by area: the square root of its share of the most. */
 export const sizeStep = (n: number, top: number) => Math.min(SIZES, Math.max(1, Math.ceil(Math.sqrt(Math.max(0, n) / top) * SIZES)));
-// A point for each row, at its values on x and y. One that is sized lets what is under it show.
+// A point for each row, at its values on x and y. One that is sized lets what is under it show. One whose size there is
+// no figure for has its place all the same: it has no size, since the least step would say it is known to be little, and
+// it is in muted ink, no one's colour. The paint of no value, which a grid gives it, is too faint with no cell round it.
 const dot: MarkFn = (l, { id, series, role, paint, rows, k, unit, ends, size, points, part }) => {
   const sized = l.encode!.size != null && size;
   return rows.map((r): SceneNode => ({ ...markOf(id, k(r), series), part: part ?? (points ? 'points' : 'plot'), kind: 'circle', pulse: false, x: unit.cx(k(r)), y: ends(r)[1],
-    ...(sized && { size: sizeStep(num(r, sized.field), sized.top), opacity: 0.7 }), paint, layer: 'data', role }));
+    ...(sized && r[sized.field] != null && { size: sizeStep(num(r, sized.field), sized.top), opacity: 0.7 }), paint: sized && r[sized.field] == null ? 'ink.muted' : paint, layer: 'data', role }));
 };
 // A label on each row's point, in a part of its own over the plot, so a rule can give them all up. Each has its place
 // among them, the largest point first: by the metric the dots are sized by, or else by its own y. A painter gives up
@@ -316,8 +318,9 @@ const label: MarkFn = (l, { id, series, role, rows, k, unit, ends, size, say, of
   const { y, text: f } = l.encode || {};
   // In a plot a label sits at its row's value on y. Where the space says what a mark is known by, it says where it stands as well.
   if (typeof f !== 'string' || (!of && typeof y !== 'string')) throw new Error('A "text" layer in a plot needs a field on y, for where each label sits, and one on text, for what it says: for example { "x": "<a metric>", "y": "<a metric>", "text": "<the dimension>" }.');
-  const by = size ? size.field : rank ?? (y as string), order = rows.slice().sort((a, b) => num(b, by) - num(a, by));
-  return rows.map((r): TextNode => ({ ...(of ? of(r) : markOf(id, k(r), series)), part: 'point-labels', kind: 'text', x: unit.cx(k(r)), y: ends(r)[1], text: say(r, f),
+  // A row with nothing to say has no label: a figure there is none of, at a point as in a grid and on a map.
+  const told = rows.filter((r) => say(r, f)), by = size ? size.field : rank ?? (y as string), order = told.slice().sort((a, b) => num(b, by) - num(a, by));
+  return told.map((r): TextNode => ({ ...(of ? of(r) : markOf(id, k(r), series)), part: 'point-labels', kind: 'text', x: unit.cx(k(r)), y: ends(r)[1], text: say(r, f),
     anchor: 'middle', font: 'tick', paint: 'ink', halo: true, rank: order.indexOf(r) + 1, layer: 'guide', role, says: typeof r[f] === 'number' ? 'value' : 'name' }));
 };
 const RUG = 0.05;    // how far up the plot a stroke of a rug stands
@@ -375,6 +378,27 @@ export const SERIES = 6;
  * `what` what it makes of each value, and `more` another fix, where there is one. A custom mark throws it too. */
 export const tooManySeries = (lead: string, n: number, what: string, more = '') =>
   lead + ' makes ' + n + ' ' + what + ', and there are ' + SERIES + ' series colours. Add "limit": ' + SERIES + ' to the query, or less' + more + '.';
+/** Refuse a second row for a value of the one dimension of `dims`, or for a pair of the two, where a view has one place
+ * for it: whichever row has the place, the other's figures are lost or are said of it. `of` is what the rows are, `so`
+ * is what there is one of, and `has` which of the rows have a place. A custom mark asks it too. */
+export function saidOnce(rows: Row[], dims: string[], of: string, so: string, has: (r: Row) => boolean = () => true): void {
+  const first = new Map<string, number>();
+  rows.forEach((r, i) => {
+    if (!has(r)) return;
+    const k = dims.map((d) => str(r, d)).join('\n'), n = first.get(k);
+    if (n != null) throw new Error('Rows ' + (n + 1) + ' and ' + (i + 1) + ' of ' + of + ' are both of ' + dims.map((d) => 'the "' + d + '" ' + JSON.stringify(r[d])).join(' and ') + ', and ' + so + '. Return one row for each from the query layer, and where two things share a name send what tells them apart.');
+    first.set(k, i);
+  });
+}
+/** Refuse two totals for one value of `dim`, where rows are drawn against the engine's total for theirs: a row finds it by the value, and which of the two is its own is not known. */
+export const oneTotal = (totals: Row[], dim: string): void => saidOnce(totals, [dim], 'totalsBy["' + dim + '"]', 'a row of the result finds its total by that value');
+/** Refuse a row whose value of `dim` the engine's totals for it leave out, where a mark is placed by that total: with
+ * none there is nowhere to draw the row, and it is not dropped. `so` is what it goes without. A custom mark asks it too. */
+export function totalled(rows: Row[], totals: Row[], dim: string, so: string): void {
+  oneTotal(totals, dim);
+  const has = new Set(totals.map((r) => str(r, dim))), lost = rows.find((r) => !has.has(str(r, dim)));
+  if (lost) throw new Error('The result has a row for the "' + dim + '" "' + lost[dim] + '", and totalsBy["' + dim + '"] has no total for it, so there is ' + so + '. Return a total for every "' + dim + '" the rows hold.');
+}
 const BANDS = 3;    // and from band.1 to band.3: the parts a metric's catalog `bands` divide its range into, the least first
 
 /** The dimension a plot's layers put on x. */
@@ -455,20 +479,31 @@ function stacked(rows: Row[], series: string[], split: string, k: (r: Row) => st
   return out;
 }
 
+/** The field a plot's x is measured along, where that is a linear scale: the metric its layers have there, or a number dimension. */
+const linearOn = (catalog: Catalog, layers: Layer[], xDim = xDimOf(catalog, layers)): string | null | undefined =>
+  !xDim ? layers.map((l) => (across(l) ? undefined : l.encode && l.encode.x)).find((f): f is string => typeof f === 'string') : catalog.dimensions[xDim]!.type === 'number' ? xDim : null;
+/** The fields a row stands by, so a row with no value of one has no place: what a plot's x runs along, or a side of a
+ * grid, where that is a time or a quantity. Such a row is no mark's and no scale's. The table has it, and explain()
+ * says how many there are. A category is none of these: it has a place for no value, named as one. */
+export function standsBy(catalog: Catalog, layout: string, layers: Layer[]): string[] {
+  const on = layout === 'cartesian' ? [linearOn(catalog, layers) ?? xDimOf(catalog, layers)] : layout === 'matrix' ? [layers[0]?.encode?.x, layers[0]?.encode?.y] : [];
+  return on.filter((f): f is string => typeof f === 'string' && catalog.dimensions[f]?.type !== 'categorical');
+}
+
 // A dimension on x, a metric on y, and with a second dimension on color a series for each of its values.
 // The scales are derived here, once: x from its dimension, and a y for each unit the layers measure in.
 // Each layer's mark draws against them.
 // With a metric on x as well, a row is still one value of a dimension: the query's, `by`. `xField` is the dimension the
 // rows are keyed by either way, and `xOn` the field x is measured along where that is a linear scale.
 function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: Guides, result: Result, by?: string): Body {
-  const nodes: SceneNode[] = [], rows = result.rows;
-  const xDim = xDimOf(catalog, layers), xField = (xDim || pointDimOf(catalog, layers, by))!;
-  const xOn = !xDim ? (layers.map((l) => (across(l) ? undefined : l.encode && l.encode.x)).find((f) => typeof f === 'string') as string) : catalog.dimensions[xDim]!.type === 'number' ? xDim : null;
+  const nodes: SceneNode[] = [], stands = standsBy(catalog, 'cartesian', layers), placed = (r: Row) => stands.every((f) => r[f] != null), rows = result.rows.filter(placed);
+  const xDim = xDimOf(catalog, layers), xField = (xDim || pointDimOf(catalog, layers, by))!, xOn = linearOn(catalog, layers, xDim);
   // A view has two dimensions at most and one is on x, so there is one to split by. Its order is the engine's, not the rows':
   // paint follows it, so a value keeps its colour when the ranking moves.
   const split = layers.map((l) => splitOf(catalog, l, xField)).find(Boolean) || null;
   // A row of the engine's totals is not one of the result's, and is keyed by its value as it is.
-  const own = rowKeys(rows, xField, split), k = (r: Row) => own.get(r) ?? str(r, xField), keys = [...new Set(rows.map(k))];
+  // Keys are counted over every row of the result, so one with no place takes no other's (keys.ts reads them back the same way).
+  const own = rowKeys(result.rows, xField, split), k = (r: Row) => own.get(r) ?? str(r, xField), keys = [...new Set(rows.map(k))];
   // What a key says on the axis: its row's value, which a repeat shares with the row it repeats.
   const said = new Map(rows.map((r) => [k(r), str(r, xField)]));
   const series = split ? orderOf(result, split) : [];
@@ -501,6 +536,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
     if (l.mark === 'tick' && roleOf(l) === 'reference') { const to = metricOf(catalog, f)?.target; if (to != null) rows.forEach((r) => out.set(r, [0, to])); return out; }
     if (!l.stack || !splitOf(catalog, l, xField)) { rows.forEach((r) => { if (r[f] != null) out.set(r, [0, num(r, f)]); }); return out; }
     if (share && rows.length && !whole.size) throw new Error('stack: "normalize" divides by the engine\'s total for each "' + xField + '", and this result has no totalsBy. Return it from the query layer, or use stack: "zero".');
+    if (share) totalled(rows, (result.totalsBy && result.totalsBy[xField]) || [], xField, 'nothing for it to be a share of');
     return stacked(rows, series, split!, k, f, l.stack, share ? (r) => (whole.get(str(r, xField))![f] as number) || Infinity : () => 1);   // no total for this x: no share, so no height
   });
   // A dot `at` values is the dot of the rows that have them, so its scale holds those rows and none it does not draw.
@@ -546,6 +582,7 @@ function sceneCartesian(catalog: Catalog, F: Formats, layers: Layer[], guides: G
   if (wide && keys.length) {
     const all = result.totals[wide];
     if (!all) throw new Error('A bar with "' + wide + '" on size is as wide as its share of the engine\'s total of it, and this result\'s totals give ' + JSON.stringify(all) + ' for "' + wide + '". Return the total from the query layer, or remove "size" for columns of one width.');
+    saidOnce(result.rows, [xField, split!], 'the result', 'a column as wide as its share has one place for the two', placed);
     let run = 0;
     const from = new Map(keys.map((key) => { const at = run, w = ((whole.get(said.get(key)!)?.[wide] as number) || 0) / all; widths.set(key, w); run += w; return [key, at]; }));
     unit = { x: (key) => from.get(key)!, w: 0, cx: (key) => from.get(key)! + widths.get(key)! / 2, span: (key) => widths.get(key)! };
@@ -737,7 +774,7 @@ function cellOf(catalog: Catalog, F: Formats, l: Layer, r: Row): { text: string;
   const f = l.encode!.text as string, M = metricOf(catalog, f), D = catalog.dimensions[f];
   // A dimension is said as the readout says it, so a day is "Sep 29", and a companion in its metric's unit where the
   // catalog has no entry for it, as it is said (Decided 35).
-  if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : String(r[f]), paint: 'ink' };
+  if (!M || l.series !== 'delta') return { text: M ? F.value(num(r, f), M) : D ? F.dimension(r[f], D) : r[f] == null ? F.fmt(null) : String(r[f]), paint: 'ink' };
   // The row's change, as the tldr value's delta says the total's. A row with nothing before it has a dash: a column has no room for the words.
   const d = F.delta(num(r, f), r[f + '@previous'] as number | null | undefined, M.polarity);
   return { text: d.state === 'none' ? '–' : d.text, paint: d.paint };
@@ -824,6 +861,7 @@ function listOf(catalog: Catalog, layers: Layer[], result: Result): { dim: strin
   if (!split) return { dim, split, own, items: rows.map((r) => ({ k: own.get(r)!, row: r, pairs: [r] })) };
   const totals = result.totalsBy && result.totalsBy[dim];
   if (rows.length && !totals) throw new Error('These rows are divided by "' + split + '", so each is a value of "' + dim + '" and reads the engine\'s total for it, and this result has no totalsBy["' + dim + '"]. Return it from the query layer, or take "' + split + '" off the layers and out of query.by.');
+  oneTotal(totals || [], dim);
   const total = new Map((totals || []).map((t) => [str(t, dim), t]));
   return { dim, split, own, items: [...new Set(rows.map((r) => own.get(r)!))].map((k) => { const pairs = rows.filter((r) => own.get(r) === k); return { k, row: total.get(str(pairs[0]!, dim)) || { [dim]: pairs[0]![dim] }, pairs }; }) };
 }
@@ -874,6 +912,7 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   // By detail a row has a mark for each pair where the marks can lie over each other and still be read: a dot or a tick.
   const lost = layers.findIndex((l) => divides(l) && !l.stack && l.mark !== 'dot' && l.mark !== 'tick');
   if (lost >= 0) throw new Error('Layer ' + (lost + 1) + ' is a "' + layers[lost]!.mark + '" in rows with "' + split + '" on detail, which would lay one over another in each row, all in one paint. Use "dot" or "tick" for a mark at each value' + (layers[lost]!.mark === 'bar' ? ', or encode "' + split + '" on color and give the bar "stack"' : '') + ', or remove "detail".');
+  if (tracked.some((l) => divides(l) && l.stack === 'normalize')) totalled(shown, (result.totalsBy && result.totalsBy[dim]) || [], dim, 'nothing for it to be a share of');
   const whole = new Map(items.flatMap((i) => i.pairs.map((r) => [r, i.row] as const)));
   const spans = new Map(tracked.filter((l) => divides(l) && l.stack).map((l) => { const f = l.encode!.x as string; return [l, stacked(shown, series, split!, (r) => own.get(r)!, f, l.stack, l.stack === 'normalize' ? (r) => (whole.get(r)![f] as number) || Infinity : () => 1)] as const; }));
   const vals = edges.concat(tracked.flatMap((l) => (spans.has(l) ? [...spans.get(l)!.values()].flat() : divides(l) ? shown.flatMap((r) => on(l, r) as number[]) : rows.flatMap((r) => on(l, r) as number[])))), beside = trackBeside(layers);
@@ -947,15 +986,21 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   return { nodes, rows: items.map((i) => i.k), ...(split && (painted ? { series } : { detail: series })), ...(beside && { track: 'beside' as const }) };
 }
 
+/** Whether a row has a share of the engine's total to draw. None has with no total, or one of zero, and nor has a row
+ * with no value. The shape the shares would fill is then drawn whole and painted as no value, a thing of no row's: a
+ * blank would say nothing of what is missing, and the legend says each value. */
+const shares = (rows: Row[], m: string, total: number | null | undefined): boolean => !!total && rows.some((r) => num(r, m) > 0);
+
 // No positional dimension: one band, stacked and normalized, split by colour. A share is of the engine's total, so
-// with a `limit` the band stops short of its end by what the rows past the limit hold. With no total, or one of zero,
-// no segment has a share and none has a length: the legend says each value. The rows are never summed to make one.
+// with a `limit` the band stops short of its end by what the rows past the limit hold. With no share to draw no
+// segment has a length, and the band is whole (`shares`). The rows are never summed to make a total.
 function sceneBand(catalog: Catalog, F: Formats, layer: Layer, rows: Row[], totals: Result['totals']): Body {
   const nodes: SceneNode[] = [], m = layer.encode!.x as string, dim = layer.encode!.color as string;
   const total = totals[m] || Infinity, own = rowKeys(rows, dim), k = (r: Row) => own.get(r)!;
   rows.forEach((r, i) => {
     nodes.push({ key: 'seg:' + k(r), part: 'band', kind: 'rect', w: num(r, m) / total, row: k(r), paint: 'series.' + ((i % SERIES) + 1), layer: 'data', role: roleOf(layer) });
   });
+  if (!shares(rows, m, totals[m])) nodes.push({ key: 'seg#rest', part: 'band', kind: 'rect', w: 1, paint: 'seq.none', layer: 'data', role: roleOf(layer) });
   return { nodes: nodes.concat(shareLegend(F, rows, k, dim, catalog.dimensions[dim]!, m, catalog.metrics[m]!, totals[m], (i) => 'series.' + ((i % SERIES) + 1))), rows: rows.map(k) };
 }
 // A `unit` where a bar would make the band: a grid of a hundred cells, ten rows of ten, in reading order. The part
@@ -1065,7 +1110,8 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
     // A `unit` about a centre: seats round the half circle, in rings, a wedge of them and a series colour for each row.
     // A seat is one of the metric while the engine's total is a hundred or fewer, and beyond that the round number at
     // which the total is a hundred seats or fewer. Each row's seats are its own value in whole glyphs, so they need not
-    // sum to the total's. Under a `limit` the seats the rows past it would have are there, painted as no value.
+    // sum to the total's. Under a `limit` the seats the rows past it would have are there, painted as no value, and so
+    // is a full house where no row has a seat.
     if (l.mark === 'unit') {
       const m = angle, dim = enc.color, M = metricOf(catalog, m), rows = result.rows, total = M && result.totals[m as string];
       if (typeof m !== 'string' || !M || !isDim(catalog, dim)) throw new Error(n + ' is a "unit" about a centre, which is seats round a half circle, and has ' + held(m) + ' on angle and ' + held(dim) + ' on color. Put a metric on angle and a dimension on color. For a grid read against the metric\'s range, put the metric on x and nothing on angle.');
@@ -1076,7 +1122,7 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       // With no total to read, the largest row is ten seats or fewer, as a stack's largest is ten glyphs.
       const worth = total ? unitWorth(total, UNIT_SEATS, whole) : worthOf(catalog, m, rows, result);
       const counts = rows.map((r) => (r[m] == null ? 0 : unitCount(num(r, m), worth, valueOf(m, k(r))))), filled = counts.reduce((s, c) => s + c, 0);
-      const rest = q.limit && total ? Math.max(0, Math.round(total / worth) - filled) : 0, { seats: at, pitch } = unitSeats(filled + rest);
+      const rest = (q.limit && total ? Math.max(0, Math.round(total / worth) - filled) : 0) || (filled ? 0 : UNIT_SEATS), { seats: at, pitch } = unitSeats(filled + rest);
       const seat = (key: string, more: Partial<SceneNode>) => {
         const { a, r } = at[seats.length]!, turn = Math.PI * (1 - a);
         seats.push({ key, part: 'radial', kind: 'circle', pulse: false, x: steady(0.5 + r * Math.cos(turn) / 2), y: steady(r * Math.sin(turn)), w: pitch / 2, h: pitch, paint: 'seq.none', layer: 'data', role: roleOf(l), ...more } as SceneNode);
@@ -1153,25 +1199,26 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       // With a second ring a row is a pair, so the segments are the engine's own rows for the first dimension.
       const whole = split ? result.totalsBy && result.totalsBy[dim] : result.rows;
       if (!whole) throw new Error(n + ' divides each "' + dim + '" by "' + split + '", and a segment\'s span is the engine\'s total for it: this result has no totalsBy. Return it from the query layer, or remove "detail".');
+      if (split) totalled(result.rows, whole, dim, 'no segment to divide');
       const rows = whole, own = rowKeys(rows, dim), k = (r: Row) => own.get(r)!, edge = split ? inner + (1 - inner) * SPLIT : 1;
       if (rows.length > SERIES) throw new Error(tooManySeries('Splitting by "' + dim + '"', rows.length, 'segments'));
       // The second ring's values in the engine's order, which each segment's arcs run in.
-      const kids = split ? orderOf(result, split) : [];
+      const kids = split ? orderOf(result, split) : [], pair = uniqueKeys();
       // Each segment starts where the one before it ends, a hair apart.
       let run = 0;
       rows.forEach((r, j) => {
+        let at = run;
         const lo = run / total, hi = (run += num(r, m)) / total;
         arcs.push(arc(ids[i] + ':' + k(r), l, lo, Math.max(lo, hi - (rows.length > 1 ? GAP / span : 0)), inner, hue(j), { row: k(r), legend: true }, edge));
         // Its part of the second ring starts where it does, and each arc there is a share of the same total: lighter, in
         // its segment's paint, and with no entry in the legend. Rows past a `limit` leave it short of its segment's end.
-        // ponytail: a pair the result says twice would share a key. A result is one row per pair.
-        let at = lo * total;
         const mine = result.rows.filter((p) => split && p[dim] === r[dim] && p[m] != null).sort((a, b) => kids.indexOf(str(a, split!)) - kids.indexOf(str(b, split!)));
         mine.forEach((p) => {
           const start = at / total, end = (at += num(p, m)) / total;
-          arcs.push(arc(ids[i] + ':' + k(r) + ':' + str(p, split!), l, start, Math.max(start, end - GAP / span), edge, hue(j), { row: k(r), series: str(p, split!), opacity: CHILD, legend: true }));
+          arcs.push(arc(ids[i] + ':' + k(r) + ':' + pair(str(p, split!), '\n' + k(r)), l, start, Math.max(start, end - GAP / span), edge, hue(j), { row: k(r), series: str(p, split!), opacity: CHILD, legend: true }));
         });
       });
+      if (!shares(rows, m, result.totals[m])) arcs.push(arc(ids[i] + '#rest', l, 0, 1, inner, 'seq.none'));
       legend.push(...shareLegend(F, rows, k, dim, catalog.dimensions[dim]!, m, catalog.metrics[m]!, result.totals[m], (j) => 'series.' + (j + 1)));
       keys = rows.map(k);
       if (split) detail = kids;
@@ -1250,11 +1297,17 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   });
   // Each dimension in its own order, which is the engine's, so the grid does not turn with the ranking.
   // A binned quantity has an order of its own, least first, whatever the engine ranked its rows by.
-  const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? orderOf(result, f).sort((a, b) => Number(a) - Number(b)) : orderOf(result, f));
+  const stands = standsBy(catalog, 'matrix', [l]), placed = (r: Row) => stands.every((f) => r[f] != null), rows = result.rows.filter(placed), sides = [xf, yf].filter((f) => f != null);
+  // A pair has one place in a grid.
+  saidOnce(result.rows, sides, 'the result', 'a grid has one place for the two', placed);
+  // A value has one row or one column there, and the engine's total stands at its end in the table.
+  for (const f of sides) oneTotal((result.totalsBy && result.totalsBy[f]) || [], f);
+  const listed = (f: string) => orderOf(result, f, (r) => !stands.includes(f) || r[f] != null);
+  const binned = (f: string | undefined) => (f == null ? [''] : catalog.dimensions[f]!.type === 'number' ? listed(f).sort((a, b) => Number(a) - Number(b)) : listed(f));
   // Down the side a category is read from the top, as a table is. A quantity beside another dimension is read from the
   // foot, as a plot's y axis is: its least bin is the bottom row. Alone it is one column, a list, and reads down.
   const xs = binned(xf), ys = xf != null && yf != null && catalog.dimensions[yf]!.type === 'number' ? binned(yf).reverse() : binned(yf);
-  const held = (f: string) => new Map(result.rows.map((r) => [of(r, xf) + '\n' + of(r, yf), r[f] as number | null | undefined])), known = (at: Map<string, number | null | undefined>) => [...at.values()].filter((v): v is number => v != null);
+  const held = (f: string) => new Map(rows.map((r) => [of(r, xf) + '\n' + of(r, yf), r[f] as number | null | undefined])), known = (at: Map<string, number | null | undefined>) => [...at.values()].filter((v): v is number => v != null);
   // The colour scale runs from the least to the most of the cells drawn. That is geometry, as the top of a y scale is,
   // and not a total, so it is read from the rows. A domain the catalog states for the metric comes before it.
   const at = metric(m) ? held(m) : null, vals = at ? known(at) : [], seq = at && seqScale(vals, catalog.metrics[m as string]!, result, F);
@@ -1281,7 +1334,7 @@ function sceneMatrix(catalog: Catalog, F: Formats, layers: Layer[], result: Resu
   });
   // The plot's marks, each handed the grid's places: a row of the result is a pair, in the middle of its place on each axis.
   for (const i of sharedAt) {
-    const own = layers[i]!, f = own.encode?.text, rows = result.rows.filter((r) => typeof f !== 'string' || r[f] != null);
+    const own = layers[i]!, f = own.encode?.text;
     nodes.push(...GRID_MARKS[own.mark]!(own, {
       id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows, say: sayOf(catalog, F), v: (n) => n,
       k: (r) => of(r, xf) + '\n' + of(r, yf), unit: { x: (k) => xs.indexOf(k.split('\n')[0]!) / nx, w: 1 / nx, cx: (k) => (xs.indexOf(k.split('\n')[0]!) + 0.5) / nx },
@@ -1320,7 +1373,7 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
     const top = soleLeader(result, by, m);                                   // with two dimensions a row is a pair, so the leader is the engine's
     // With no total there is no share to say, and where the engine has no figure for any value there is no top one
     // either, nor where two values tie for the most.
-    if (top) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : top[m] == null ? note : F.say('top', { name }); }
+    if (top && top[m] != null) { const name = F.dimension(top[by], catalog.dimensions[by]!); note = share && t[m] ? name + ' ' + F.pct(num(top, m) / t[m]!) : F.say('top', { name }); }
   }
   const dl = q.compare === 'previous' ? F.delta(t[m] as number, t[m + '@previous'], M.polarity) : null;
   value(F.value(t[m], M), F.value(t[m], M, 'compact'));
@@ -1330,9 +1383,12 @@ function sceneNumber(catalog: Catalog, F: Formats, q: Query, result: Result, sha
 }
 
 /* A metric's value, and a companion's, is a finite number or null, in a row and in the totals. Anything else is refused
- * here, once, before any scene is built: NaN would reach a path's `d`, a bar's ratios, the scale and the number as itself. */
-function checkValues(result: Result, catalog: Catalog): void {
-  const check = (has: Row, where: string) => {
+ * here, once, before any scene is built: NaN would reach a path's `d`, a bar's ratios, the scale and the number as itself.
+ * And each row, the totals and a dimension's rows of totals have every field of the query's they answer for: null is a
+ * value there is none of, and a key that is not there a field lost on the way. Of what a limit left out (`other`) and of
+ * a companion nothing is asked: the period before is rightly missing from a row that is new. */
+export function checkValues(q: Query, result: Result, catalog: Catalog): void {
+  const check = (has: Row, where: string, asked: Partial<Query> = {}) => {
     for (const f in has) {
       const v = has[f], of = baseOf(f);
       if (v === null || Number.isFinite(v)) continue;
@@ -1340,11 +1396,16 @@ function checkValues(result: Result, catalog: Catalog): void {
       if ((f === of || f === of + '@end') && Object.hasOwn(catalog.dimensions, of) && catalog.dimensions[of]!.type === 'number') throw new Error('The result has "' + f + '": ' + (typeof v === 'string' ? JSON.stringify(v) : String(v)) + ' in ' + where + ', and a number dimension\'s value is a finite number or null. Send the bin\'s start and end as numbers from the query layer, or give the dimension "type": "categorical" in the catalog where its values are names.');
       if (Object.hasOwn(catalog.metrics, of)) throw new Error('The result has "' + f + '": ' + (typeof v === 'string' ? JSON.stringify(v) : String(v)) + ' in ' + where + ', and a metric\'s value is a finite number or null. Send null from the query layer where there is no figure: it is drawn as a gap and written as a dash.');
     }
+    const lacks = (f: string, kind: string, fix: string) => { if (has[f] === undefined) throw new Error('The result has no "' + f + '" in ' + where + ', and ' + (has === result.totals ? 'they have' : 'a row has') + ' a value for each of the query\'s ' + kind + '. Send null from the query layer where ' + fix); };
+    for (const f of asked.by ?? []) lacks(f, 'dimensions', 'the row has no value of it.');
+    for (const f of asked.metrics ?? []) lacks(f, 'metrics', 'there is no figure: it is drawn as a gap and written as a dash.');
   };
-  result.rows.forEach((r, i) => check(r, 'row ' + (i + 1)));
-  check(result.totals, 'its totals');
+  const { by = [], metrics } = q;
+  result.rows.forEach((r, i) => check(r, 'row ' + (i + 1), { by, metrics }));
+  check(result.totals, 'its totals', { metrics });
   if (result.other) check(result.other, 'its other');
-  for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]'));
+  // Totals by a dimension the query is not by are read by nothing.
+  for (const d in result.totalsBy) result.totalsBy[d]!.forEach((r, i) => check(r, 'row ' + (i + 1) + ' of totalsBy["' + d + '"]', by.includes(d) ? { by: [d], metrics } : {}));
 }
 
 /* The plot's marks that a grid draws too, by the plot's own functions: the ones that need no quantity to stand at.
@@ -1373,8 +1434,7 @@ function sceneOver(layers: Layer[], name: string, mark: CustomMark, view: MarkVi
     if (own.encode?.x !== dim) throw new Error(n + ', whose places are the values of ' + JSON.stringify(dim) + '. Encode { "x": ' + JSON.stringify(dim) + ' } on it, as the "' + name + '" layer does.');
     if (typeof f !== 'string') throw new Error(n + ' with nothing on text, so it has nothing to say. Encode what each place should say there, for example { "x": ' + JSON.stringify(dim) + ', "text": ' + JSON.stringify(view.query.metrics[0]) + ' }.');
     if (first !== i) throw new Error(n + ', and layer ' + (first + 1) + ' is one already: a place has room for one. Remove one of the two.');
-    // A row says something where it has something to say and its value has a place.
-    const rows = view.result.rows.filter((r) => r[f] != null && r[dim] != null && place(key(r)));
+    const rows = view.result.rows.filter((r) => r[dim] != null && place(key(r)));   // a row whose value has a place
     return OVER_MARKS[own.mark]!(own, { id: ids[i]!, role: roleOf(own), paint: own.paint || 'ink', prev: false, rows, say: sayOf(view.catalog, view.formats), v: (x) => x, k: key, rank: f,
       unit: { x: (k) => place(k)!.x, w: 0, cx: (k) => place(k)!.x }, ends: (r) => { const y = place(key(r))!.y; return [y, y]; }, of: (r) => ({ key: ids[i] + ':' + key(r), row: key(r) }) });
   });
@@ -1383,7 +1443,7 @@ const TURN = 2 * Math.PI;
 
 /** The scene for a plan, in ratios. Neither takes a size, so this is everything the spec asks for. */
 export function buildScene(p: PlanShape, q: Query, result: Result, catalog: Catalog): Scene {
-  checkValues(result, catalog);
+  checkValues(q, result, catalog);
   const F = formats(p.locale, p.words), number = sceneNumber(catalog, F, q, result, p.share);
   const parts: Part[] = p.tldrValue || p.layout === 'none' ? ['number'] : [];
   let body: Body = { nodes: [] };

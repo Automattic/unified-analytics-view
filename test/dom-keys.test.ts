@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildScene, resolve, rowKeys, type Catalog, type Spec } from '@unified-analytics/core';
-import { catalog, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
+import { catalog, moreSamples, runQuery, samples, type Scenario } from '@unified-analytics/fixtures';
 import { TIP_CSS, centred } from '../packages/dom/src/chrome/tip.ts';
 import { Keys, crossMarks, hitNodes, placeReadout, readout, rowsAt, runOf, step, written } from '../packages/dom/src/keys.ts';
 import { ofUnbounded } from './helpers.ts';
@@ -157,6 +157,31 @@ describe('row keys', () => {
   });
 });
 
+// A row with no value along a time or a quantity has no point (core's standsBy), so a scene's points are fewer than the
+// result's rows. Each point is still its own row, wherever in the result the one with no place is.
+describe('a row with no place', () => {
+  const answer = (spec: Spec) => structuredClone(runQuery(spec.query));
+  it.each([['histogram', 'load_time'], ['trend', 'date.day'], ['scatter', 'visitors']] as const)('leaves every other point of %s its own row', (name, f) => {
+    const spec = { ...samples, ...moreSamples }[name]!.spec, d = spec.query.by![0]!;
+    for (const i of [0, 3]) {
+      const result = answer(spec);
+      result.rows[i]![f] = null;
+      const { scene } = ofUnbounded(spec, result), at = rowsAt(scene, spec.query, result);
+      expect(scene.rows).toHaveLength(result.rows.length - 1);
+      expect(at.rows.map(([r]) => String(r![d]))).toEqual(scene.rows);
+      expect(at.rows.flat()).not.toContain(result.rows[i]);
+    }
+  });
+  it.each([[['date.day', 'device']], [['device', 'date.day']]])('leaves every other point of a split plot its own rows, by %s', (by) => {
+    const spec = { ...moreSamples.series!.spec, query: { ...moreSamples.series!.spec.query, by } }, result = answer(spec);
+    result.rows[0]!['date.day'] = null;
+    const { scene } = ofUnbounded(spec, result), at = rowsAt(scene, spec.query, result);
+    expect([at.x, at.split]).toEqual(['date.day', 'device']);
+    at.rows.forEach((rows, i) => expect(rows.length > 0 && rows.every((r) => r['date.day'] === scene.rows![i])).toBe(true));
+    expect(at.rows.flat()).toHaveLength(result.rows.length - 1);
+  });
+});
+
 // A host that hands over labels where it had ids sends two rows of one value. Each is still a row: it has a key, a
 // mark, a place and a point of its own, and what is written on it is the value, not the key.
 describe('two rows of one value', () => {
@@ -200,6 +225,17 @@ describe('two rows of one value', () => {
     expect(new Set(keys).size, 'duplicate keys').toBe(keys.length);
     expect(rowsAt(scene, q, res).rows).toEqual([[rows[0], rows[2]], [rows[1]], [rows[3], rows[4]]]);
     expect(scene.nodes.filter((n) => n.part === 'x-axis' && n.kind === 'text').map((n) => n.kind === 'text' && n.text)).toEqual(['A', 'A', 'B']);
+  });
+  it('finds the dimension along x by all of its values, though the other shares one and the first row has no name', () => {
+    const q = { metrics: ['v'], by: ['src', 'dev'] }, spec: Spec = { query: q, use: 'grouped-bar' };
+    const rows = [[null, 'Other', 5], [null, 'Mobile', 3], ['Other', 'Other', 8], ['Other', 'Mobile', 2], ['Search', 'Mobile', 4]].map(([src, dev, v]) => ({ src, dev, v })) as unknown as typeof result.rows;
+    const res = { rows, totals: { v: 22 }, totalsBy: { src: [{ src: null, v: 8 }, { src: 'Other', v: 10 }, { src: 'Search', v: 4 }], dev: [{ dev: 'Other', v: 13 }, { dev: 'Mobile', v: 9 }] }, meta } as unknown as typeof result;
+    for (const by of [['src', 'dev'], ['dev', 'src']]) {
+      const { scene } = sceneOf({ ...spec, layers: [{ mark: 'bar', encode: { x: 'src', y: 'v', color: 'dev' } }], use: undefined, query: { ...q, by } } as Spec, res), at = rowsAt(scene, { ...q, by }, res);
+      expect(scene.rows).toEqual(['null', 'Other', 'Search']);
+      expect([at.x, at.split]).toEqual(['src', 'dev']);
+      expect(at.rows).toEqual([[rows[0], rows[1]], [rows[2], rows[3]], [rows[4]]]);
+    }
   });
   it('changes nothing where no value is said twice', () => {
     for (const { spec } of Object.values(samples)) {

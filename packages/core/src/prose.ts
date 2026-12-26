@@ -27,12 +27,12 @@ export const crossesZero = ([lo, hi]: [number, number]) => lo < 0 && hi > 0;
 export function leader(result: Result, dim: string, m: string): Row | undefined {
   return most((result.totalsBy && result.totalsBy[dim]) || result.rows, m);
 }
-/** The leader where it stands alone: none where another value ties it for the most, since the first of equals is one
- * of them and not the top. What the sentence and the number's note name. A key's one line (a legend's `legend-top`)
- * keeps the first, since it stands for the legend and is read as a colour. */
+/** The leader where it stands alone and has a name: none where another value ties it for the most, since the first of equals is one
+ * of them and not the top, and none where its value is null or empty, which names nothing. What the sentence and the number's note name.
+ * A key's one line (a legend's `legend-top`) keeps the first, since it stands for the legend and is read as a colour. */
 export function soleLeader(result: Result, dim: string, m: string): Row | undefined {
   const top = leader(result, dim, m), rows = (result.totalsBy && result.totalsBy[dim]) || result.rows;
-  return top && top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m]) ? undefined : top;
+  return !top || top[dim] == null || top[dim] === '' || (top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m])) ? undefined : top;
 }
 /** The row with the most of a field, the first of equals. A row with no figure only where none has one, and none only
  * where there are no rows. A comparison, never a sum. */
@@ -40,8 +40,8 @@ export const most = (rows: Row[], f: string): Row | undefined =>
   rows.reduce<Row | undefined>((top, r) => (!top || (r[f] != null && (top[f] == null || (r[f] as number) > (top[f] as number))) ? r : top), undefined);
 
 /** A value as its share of the engine's total. With no total, or a total of zero, there is no share to say, so the
- * value is said itself: a share is never worked out of the rows. */
-export const portion = (F: Formats, v: number, total: number | null | undefined, metric: MetricDef) => (total ? F.pct(v / total) : F.value(v, metric));
+ * value is said itself: a share is never worked out of the rows. Nor is there one of a value there is none of, which is a dash. */
+export const portion = (F: Formats, v: number | null | undefined, total: number | null | undefined, metric: MetricDef) => (total && v != null ? F.pct(v / total) : F.value(v, metric));
 
 /** The tldr prose: the number block in words (reference, section 16). It says what the number says and nothing that a
  * kind of view adds, so every view's sentence is of one shape: each metric's total from the engine, with its change
@@ -62,7 +62,8 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
     if (q.compare === 'previous') {
       const d = F.delta(t[m] as number, t[m + '@previous'], M.polarity);
       s += d.pct != null ? F.say(d.pct > 0 ? 'saidUp' : 'saidDown', { change: F.pct(Math.abs(d.pct)) })
-         : d.state === 'flat' ? F.say('saidLevel') : d.text ? F.say('saidNoPrior') : '';   // no figure, so no change is claimed
+         : d.state === 'flat' ? F.say('saidLevel') : d.state === 'new' ? F.say('saidNew', { value: F.value(t[m + '@previous'], M) })   // from zero there is no percentage, so it says what it was
+         : d.text ? F.say('saidNoPrior') : '';   // no figure, so no change is claimed
     }
     // Against its target, where the catalog gives it one: what a gauge shows.
     if (M.target && t[m] != null) s += F.say('saidTarget', { share: F.pct(t[m]! / M.target), target: F.value(M.target, M) });
@@ -75,8 +76,8 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
   const pct = share && t[m] ? t[m]! : 0;
   // What the limit left out, where the engine says what it comes to.
   const rest = result.other && result.other[m] != null ? ' ' + F.say('saidOthers', { value: F.value(result.other[m] as number, M) }) : '';
-  if (!top || (!pct && top[m] == null) || top[by!] == null || top[by!] === '') return said + rest;   // and none that has no name to say
-  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct(((top[m] as number) || 0) / pct) : '' }) + rest;
+  if (!top || top[m] == null) return said + rest;
+  return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct((top[m] as number) / pct) : '' }) + rest;
 }
 
 /** What a filter holds each dimension to, in words: "channel Search or Social, and day from Sep 1 to Sep 7". A view

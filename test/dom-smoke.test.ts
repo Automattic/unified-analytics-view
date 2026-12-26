@@ -191,6 +191,48 @@ describe('the element, in a document', () => {
     expect(rows.at(-1)!.textContent).toMatch(/^Others\s*17/);
     view.remove();
   });
+  // A row with no value along a time or a quantity has no mark there (core's standsBy), and is not dropped without a word: the table has it.
+  it.each([['trend', 'date.day'], ['series', 'date.day'], ['histogram', 'load_time'], ['calendar', 'date.week'], ['stripes', 'date.day'], ['bins2d', 'load_time'], ['bins2d', 'page_weight']])('lists every figure of %s in its table where one row has no value of "%s"', async (name, f) => {
+    const listed = async (spec: Spec, result: unknown) => {
+      const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+      expect(root.querySelector('.uav-error')!.textContent).toBe('');
+      view.toggleAttribute('table', true); await again;
+      const said = [...root.querySelectorAll('.uav-table tbody td')].map((el) => el.textContent).filter((t) => t && t !== '–').sort();
+      view.remove();
+      return said;
+    };
+    // Whichever of two dimensions is down the side: across it, the table takes its columns from the engine's totals, which have none for this row.
+    const sample = all[name]!.spec as Spec, by = sample.query.by!;
+    for (const order of by.length > 1 ? [by, [...by].reverse()] : [by]) {
+      const spec = { ...sample, query: { ...sample.query, by: order } }, whole = runQuery(spec.query, 'typical'), gap = structuredClone(whole), row = gap.rows[3]!;
+      expect(row[f], f).not.toBeUndefined();
+      for (const k of [f, f + '@end']) if (k in row) row[k] = null;
+      expect(await listed(spec, gap), order.join()).toEqual(await listed(spec, whole));
+    }
+  });
+  it('names a value with no name in every cell of its row, and at the head of its row in the table', async () => {
+    const spec = all.heatmap!.spec as Spec, [x, y] = spec.query.by as [string, string], result = structuredClone(runQuery(spec.query, 'typical')), was = result.totalsBy![y]![1]![y];
+    for (const r of [...result.rows, ...result.totalsBy![y]!]) if (r[y] === was) r[y] = null;
+    const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true }));
+    const names = [...root.querySelectorAll('[role="gridcell"]')].map((el) => el.getAttribute('aria-label')!);
+    expect(names.filter((n) => /null/.test(n))).toEqual([]);
+    expect(names.filter((n) => /Unknown/.test(n)).length).toBe(result.totalsBy![x]!.length);
+    view.toggleAttribute('table', true); await again;
+    expect([...root.querySelectorAll('.uav-table th')].filter((el) => el.textContent === 'Unknown').length).toBe(1);
+    view.remove();
+  });
+  it('draws a share view that has no total whole, as a thing of no value and of no row\'s, with a point for each row still', async () => {
+    for (const [name, points, rest] of [['mix', '.uav-band > i', 1], ['donut', 'svg[data-hits] > path', 1], ['sunburst', 'svg[data-hits] > path', 1], ['waffle', '.uav-band > i', 100]] as const) {
+      const spec = all[name]!.spec as Spec, result = structuredClone(runQuery(spec.query, 'typical')), rows = result.totalsBy?.[spec.query.by![0]!] ?? result.rows;
+      result.totals.visitors = null;
+      const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, els = [...root.querySelectorAll<HTMLElement>(points)], none = els.filter((el) => !el.hasAttribute('data-row'));
+      expect(root.querySelector('.uav-error')!.textContent, name).toBe('');
+      expect([none.length, els.length - none.length], name).toEqual([rest, name === 'waffle' ? 0 : rows.length]);
+      for (const el of none) expect(el.style.getPropertyValue('--uav-paint'), name).toMatch(/seq-none/);
+      expect(root.querySelector('.uav-body')!.innerHTML, name).not.toMatch(/NaN|Infinity/);
+      view.remove();
+    }
+  });
   it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
     const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
     // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.

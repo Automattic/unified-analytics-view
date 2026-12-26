@@ -117,6 +117,7 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **A name is an opaque string,** defined once. `date.day`, `bucket` and `page_views` are all names, and a spec uses the names of the catalog it is drawn against. Only `@` is read: `<name>@<suffix>` is a companion of `<name>`.
 - **Totals come from the engine.** A view never sums the rows it receives, since many metrics do not add up.
 - **Unknown is null, not zero.** A null is written as a dash, compared with nothing, and nothing is a share of it.
+- **A name there is none of is said in words.** A dimension's value may be null, or an empty string: the engine counted it and has no name for it. A view says "Unknown" (an entry of `WORDS`, section 10), since a dash is a figure there is none of, and it does not lead the sentence or the number's note. An engine that knows a better name, such as "(direct)" for a visit with no referrer, sends that.
 - **A companion is in its metric's unit,** unless the catalog has an entry under the companion's whole name: `"pageviews@rank": { "label": "Rank", "unit": "rank", "polarity": "down" }`. Core reads no suffix to know a unit.
 - **A time is said as the engine wrote it.** Its date and time of day are read from the string and no offset is applied, so `2026-09-08T00:00:00+02:00` is "Sep 8" on every machine and the viewer's zone is never asked. The forms are a day (`2026-09-08`), a day and time, a month (`2026-09`), a year (`2026`, which may come as the number 2026; Decided 93) and an ISO week (`2026-W36`). A year is said as the locale says a year: "2026", and "2026年" in Japanese. A month and a year are the Gregorian ones, so they are said in the locale's own calendar only where its months and years fall where those do (Thai's Buddhist era, Taiwan's), and in the Gregorian calendar otherwise: a Persian month runs over two of them. A day is said in the locale's own. Any other value of a time dimension is an error that names these. The grain is read from the value, and no zone is handed to a view (Decided 71).
 
@@ -170,6 +171,10 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **A comparison is a companion,** `metric@previous`, row by row and in the totals. It is null where there is no period before.
 - **Statistics come the same way:** `metric@p25`, `metric@lower`, `metric@running`, `metric@rank`, and `dimension@end` for a bin. Core computes none. A query cannot yet ask for one by name.
 - **A value is a finite number or null.** `NaN`, an infinity or a string is refused, by field and row.
+- **A row has every field of the query, and so do the totals.** One that lacks a dimension or a metric is refused, by field and row. A figure there is none of is sent as null. A companion is not asked for.
+- **A value, or a pair, is said once where a view has one place for it.** Two rows for one cell of a grid, one region of a map or one column as wide as its share are refused, by the two rows: whichever were drawn, the other's figures would be lost. Anywhere else each has a mark and a line of the table, under a key of its own (section 11).
+- **`totalsBy` has a row for every value the rows have,** in the dimension's own order. One it leaves out is still drawn, after the ones it has where they give the order, and its total is not known. Where a mark is placed by that total, the answer is refused by the value: a stack drawn as shares, a circle divided twice, a treemap's box, a Sankey's node.
+- **A value has one total.** Two rows of `totalsBy` for one value are refused wherever a mark is placed by that total, and in a grid, a divided list and a facet, by the two rows: a row finds its total by its value, and which of the two is its own is not known. Two things that share a name are sent by what tells them apart.
 - **A total may be null.** It is written as a dash, no change is said of it, and a share view says each value in place of its percentage.
 - **`partial: true`** marks an unfinished bucket, and **`meta.empty: true`** a period with no data.
 - **A spec may be drawn against an answer that already exists.** It names metrics that answer has, and its `by`, `range` and `compare` are the answer's.
@@ -329,7 +334,7 @@ A mark carries only its shape and what that shape implies. How marks relate, sta
 | `bar` | Has a baseline, so its scale holds zero. With two ends it floats. In rows, stacked, it is divided by the query's second dimension, and with nothing on `x` it is the metric's `domain` behind the row's marks. With a metric on `size`, in a plot of shares, its column is as wide as its share |
 | `rule` | A reference line at a number, or at a value of x (`at`). With `x2` or `y2`, a segment for each row. With all four, a line across a plot of points: a reference the author knows before the data, as a Q-Q plot's line of equality. A trend through the points is the data's, so it is the engine's, a companion on each row that a `line` joins (the sample `fitted`) |
 | `text` | A row's label, a column of values, or a label on a point, on a grid's pair or on a map's region |
-| `dot` | A point, sized by the painter or by a metric on `size`. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
+| `dot` | A point, sized by the painter or by a metric on `size`. One with no figure there has no size: it is the dot the painter draws, in muted ink in a plot and in the paint of no value in a grid. With a dimension on both axes it stands in a grid. `at` a value of x, in a plot, it is the dot of that row alone, with a `label` on it: a point annotation |
 | `tick` | A short stroke across its band at a value. In a plot of points, with a metric on x and nothing on y, a stroke at the foot for each row: a rug |
 | `cell` | Both positions are lists, and its colour is a step of a ramp. With one axis it is a strip |
 | `arc` | A shape about a centre. `angle` and `radius` take a metric and a dimension between them, and which holds what is the form |
@@ -622,7 +627,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **The language is where the view lands** (Decided 67). A container says it with its rules: `rules.locale`, a BCP 47 tag such as `de` or `pt-BR`. A tag the machine has no data for is refused. Every number, date and country's name a view says is then in that locale: in its sentence, its scene, its readout and its table. In a browser, where its rules name none, the element speaks the page's own language: the nearest `lang` at or above it, its own among them, through any shadow root (Decided 69). With neither, or a page in a language the machine has no data for, a view is in English. The machine's own language is never asked. A spec never says a locale, as it never says a size. What the engine sent as a value (a page's path, a bin's ends) and what an author wrote (a layer's `label`) are said as they came, and a time is said as it was written, with no zone asked, in any locale.
 
-**Its own words are one table** (Decided 68): 51 short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
+**Its own words are one table** (Decided 68): short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
 
 ```json
 { "locale": "de", "words": { "noData": "Keine Daten", "lastDays": { "one": "letzten Tag", "other": "letzten {count} Tagen" } } }
@@ -723,6 +728,7 @@ A spec that does not come out as its author expected is fixed in the spec, so a 
 - the layout, and why the layers asked for it;
 - every part the plan has, and the place in the spec it comes from: `layers[0].encode.color`, `query.metrics[0]`, or `use "donut": layers[0]` for a preset's;
 - at a room, each fit rule that holds: what it hides or shows, what it needs and what the room has, and the lever that would change it. For a fit rule the lever is the room, which is the surface's to give;
+- how many rows have no place in the plot or the grid, and the field they have no value of (section 13);
 - a filter, straight after the layout.
 
 `UaView.explain()` asks it at the element's own size, with what it read there of the number and of the room a list's rows have, and adds what the measured pass alone decided: labels moved, cut short, marked or given up (section 10.5). The agent's `check()` is the same reading with no browser, at the rooms it is handed.
@@ -769,7 +775,7 @@ A scene is what is drawn, as data: `{ layout, parts, nodes }`. Nodes are flat an
 
 Every node also has:
 
-- **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice still gets a key for each row (`Google#2`).
+- **`key`:** stable across renders and unique, such as `primary:line` or `primary:bar:2026-09-08`. Transitions and keyboard navigation hang on keys. A result that says a dimension's value twice, or a pair of them, still gets a key for each row (`Google#2`), and with it a mark and a line of the table.
 - **`paint`:** a token, never a colour. The tokens are `ink`, `ink.muted`, `background`, `grid`, `axis`, `rule`, `compare`, `live`, `delta.good`, `delta.bad`, `series.1` to `series.6`, `band.1` to `band.3`, and the steps of the two ramps: `seq.1` to `seq.10`, `seq.none`, and `div.1` to `div.9`. A series' paint is also what its pattern hangs on (section 14), so a scene says nothing more for one.
 - **`part`:** the part it is drawn in, which is what a fit rule hides or shows.
 
@@ -807,6 +813,8 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 | Loading | A placeholder, which fades in after 150 ms so that a view that paints at once never shows it. A view already drawn stays drawn while new inputs are awaited | Proven |
 | Error | The last valid view stays drawn, with the message under it | Proven |
 | An answer of another query | Refused: a row or the totals lack a field the query names | Proven |
+| A row with no place | A row with no value of the time or the quantity along a plot's x or a side of a grid is not drawn, and no scale counts it: a null is never 0. The table lists it, and `explain` says how many there are. A list, a circle and a category have a place for every row | Proven |
+| No share to draw | A band, a circle, a grid of a hundred and seats are drawn whole and painted as no value (`seq.none`) where the engine gives no total, or one of zero, or where no row has a value. The legend says each value, and `explain` says why. A total is never summed from the rows. Seats are each row's own value, so they need no total | Proven |
 | Stale or late data | | Asked of the API (Decided 75) |
 | Filtered (bots, consent) | | Asked of the API (Decided 75) |
 | Metric unavailable here | | Asked of the API (Decided 75) |
@@ -911,6 +919,8 @@ Three answers have a sentence of their own:
 | An instant metric | "Present now: 7 right now." |
 | Empty | "Visitors: nothing recorded in the last 28 days." |
 | A total the engine does not give | "Correlation: no figure in the last 28 days." |
+
+A change from zero has no percentage, so the sentence says what it was: "Visitors: 120 in the last 28 days, from 0 in the previous period." Beside the number it is "New" (section 8).
 
 It says no more than the number because what a view shows beyond it, who rose in a ranking, the busiest cell of a grid, is for whoever reads the result to say, a person or an agent. What an author can say is what the view is for (`description`, section 6).
 

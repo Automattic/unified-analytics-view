@@ -146,18 +146,24 @@ export function readoutLines(rows: Row[], total: Row | undefined, q: Query, cata
   return { head, lines: rows.map((r) => ({ series: String(r[split]), name: F.dimension(r[split], of), value: q.metrics.every((m) => r[m] == null) ? F.say('noData') : q.metrics.map((m) => F.value(r[m] as number | null, catalog.metrics[m]!)).join(', ') })) };
 }
 
-/** The rows of the result at each point of the scene. One each, in step, unless the plot is split into series:
+/** The rows of the result at each point of the scene. One each, unless the plot is split into series:
  * then `x` and `split` name the two dimensions, and a point has a row per series, in the series' order, whether they
  * are painted apart (`scene.series`) or not (`scene.detail`). A point is
  * found by the key core gave its rows (rowKeys), never by their value: two rows may say one value, and each has a
- * point of its own. */
+ * point of its own, or in a circle divided twice, which has one segment for the two, they are read together. Nor by its
+ * place among them: a row with no place in the plot (core's standsBy) has no point. */
 export function rowsAt(scene: Scene, q: Query, result: Result): { rows: Row[][]; x?: string | undefined; split?: string } {
   const keys = scene.rows ?? [], by = q.by || [], order = scene.series ?? scene.detail ?? [];
-  // ponytail: scene.rows and result.rows are taken to run in step, as every scene builder with no split makes them.
-  if (!order.length || by.length !== 2) return { rows: keys.map((_, i) => (result.rows[i] ? [result.rows[i]!] : [])), x: by[0] };
-  const x = by.find((d) => result.rows.length > 0 && keys.includes(String(result.rows[0]![d]))) ?? by[0]!, split = by.find((d) => d !== x)!;
-  const rank = (r: Row) => order.indexOf(String(r[split])), own = rowKeys(result.rows, x, split);
-  return { rows: keys.map((k) => result.rows.filter((r) => own.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
+  if (!order.length || by.length !== 2) {
+    // ponytail: a custom mark that is by two dimensions, or keys its rows in a way of its own, is taken to have them in step with the result's.
+    const of = new Map(by.length === 1 ? [...rowKeys(result.rows, by[0]!)].map(([r, k]) => [k, r]) : []);
+    return { rows: keys.map((k, i) => { const r = of.get(k) ?? result.rows[i]; return r ? [r] : []; }), x: by[0] };
+  }
+  // Along x is the dimension every point is a value of. The other may share some of them, so one row does not say which it is.
+  const has = (d: string) => new Set([...rowKeys(result.rows, d, by.find((o) => o !== d)).values(), ...(result.totalsBy?.[d] ?? []).map((t) => String(t[d]))]);
+  const x = by.find((d) => { const own = has(d); return keys.every((k) => own.has(k)); }) ?? by[0]!, split = by.find((d) => d !== x)!;
+  const rank = (r: Row) => order.indexOf(String(r[split])), at = new Map([...rowKeys(result.rows, x, split)].map(([r, k]) => [r, keys.includes(k) ? k : String(r[x])]));
+  return { rows: keys.map((k) => result.rows.filter((r) => at.get(r) === k).sort((a, b) => rank(a) - rank(b))), x, split };
 }
 
 /** A value a crosshair marks at one point of a plot: how far up the plot it is, what it says, which y axis it is read

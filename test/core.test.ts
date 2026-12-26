@@ -84,10 +84,10 @@ describe('what a painter says with: values and dimensions in catalog format', ()
     expect(['2026-09-08T00:00:00.000Z', '2026-09-08T00:00:00Z', '2026-09-08T15:00:00.000Z', '2026-09-08T15:00:00', '2026-09-08T23:00:00.000Z'].map(time)).toEqual(['Sep 8', 'Sep 8', 'Sep 8, 3 PM', 'Sep 8, 3 PM', 'Sep 8, 11 PM']);
     expect(() => time('yesterday')).toThrow('The time "yesterday" is not in a form a view reads.');
     expect(formatDimension('/pricing', catalog.dimensions.page!)).toBe('/pricing');
-    expect(formatDimension(null, catalog.dimensions.page!)).toBe('–');
+    expect(formatDimension(null, catalog.dimensions.page!)).toBe('Unknown');
     // A country arrives as its code and is said by name. An empty code is no value; what is not a code is said as it came.
     const country = (v: string) => formatDimension(v, catalog.dimensions.country!);
-    expect([country('US'), country('DE'), country(''), country('us'), country('China')]).toEqual(['United States', 'Germany', '–', 'us', 'China']);
+    expect([country('US'), country('DE'), country(''), country('us'), country('China')]).toEqual(['United States', 'Germany', 'Unknown', 'us', 'China']);
     expect([partialNote(rows[0]!), partialNote(last)]).toEqual(['', 'so far']);
   });
   it('a value in each unit the catalog may give: as a readout says it, short, and exact', () => {

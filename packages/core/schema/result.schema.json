@@ -25,7 +25,7 @@
     "rows": {
       "type": "array",
       "items": { "$ref": "#/definitions/row" },
-      "description": "One row for each value of the query's dimension, or for each pair of values where it has two (rows come back long), in the engine's order. One row where the query has no dimension. None where nothing was recorded, with meta.empty."
+      "description": "One row for each value of the query's dimension, or for each pair of values where it has two (rows come back long), in the engine's order. Each has every field of the query, with null where there is no value: one that lacks a field is refused. So is a second row for one cell of a grid or one region of a map: send what tells two things of one name apart. One row where the query has no dimension. None where nothing was recorded, with meta.empty."
     },
     "totals": {
       "type": "object",
@@ -35,7 +35,7 @@
     "totalsBy": {
       "type": "object",
       "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/row" } },
-      "description": "With two dimensions in by: for each one, by its name, a row for each of its values holding the metrics' totals over the other dimension, in the dimension's own order. A total covers the rows past the limit. A facet's views take their totals from here."
+      "description": "With two dimensions in by: for each one, by its name, a row for each of its values holding the metrics' totals over the other dimension, in the dimension's own order. A total covers the rows past the limit. A facet's views take their totals from here. Every value the rows have is here, once: one that is not is still drawn, with no total, and is refused where a mark's place or its share is by that total, as two totals for one value are."
     },
     "other": {
       "$ref": "#/definitions/row",

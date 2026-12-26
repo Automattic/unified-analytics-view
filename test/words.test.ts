@@ -40,10 +40,25 @@ const cases: [string, Spec, Result, string, string[]][] = [
   ['an instant count at zero, by a dimension', view('carts', 'sku', 'bar-list'), result({ carts: 0 }, [], 'now'), 'Open carts: 0 right now.', ['0', 'right now']],
   ['an instant count the engine sent no total for', view('carts'), result({ carts: null }, [], 'now'), 'Open carts: no figure right now.', ['–', 'right now']],
   ['an instant amount of money, by country', view('held', 'country', 'bar-list'), result({ held: 1250 }, [{ country: 'DE', held: 900 }, { country: 'FR', held: 350 }], 'now'), 'Value held: €1,250 right now.', ['€1,250', 'right now', 'Germany']],
-  ['an instant count whose top value is null', view('carts', 'sku', 'bar-list'), result({ carts: 9 }, [{ sku: null, carts: 9 }], 'now'), 'Open carts: 9 right now.', ['9', '–']],
-  ['a ranking with a null value and codes', view('revenue', 'country', 'bar-list'), result({ revenue: 60 }, [{ country: 'DE', revenue: 30 }, { country: null, revenue: 20 }, { country: 'FR', revenue: 10 }]), 'Revenue: $60 in the last 28 days. This is a sum of daily counts, not a unique count. The top country is Germany.', ['Germany', '–', 'France']],
-  ['shares whose leader has no name, and codes', view('revenue', 'country', 'share-bar'), result({ revenue: 60 }, [{ country: null, revenue: 40 }, { country: 'DE', revenue: 20 }]), 'Revenue: $60 in the last 28 days. This is a sum of daily counts, not a unique count.', ['–', 'Germany']],
+  ['an instant count whose top value is null', view('carts', 'sku', 'bar-list'), result({ carts: 9 }, [{ sku: null, carts: 9 }], 'now'), 'Open carts: 9 right now.', ['9', 'Unknown']],
+  ['a ranking with a null value and codes', view('revenue', 'country', 'bar-list'), result({ revenue: 60 }, [{ country: 'DE', revenue: 30 }, { country: null, revenue: 20 }, { country: 'FR', revenue: 10 }]), 'Revenue: $60 in the last 28 days. This is a sum of daily counts, not a unique count. The top country is Germany.', ['Germany', 'Unknown', 'France']],
+  ['shares whose leader has no name, and codes', view('revenue', 'country', 'share-bar'), result({ revenue: 60 }, [{ country: null, revenue: 40 }, { country: 'DE', revenue: 20 }]), 'Revenue: $60 in the last 28 days. This is a sum of daily counts, not a unique count.', ['Unknown', 'Germany']],
 ];
+
+describe('a leader with no name', () => {
+  // The sentence does not say one (docs/focus-plan.md), and the number's note said "Top: –" of it, or "– 67%".
+  it.each([null, ''])('%j is named by neither the sentence nor the number\'s note', (none) => {
+    const rows: Row[] = [{ country: none, back: 40 }, { country: 'DE', back: 20 }];
+    for (const use of ['bar-list', 'share-bar']) {
+      const { plan, scene } = ofUnbounded(view('back', 'country', use), result({ back: 60 }, rows), view('back', 'country', use).query, catalog);
+      expect(plan.text, use).toBe('Came back: 60 in the last 28 days.');
+      expect(scene.nodes.filter((n) => n.key === 'sub'), use).toEqual([]);
+    }
+    // A note of something else is still said: here the metric's own.
+    const { scene } = ofUnbounded(view('revenue', 'country', 'bar-list'), result({ revenue: 60 }, [{ country: none, revenue: 40 }, { country: 'DE', revenue: 20 }]), view('revenue', 'country').query, catalog);
+    expect(scene.nodes.find((n) => n.key === 'sub')).toMatchObject({ text: 'Sum of daily counts' });
+  });
+});
 
 describe('the words of a view come from the catalog and the query', () => {
   it.each(cases)('%s', (_, spec, res, prose, texts) => {

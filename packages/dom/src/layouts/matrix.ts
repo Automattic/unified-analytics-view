@@ -149,27 +149,33 @@ export const matrix: LayoutPainter = {
     // ponytail: the first layer's metric, on color or else on size. Dots over cells of another metric are in the readout and not in the pivot.
     // Not pivot() (table.ts): the grid's columns are the scene's, in its order, and named as its axis names them.
     const { x: xf, y: yf, color, size } = (layers.find((l) => l.mark !== 'text') ?? layers[0]!).encode as Record<string, string>, m = (color ?? size)!;
-    const at = new Map(result.rows.map((r) => [(xf ? r[xf] : '') + '\n' + (yf ? r[yf] : ''), r[m]]));
+    // A row that says a pair again has a line of its own, after the rest: rows with no place on the grid, as with no date, may be several.
+    const pair = (r: Row) => (xf ? r[xf] : '') + '\n' + (yf ? r[yf] : ''), at = new Map<string, Row[string] | undefined>(), again: Row[] = [];
+    for (const r of result.rows) { if (at.has(pair(r))) again.push(r); else at.set(pair(r), r[m]); }
     const value = (v: Row[string] | undefined): Cell => [valueText(v, m, catalog, F), 'td', true];
-    // A value is a key here, and so a string: a bin's start is a number in the result. A bin is named by both its ends.
-    const of = (f: string, k: string) => (result.totalsBy?.[f] ?? result.rows).find((r) => String(r[f]) === k);
-    const total = (f: string, k: string) => value(result.totalsBy?.[f]?.find((r) => String(r[f]) === k)?.[m]);
-    const name = (f: string, k: string) => dimName({ ...of(f, k), [f]: k }, f, catalog, F), xs = scene.rows ?? [];
+    // A value is a key here, and so a string: a bin's start is a number in the result. So it is named by a row that has it, and a bin by both its ends.
+    const total = (f: string, k: string) => result.totalsBy?.[f]?.find((r) => String(r[f]) === k);
+    const name = (f: string, k: string) => dimName(total(f, k) ?? result.rows.find((r) => String(r[f]) === k)!, f, catalog, F);
+    // A row with no value along a time or a quantity has no place on the grid (core's standsBy). It is listed here, last.
+    const listed = (f: string, ks: string[] = []) => (ks.includes('null') || result.rows.every((r) => r[f] != null) ? ks : [...ks, 'null']);
     emptyTable(table, title);
     const head = table.createTHead(), body = table.createTBody(), foot = table.createTFoot();
     // A strip is a list: its one dimension down the side, and the metric's own column, with no total beside it to repeat it.
     if (!xf || !yf) {
       const f = (yf || xf)!;
       tableRow(head, [[catalog.dimensions[f]!.label, 'th'], [fieldLabel(m, catalog, F), 'th', true]]);
-      for (const k of (yf ? scene.ys : xs) ?? []) tableRow(body, [[name(f, k), 'th'], value(at.get(yf ? '\n' + k : k + '\n'))]);
+      for (const k of listed(f, yf ? scene.ys : scene.rows)) tableRow(body, [[name(f, k), 'th'], value(at.get(yf ? '\n' + k : k + '\n'))]);
+      for (const r of again) tableRow(body, [[name(f, String(r[f])), 'th'], value(r[m])]);
       tableRow(foot, [[F.say('total'), 'th'], value(result.totals[m])]);
       return;
     }
+    const xs = listed(xf, scene.rows);
     tableRow(head, [[catalog.dimensions[yf]!.label, 'th'], ...xs.map((x): Cell => [name(xf, x), 'th', true]), [F.say('total'), 'th', true]]);
     // A quantity down the side is drawn from the foot, as a plot is, and listed from its least, as a table is.
-    for (const y of catalog.dimensions[yf]!.type === 'number' ? (scene.ys ?? []).slice().reverse() : scene.ys ?? []) {
-      tableRow(body, [[name(yf, y), 'th'], ...xs.map((x) => value(at.get(x + '\n' + y))), total(yf, y)]);
+    for (const y of listed(yf, catalog.dimensions[yf]!.type === 'number' ? scene.ys?.slice().reverse() : scene.ys)) {
+      tableRow(body, [[name(yf, y), 'th'], ...xs.map((x) => value(at.get(x + '\n' + y))), value(total(yf, y)?.[m])]);
     }
-    tableRow(foot, [[F.say('total'), 'th'], ...xs.map((x) => total(xf, x)), value(result.totals[m])]);
+    for (const r of again) tableRow(body, [[name(yf, String(r[yf])), 'th'], ...xs.map((x): Cell => (x === String(r[xf]) ? value(r[m]) : ['', 'td', true])), ['', 'td', true]]);
+    tableRow(foot, [[F.say('total'), 'th'], ...xs.map((x) => value(total(xf, x)?.[m])), value(result.totals[m])]);
   },
 };

@@ -10,7 +10,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 /** What each part of an answer is, for the message that says one is missing. */
 const PARTS = {
   rows: 'an array of rows, one for each value of the query\'s dimensions, or one row where it has none',
-  totals: 'the engine\'s total for each of the query\'s metrics, by name, and null where a metric has none, as { "visitors": 1234 }',
+  totals: 'the engine\'s total for each of the query\'s metrics, by name, and null where a metric has none, as { <a metric>: 1234 }',
   meta: 'what the answer is of, as { "compare": null, "notes": [] } at the least, with "range" where the query has one',
 } as const;
 
@@ -25,7 +25,7 @@ export function notInCatalog(kind: 'metric' | 'dimension', name: string, has: ob
 /** Throw, with a message that names the fix, where the spec, the result or the catalog is not what a view reads.
  * `together` is how this surface sets a spec and its result at once, said where the two do not answer each other. */
 export function checkInputs(spec: Spec, result: Result, catalog: Catalog, together?: string): void {
-  if (!isObject(spec) || !isObject(spec.query)) throw new Error('The spec has no "query". Add one, for example { "metrics": ["visitors"], "by": ["date.day"] }.');
+  if (!isObject(spec) || !isObject(spec.query)) throw new Error('The spec has no "query". Add one, for example { "metrics": [<a metric>], "by": [<a dimension>] }.');
   // A list written as a bare value is the slip hand-written JSON makes, and core's failure for it names no fix.
   for (const [name, v] of [['query.metrics', spec.query.metrics], ['query.by', spec.query.by], ['layers', spec.layers]] as const)
     if (v != null && !Array.isArray(v)) throw new Error('The spec gives "' + name + '" as ' + JSON.stringify(v) + '. It is a list: write ' + JSON.stringify([v]) + '.');

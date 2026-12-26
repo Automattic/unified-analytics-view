@@ -118,7 +118,7 @@ function checkLayers(layers: Layer[], q: Query, catalog: Catalog, result: Result
     });
   });
   // A metric on x and on y is a point for each value of a dimension. With none there is one row at most.
-  if (!by.length && layers.some((l) => l.encode && [l.encode.x, l.encode.y].every((f) => typeof f === 'string' && f in catalog.metrics))) throw new Error('These layers set one metric against another, and the query has no dimension, so there is no row to draw a point for. Add one to query.by, for example ["page"].');
+  if (!by.length && layers.some((l) => l.encode && [l.encode.x, l.encode.y].every((f) => typeof f === 'string' && f in catalog.metrics))) throw new Error('These layers set one metric against another, and the query has no dimension, so there is no row to draw a point for. Add one to query.by, for example [<a dimension>].');
   // Rows come back one per pair. A dimension that no layer encodes would leave several rows drawn in one place.
   const unused = by.length === 2 && layers.length ? by.find((d) => !layers.some((l) => Object.values(l.encode || {}).indexOf(d) >= 0)) : null;
   if (unused) throw new Error('The query is by "' + unused + '", and no layer encodes it, so its rows would be drawn over each other. Encode it on color, for a colour and a legend entry each, or on detail, for a series each in one paint, or remove it from query.by.');
@@ -190,7 +190,7 @@ export function resolve(spec0: Spec, result: Result, catalog: Catalog, rules: Co
     const k = stray(has, takes);
     if (k != null) throw new Error(what + ' has "' + k + '", which it does not take. It takes: ' + takes.join(', ') + '.' + more);
   }
-  if (!q.metrics || !q.metrics.length) throw new Error('A view needs query.metrics, for example ["visitors"].');
+  if (!q.metrics || !q.metrics.length) throw new Error('A view needs query.metrics, for example [<a metric>].');
   // A name the catalog does not carry is refused here, once, before anything reads its definition.
   for (const [kind, where, names, has] of [['metric', 'metrics', q.metrics, catalog.metrics], ['dimension', 'by', q.by || [], catalog.dimensions], ['dimension', 'where', Object.keys(q.where || {}), catalog.dimensions]] as const) for (const f of names)
     if (!Object.hasOwn(has, f)) throw new Error(notInCatalog(kind, f, has, 'query.' + where));

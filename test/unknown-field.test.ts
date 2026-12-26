@@ -24,6 +24,11 @@ describe('a name the catalog does not carry', () => {
     expect(errOf(() => checkInputs({ spec: 'view/0', query: { metrics: ['revenu'] } }, result, catalog))).toBe(metric);
     expect(errOf(() => checkInputs({ spec: 'view/0', use: 'bar-list', query: { metrics: ['revenue'], by: ['skew'] } }, result, catalog))).toBe(dimension);
   });
+  // Core knows no metric, so an example it gives of one is no name a host's catalog may lack.
+  it('an example of a query names no metric or dimension of its own', () => {
+    expect(refused({ spec: 'view/0', query: { metrics: [] } })).toBe('A view needs query.metrics, for example [<a metric>].');
+    expect(errOf(() => checkInputs({ spec: 'view/0' } as Spec, result, catalog))).toBe('The spec has no "query". Add one, for example { "metrics": [<a metric>], "by": [<a dimension>] }.');
+  });
   it('an empty catalog says so', () => expect(refused({ spec: 'view/0', query: { metrics: ['revenue'] } }, { metrics: {}, dimensions: {} })).toMatch(/It has: none\./));
 });
 

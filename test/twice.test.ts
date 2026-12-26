@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { buildScene, expand, resolve, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { buildScene, expand, resolve, type RectNode, type Result, type Row, type Spec } from '@unified-analytics/core';
 import { UaView, defineUaView } from '@unified-analytics/dom';
 import { rowsAt } from '../packages/dom/src/keys.ts';
 import { pivot } from '../packages/dom/src/table.ts';
@@ -57,5 +57,14 @@ describe('a value or a pair the result says twice', () => {
     expect(rows[0]).toEqual(expect.arrayContaining([first, result.rows[1]]));
     expect(rows.flat()).toHaveLength(result.rows.length);
     expect(rows.every((rs) => rs.every((r) => r[x!] === rs[0]![x!]))).toBe(true);
+  });
+  it('has its key by its place in the answer, so two that change places change keys, and each is drawn by its own figures', () => {
+    // Nothing in the answer says which is which: a value that is its own is the host's to send (docs/host-guide.md).
+    const { spec } = all.pages!, m = expand(spec).query.metrics[0]!, result = twice(spec), [first, second, ...rest] = result.rows as [Row, Row, ...Row[]];
+    for (const rows of [[first, second, ...rest], [second, first, ...rest]]) {
+      const scene = build(spec, { ...result, rows }), bar = (k: string) => (scene.nodes.find((n) => n.key === 'primary:bar:' + k) as RectNode).x!;
+      expect(scene.rows!.slice(0, 2)).toEqual(['/', '/#2']);
+      expect(bar('/') / bar('/#2')).toBeCloseTo((rows[0]![m] as number) / (rows[1]![m] as number), 6);
+    }
   });
 });

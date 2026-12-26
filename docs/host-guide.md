@@ -17,6 +17,8 @@ view.catalog = catalog; view.spec = spec; view.result = result;
 - **Read the refusal.** A spec or an answer the view cannot draw is refused with a message that names the fix. `check()` in `packages/agent` gives the same message with no browser.
 - **A breakdown over time is three kinds of answer.** Spacefast's API refuses a query that is bucketed by time and broken down at once. Ask for the series, the breakdown, and a series for each value with an `eq` filter, and hand them to `adaptOverTime(series, breakdown, each)`.
 - **A range is a count of days, hours or minutes, or `"now"`:** `"28d"`, `"6h"`, `"1min"`. Any other form is refused.
+- **Send null where there is no figure or no name, and leave no field out.** A row, and the totals, have every field of the query: one that lacks a field is refused, as an answer of another query is. A null figure is a gap and a dash.
+- **A value is what a row is known by,** from one answer to the next: its mark moves to its new place, and a selection is of the value. So send one that is its own, such as a page's path and not its title. Two rows of one name are each drawn in a list or a plot, but swap marks when their order turns and are selected together.
 
 ## Mounting one
 

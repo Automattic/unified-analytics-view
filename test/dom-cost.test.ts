@@ -5,7 +5,8 @@ import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixt
 import { registerLinkPainter } from '@unified-analytics/flow/dom';
 import { registerGeoPainters } from '@unified-analytics/geo/dom';
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
-import { buildScene, expand, resolve, type Spec } from '@unified-analytics/core';
+import { buildScene, expand, resolve, type Spec, type TextNode } from '@unified-analytics/core';
+import { text } from '../packages/dom/src/dom.ts';
 import { Keys, crossMarks, rowsAt } from '../packages/dom/src/keys.ts';
 import { resample } from '../packages/dom/src/motion.ts';
 
@@ -24,6 +25,34 @@ function drawn(inputs: { spec: unknown; result: unknown; catalog: unknown }): Pr
   });
 }
 const all = { ...samples, ...moreSamples };
+
+describe('a view as it is drawn', () => {
+  /** A list of two columns of figures, under headers shorter than any of them: a column's room is then its figures' own. */
+  const columns = () => {
+    const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
+      layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };
+    const result = runQuery(spec.query, 'typical'), fewer = { ...result, rows: result.rows.map((r) => ({ ...r, pageviews: Math.ceil(Number(r.pageviews) / 1000), visitors: Math.ceil(Number(r.visitors) / 1000) })) };
+    return { spec, result, fewer, catalog: { ...catalog, metrics: { ...catalog.metrics, pageviews: { ...catalog.metrics.pageviews!, label: 'P' }, visitors: { ...catalog.metrics.visitors!, label: 'V' } } } };
+  };
+  const cells = (of: UaView, which = '.uav-row > span') => [...of.shadowRoot!.querySelectorAll<HTMLElement>(which)];
+  const hand = async (view: UaView, result: UaView['result']) => { const again = new Promise((r) => view.addEventListener('ua-drawn', r, { once: true })); view.result = result; await again; };
+
+  it('leaves a name that says what it said, and writes a new figure in the text it has', async () => {
+    const { spec, result, fewer, catalog: short } = columns(), view = await drawn({ spec, result, catalog: short }), fresh = await drawn({ spec, result: fewer, catalog: short });
+    const texts = cells(view).map((el) => el.firstChild), seen: MutationRecord[] = [], watch = new MutationObserver((r) => seen.push(...r));
+    watch.observe(view.shadowRoot!.querySelector('.uav-rows')!, { subtree: true, childList: true, characterData: true });
+    await hand(view, { ...result });
+    expect([...seen, ...watch.takeRecords()]).toEqual([]);                 // the same figures: nothing is written
+    await hand(view, fewer);
+    expect(cells(view).every((el, i) => el.firstChild === texts[i])).toBe(true);
+    expect(cells(view).map((el) => el.outerHTML)).toEqual(cells(fresh).map((el) => el.outerHTML));
+    watch.disconnect(); view.remove(); fresh.remove();
+    // What is no one text is replaced by one, whatever it held: an arrow in its box, both forms, nothing.
+    const el = document.createElement('span'), says = (words: string, more = {}) => { text(el, { kind: 'text', part: 'number', key: 'k', paint: 'ink', font: 'value', anchor: 'start', text: words, ...more } as TextNode); return el.innerHTML; };
+    for (const [before, more] of [['▲ 5%', {}], ['5 percent', { short: '5%' }], ['', {}]] as const) { says(before, more); expect(says('5%')).toBe('5%'); }
+    expect(says('')).toBe('');
+  });
+});
 
 describe('a row held after another', () => {
   // A point with no box is no option (keys.ts), so everything has one.

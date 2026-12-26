@@ -140,6 +140,13 @@ function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
   prop(el, '--uav-o', n.tone === 'soft' ? null : n.opacity);
 }
 
+/** Give an element its words, where it has others. A list handed new figures has a name in every row that says what it
+ * did, and a text put in again is laid out again. New words go in the text that is there: nothing then joins or leaves
+ * the element, and no rule that asks what something holds (`:has()`) is asked again. */
+function write(el: Element, words: string): void {
+  const held = words && el.childNodes.length === 1 && el.firstChild!.nodeType === 3 ? el.firstChild as Text : null;
+  if (!held) el.textContent = words; else if (held.data !== words) held.data = words;
+}
 /** A text node's words. One with a shorter form holds both, and the stylesheet picks. The number's face is the dot
  * matrix (dots.ts), wherever a scene sets text in it: above the marks, beside them, alone, and in a donut's hole. */
 export function text(el: Element, n: TextNode): void {
@@ -151,7 +158,7 @@ export function text(el: Element, n: TextNode): void {
   // A change's triangle is written as an arrow: every face has one, a pixel face among them, and few have the triangle.
   const set = n.font === 'display' ? dots : (to: Element, s: string) => {
     const said = s.replace('▲', '↑').replace('▼', '↓'), dir = said[0] === '↑' ? 'up' : said[0] === '↓' ? 'down' : null;
-    if (!dir) { to.textContent = said; return; }
+    if (!dir) { write(to, said); return; }
     // A change's arrow is an element of its own, in a box it can leave by and come back into (motion.ts): now and
     // then it runs the way it points. Each starts its wait somewhere else, so a page of them does not beat as one.
     if (to.textContent === said && to.firstElementChild?.getAttribute('data-dir') === dir) return;

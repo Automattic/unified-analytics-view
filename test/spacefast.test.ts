@@ -164,6 +164,19 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(none.query.metrics).toEqual(['event_occurrences']);
     expect(none.result.meta.notes).toEqual(['Revenue has no amount in any currency over this range.']);
   });
+  it('a breakdown over time in money has every currency of the whole in each row, and null where a value has no sale in one', () => {
+    const traffic = answer('traffic'), countries = answer('countries'), revenue = answer('goals').columns.find((c) => c.id === 'revenue')!, [first, second] = countries.rows.map((r) => String(r.country));
+    const usd = { amountMinor: 1000, currency: 'usd' }, eur = { amountMinor: 500, currency: 'eur' }, columns = (a: ApiResult) => [...a.columns.filter((c) => c.kind !== 'metric'), revenue];
+    const sold = (...amounts: typeof usd[]): ApiResult => ({ ...traffic, columns: columns(traffic), rows: traffic.rows.map((r) => ({ bucket: r.bucket!, complete: r.complete!, revenue: amounts })), totals: { revenue: amounts } });
+    const breakdown: ApiResult = { ...countries, columns: columns(countries), rows: [{ country: first!, revenue: [usd] }, { country: second!, revenue: [] }], totals: { revenue: [usd, eur] }, other: null };
+    // One value sold in one of the two currencies, and the other sold nothing at all.
+    const { query, result, catalog } = adaptOverTime(sold(usd, eur), breakdown, { [first!]: sold(usd), [second!]: sold() });
+    expect(query.metrics).toEqual(['revenue.usd', 'revenue.eur']);
+    const of = (rows: Record<string, unknown>[], v: string) => { const { 'revenue.usd': u, 'revenue.eur': e } = rows.find((r) => r.country === v)!; return [u, e]; };
+    for (const rows of [result.rows, result.totalsBy!.country!]) expect([of(rows, first!), of(rows, second!)]).toEqual([[10, null], [null, null]]);
+    const spec = { query: { ...query, metrics: ['revenue.eur'] }, layers: [{ mark: 'line', encode: { x: 'bucket', y: 'revenue.eur', color: 'country' } }] } as Spec;
+    expect(() => buildScene(resolve(spec, result, catalog), spec.query, result, catalog)).not.toThrow();
+  });
   it('an answer with nothing in it is empty', () => {
     const none = { ...answer('traffic'), rows: answer('traffic').rows.map((r) => ({ ...r, page_views: 0, visitors: 0, bot_traffic: 0 })), totals: { page_views: 0, visitors: null, bot_traffic: 0 } };
     expect(adapt(none).result.meta.empty).toBe(true);

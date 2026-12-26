@@ -166,7 +166,8 @@ export function adaptOverTime(series: ApiResult, breakdown: ApiResult, each: Rec
   const rows = values.flatMap((v) => {
     const one = each[String(v[dim.id])]!, lacks = keep.find((id) => !has(one, id));
     if (lacks) throw new Error('The series for ' + JSON.stringify(v[dim.id]) + ' has no "' + lacks + '", which the breakdown has. Ask for each series with the breakdown\'s metrics.');
-    return adapt(cut(one), options).result.rows.map((r): Row => ({ ...r, [dim.id]: v[dim.id] }));
+    // Read under the totals of the whole, so that it has a metric for every currency there is, and null where the value has no amount in one.
+    return adapt({ ...cut(one), totals: series.totals }, options).result.rows.map((r): Row => ({ ...r, [dim.id]: v[dim.id] }));
   });
   return {
     query: { ...s.query, by: ['bucket', dim.id] },

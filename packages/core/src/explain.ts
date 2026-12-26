@@ -107,6 +107,15 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     if (n) out.push({ what: n + ' of ' + result.rows.length + ' rows not drawn', from: 'result', why: (one ? 'it has' : 'they have') + ' no "' + f + '", and a row stands along that axis at its value of it. The table lists ' + (one ? 'it' : 'them'), lever: 'have the engine send ' + (one ? 'its' : 'their') + ' "' + f + '"' });
   }
 
+  // A band or a circle with no share to draw is whole, and painted as no value (scene.ts, `shares`).
+  const divided = plan.share && (plan.layout === 'band' || plan.layout === 'radial') ? plan.layers.findIndex((l) => l.encode?.color != null) : -1;
+  if (divided >= 0 && !scene.nodes.some((n) => n.part === plan.layout && n.row != null && (n.kind === 'rect' ? n.w! > 0 : n.kind !== 'arc' || n.a1 > n.a0))) {
+    const ch = plan.layers[divided]!.encode!.x != null ? 'x' : 'angle', m = plan.layers[divided]!.encode![ch] as string, total = result.totals[m];
+    out.push({ part: plan.layout, what: 'drawn whole, in the paint of no value', from: of(divided) + '.encode.' + ch,
+      why: 'a segment is its share of the engine\'s total of "' + m + '", and ' + (total == null ? 'the result has no total' : total ? 'no row has a value above 0' : 'that total is 0') + '. The legend says each value',
+      ...(total == null && { lever: 'have the engine send a total of "' + m + '"' }) });
+  }
+
   // A list draws every bar layer that runs from zero along a metric in its row's one track, in layer order, so a later
   // one covers an earlier one wherever it is as long. Nothing refuses that yet, and nothing is dropped without a word
   // (Decided 55): it is said, with the rows where it hides the earlier bar wholly (David, 2026-12-08).

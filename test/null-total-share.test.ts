@@ -2,7 +2,7 @@
 // used to divide by one, and said a share of 431800%. With no total, or one of zero, no
 // percentage is said and no segment has a length: the value is said in its place. The rows are never summed.
 import { describe, expect, it } from 'vitest';
-import { type Catalog, type Result, type Row, type Spec } from '@unified-analytics/core';
+import { explain, type Catalog, type Result, type Row, type SceneNode, type Spec } from '@unified-analytics/core';
 import { ofUnbounded } from './helpers.ts';
 
 const catalog: Catalog = {
@@ -27,18 +27,28 @@ const shown = (name: string, total: number | null) => { const [spec, rs, more] =
 // What follows the number in the sentence: the leader of the query's first dimension, where it is categorical.
 const leader: Record<string, string> = { band: ' The top channel is Search.', pie: ' The top channel is Search.', two: ' The top channel is Search.', time: '', grid: ' The top hour is 9.' };
 
+/** What a band, a circle, a grid of glyphs or seats is drawn as: each thing's row, its share of the whole and its paint. */
+const shape = (nodes: SceneNode[]) => nodes.flatMap((n) => (n.part === 'band' && n.kind === 'rect' ? [[n.row, n.w, n.paint]] : n.part === 'radial' && n.kind === 'arc' ? [[n.row, n.a1 - n.a0, n.paint]] : n.part === 'radial' && n.kind === 'circle' ? [[n.row, undefined, n.paint]] : []));
+
 describe.each([[null], [0]])('a share view whose total is %s', (total) => {
   it.each(Object.keys(specs))('%s: says the value, and no percentage', (name) => {
     const v = shown(name, total);
     expect(v.text).toBe('Visitors: ' + (total == null ? 'no figure' : '0') + ' in the last 28 days.' + leader[name]);
     expect(v.said).not.toMatch(/%|NaN|Infinity|null/);
   });
-  it('a band and a pie have no length to give a segment, and the legend says each value', () => {
+  it('a band and a pie are drawn whole and painted as no value, since no segment has a length, and the legend says each value', () => {
     const band = shown('band', total).nodes, pie = shown('pie', total).nodes, texts = (ns: typeof band) => ns.flatMap((n) => (n.kind === 'text' && n.part !== 'number' ? [n.text] : []));
-    expect(band.flatMap((n) => (n.part === 'band' && n.kind === 'rect' ? [n.w] : []))).toEqual([0, 0]);
-    expect(pie.flatMap((n) => (n.kind === 'arc' ? [n.a1 - n.a0] : []))).toEqual([0, 0]);
+    expect(shape(band)).toEqual([['Search', 0, 'series.1'], ['Direct', 0, 'series.2'], [undefined, 1, 'seq.none']]);
+    expect(shape(pie)).toEqual([['Search', 0, 'series.1'], ['Direct', 0, 'series.2'], [undefined, 1, 'seq.none']]);
     for (const ns of [band, pie]) expect(texts(ns)).toEqual(['Search', '4,318', 'Direct', '2,000', 'Search 4,318']);
     expect(band.find((n) => n.key === 'sub')).toMatchObject({ text: 'Top: Search' });
+  });
+  it('a donut keeps its hole, a half circle its half, and a circle divided twice is one shape with no second ring', () => {
+    const arc = (more: object, encode: object = {}, by: string[] = ['channel']): Spec => ({ spec: 'view/0', layers: [{ mark: 'arc', encode: { angle: 'visitors', color: 'channel', ...encode }, ...more }], query: { metrics: ['visitors'], by } });
+    const whole = (spec: Spec, rs = rows, more = {}) => { const ns = view(spec, result(rs, total, more)).nodes; expect(ns.filter((n) => n.kind === 'arc').flatMap((n) => [n.a0, n.a1, n.r0, n.r1]).every(Number.isFinite)).toBe(true); return ns.filter((n) => n.part === 'radial' && n.row == null); };
+    expect(whole(arc({}, { radius: 0.6 }))).toMatchObject([{ key: 'primary:arc#rest', a0: 0, a1: 1, r0: 0.6, r1: 1, paint: 'seq.none', layer: 'data', role: 'primary' }]);
+    expect(whole(arc({ sweep: 'half' }, { radius: 0.6 }))).toMatchObject([{ a0: -0.25, a1: 0.25, r0: 0.6, r1: 1, paint: 'seq.none' }]);
+    expect(whole(arc({}, { radius: 0.3, detail: 'hour' }, ['channel', 'hour']), pairs, { totalsBy })).toMatchObject([{ a0: 0, a1: 1, r0: 0.3, r1: 1, paint: 'seq.none' }]);
   });
   it('a stack normalized over an x the engine totals as null stands at no height', () => {
     expect(shown('time', total).nodes.flatMap((n) => (n.kind === 'rect' && n.part === 'plot' ? [n.y] : []))).toEqual([0, 0]);
@@ -67,5 +77,33 @@ describe('a value there is none of, beside a total', () => {
     const spec: Spec = { spec: 'view/0', layers: [{ mark: 'text', encode: { y: 'hour', text: 'hour' } }, { mark: 'bar', stack: 'zero', encode: { y: 'hour', x: 'visitors', color: 'channel' } }], query: { metrics: ['visitors'], by: ['hour', 'channel'] } };
     const v = view(spec, result(pairs, 8000, { totalsBy: { hour: totalsBy.hour, channel: rows.map((r) => ({ ...r, visitors: null })) } }));
     expect(v.nodes.find((n) => n.key === 'legend-top')).toMatchObject({ text: 'Search –' });
+  });
+});
+
+// A share view with no share to draw is one empty shape, as a grid of a hundred has been: a blank said nothing of what
+// was meant to be there. It is one thing painted as no value, and no part of it is any row's.
+describe('a share view with no share to draw', () => {
+  const none = rows.map((r) => ({ ...r, visitors: null })), zero = rows.map((r) => ({ ...r, visitors: 0 }));
+  const unit: Spec = { spec: 'view/0', layers: [{ mark: 'unit', encode: { x: 'visitors', color: 'channel' } }], query: q };
+  const seats: Spec = { spec: 'view/0', layers: [{ mark: 'unit', sweep: 'half', encode: { angle: 'visitors', color: 'channel' } }], query: q };
+  const all: [string, Spec, number][] = [['band', specs.band![0], 1], ['pie', specs.pie![0], 1], ['a grid of a hundred', unit, 100], ['seats', seats, 100]];
+  const cases: [string, Row[], number | null][] = [['no total and no value', none, null], ['a total of zero', zero, 0], ['a total, and no row with a value', none, 6318]];
+  it.each(all.flatMap(([name, spec, n]) => cases.map(([what, rs, total]) => [name, what, spec, n, rs, total] as const)))('%s, with %s: is drawn whole and painted as no value', (_, _what, spec, n, rs, total) => {
+    const drawn = shape(view(spec, result([...rs], total)).nodes), rest = drawn.filter(([row]) => row == null);
+    expect(rest.length).toBe(n);
+    for (const [, , paint] of rest) expect(paint).toBe('seq.none');
+    for (const [, share] of drawn.filter(([row]) => row != null)) expect(share).toBe(0);
+  });
+  it('with a share to draw, there is no such shape, though the rows leave some of the total', () => {
+    for (const name of ['band', 'pie']) expect(shape(view(specs[name]![0], result([rows[0]!, none[1]!], 6318)).nodes).map(([row]) => row)).toEqual(['Search', 'Direct']);
+    expect(shape(view(seats, result(rows, null)).nodes).every(([row]) => row != null)).toBe(true);           // seats are each row's own value, so they need no total
+  });
+  it('says why, and what would change it', () => {
+    const why = (spec: Spec, rs: Row[], total: number | null) => explain(spec, result([...rs], total), catalog).entries.filter((e) => /no value/.test(e.what));
+    expect(why(specs.band![0], rows, null)).toEqual([{ part: 'band', what: 'drawn whole, in the paint of no value', from: 'use "share-bar": layers[0].encode.x', why: 'a segment is its share of the engine\'s total of "visitors", and the result has no total. The legend says each value', lever: 'have the engine send a total of "visitors"' }]);
+    expect(why(specs.pie![0], zero, 0)).toEqual([{ part: 'radial', what: 'drawn whole, in the paint of no value', from: 'layers[0].encode.angle', why: 'a segment is its share of the engine\'s total of "visitors", and that total is 0. The legend says each value' }]);
+    expect(why(seats, none, 6318)).toMatchObject([{ part: 'radial', why: 'a segment is its share of the engine\'s total of "visitors", and no row has a value above 0. The legend says each value' }]);
+    expect(why(specs.band![0], rows, 6318)).toEqual([]);
+    expect(why(seats, rows, null)).toEqual([]);
   });
 });

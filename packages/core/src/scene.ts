@@ -967,15 +967,21 @@ function sceneRows(catalog: Catalog, F: Formats, layers: Layer[], result: Result
   return { nodes, rows: items.map((i) => i.k), ...(split && (painted ? { series } : { detail: series })), ...(beside && { track: 'beside' as const }) };
 }
 
+/** Whether a row has a share of the engine's total to draw. None has with no total, or one of zero, and nor has a row
+ * with no value. The shape the shares would fill is then drawn whole and painted as no value, a thing of no row's: a
+ * blank would say nothing of what is missing, and the legend says each value. */
+const shares = (rows: Row[], m: string, total: number | null | undefined): boolean => !!total && rows.some((r) => num(r, m) > 0);
+
 // No positional dimension: one band, stacked and normalized, split by colour. A share is of the engine's total, so
-// with a `limit` the band stops short of its end by what the rows past the limit hold. With no total, or one of zero,
-// no segment has a share and none has a length: the legend says each value. The rows are never summed to make one.
+// with a `limit` the band stops short of its end by what the rows past the limit hold. With no share to draw no
+// segment has a length, and the band is whole (`shares`). The rows are never summed to make a total.
 function sceneBand(catalog: Catalog, F: Formats, layer: Layer, rows: Row[], totals: Result['totals']): Body {
   const nodes: SceneNode[] = [], m = layer.encode!.x as string, dim = layer.encode!.color as string;
   const total = totals[m] || Infinity, own = rowKeys(rows, dim), k = (r: Row) => own.get(r)!;
   rows.forEach((r, i) => {
     nodes.push({ key: 'seg:' + k(r), part: 'band', kind: 'rect', w: num(r, m) / total, row: k(r), paint: 'series.' + ((i % SERIES) + 1), layer: 'data', role: roleOf(layer) });
   });
+  if (!shares(rows, m, totals[m])) nodes.push({ key: 'seg#rest', part: 'band', kind: 'rect', w: 1, paint: 'seq.none', layer: 'data', role: roleOf(layer) });
   return { nodes: nodes.concat(shareLegend(F, rows, k, dim, catalog.dimensions[dim]!, m, catalog.metrics[m]!, totals[m], (i) => 'series.' + ((i % SERIES) + 1))), rows: rows.map(k) };
 }
 // A `unit` where a bar would make the band: a grid of a hundred cells, ten rows of ten, in reading order. The part
@@ -1085,7 +1091,8 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
     // A `unit` about a centre: seats round the half circle, in rings, a wedge of them and a series colour for each row.
     // A seat is one of the metric while the engine's total is a hundred or fewer, and beyond that the round number at
     // which the total is a hundred seats or fewer. Each row's seats are its own value in whole glyphs, so they need not
-    // sum to the total's. Under a `limit` the seats the rows past it would have are there, painted as no value.
+    // sum to the total's. Under a `limit` the seats the rows past it would have are there, painted as no value, and so
+    // is a full house where no row has a seat.
     if (l.mark === 'unit') {
       const m = angle, dim = enc.color, M = metricOf(catalog, m), rows = result.rows, total = M && result.totals[m as string];
       if (typeof m !== 'string' || !M || !isDim(catalog, dim)) throw new Error(n + ' is a "unit" about a centre, which is seats round a half circle, and has ' + held(m) + ' on angle and ' + held(dim) + ' on color. Put a metric on angle and a dimension on color. For a grid read against the metric\'s range, put the metric on x and nothing on angle.');
@@ -1096,7 +1103,7 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       // With no total to read, the largest row is ten seats or fewer, as a stack's largest is ten glyphs.
       const worth = total ? unitWorth(total, UNIT_SEATS, whole) : worthOf(catalog, m, rows, result);
       const counts = rows.map((r) => (r[m] == null ? 0 : unitCount(num(r, m), worth, valueOf(m, k(r))))), filled = counts.reduce((s, c) => s + c, 0);
-      const rest = q.limit && total ? Math.max(0, Math.round(total / worth) - filled) : 0, { seats: at, pitch } = unitSeats(filled + rest);
+      const rest = (q.limit && total ? Math.max(0, Math.round(total / worth) - filled) : 0) || (filled ? 0 : UNIT_SEATS), { seats: at, pitch } = unitSeats(filled + rest);
       const seat = (key: string, more: Partial<SceneNode>) => {
         const { a, r } = at[seats.length]!, turn = Math.PI * (1 - a);
         seats.push({ key, part: 'radial', kind: 'circle', pulse: false, x: steady(0.5 + r * Math.cos(turn) / 2), y: steady(r * Math.sin(turn)), w: pitch / 2, h: pitch, paint: 'seq.none', layer: 'data', role: roleOf(l), ...more } as SceneNode);
@@ -1181,17 +1188,18 @@ function sceneRadial(catalog: Catalog, F: Formats, layers: Layer[], q: Query, re
       // Each segment starts where the one before it ends, a hair apart.
       let run = 0;
       rows.forEach((r, j) => {
+        let at = run;
         const lo = run / total, hi = (run += num(r, m)) / total;
         arcs.push(arc(ids[i] + ':' + k(r), l, lo, Math.max(lo, hi - (rows.length > 1 ? GAP / span : 0)), inner, hue(j), { row: k(r), legend: true }, edge));
         // Its part of the second ring starts where it does, and each arc there is a share of the same total: lighter, in
         // its segment's paint, and with no entry in the legend. Rows past a `limit` leave it short of its segment's end.
-        let at = lo * total;
         const mine = result.rows.filter((p) => split && p[dim] === r[dim] && p[m] != null).sort((a, b) => kids.indexOf(str(a, split!)) - kids.indexOf(str(b, split!)));
         mine.forEach((p) => {
           const start = at / total, end = (at += num(p, m)) / total;
           arcs.push(arc(ids[i] + ':' + k(r) + ':' + pair(str(p, split!), '\n' + k(r)), l, start, Math.max(start, end - GAP / span), edge, hue(j), { row: k(r), series: str(p, split!), opacity: CHILD, legend: true }));
         });
       });
+      if (!shares(rows, m, result.totals[m])) arcs.push(arc(ids[i] + '#rest', l, 0, 1, inner, 'seq.none'));
       legend.push(...shareLegend(F, rows, k, dim, catalog.dimensions[dim]!, m, catalog.metrics[m]!, result.totals[m], (j) => 'series.' + (j + 1)));
       keys = rows.map(k);
       if (split) detail = kids;

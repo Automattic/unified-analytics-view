@@ -812,6 +812,7 @@ A scene is the same on every machine, to the digit. Its y scale always rounds to
 | Error | The last valid view stays drawn, with the message under it | Proven |
 | An answer of another query | Refused: a row or the totals lack a field the query names | Proven |
 | A row with no place | A row with no value of the time or the quantity along a plot's x or a side of a grid is not drawn, and no scale counts it: a null is never 0. The table lists it, and `explain` says how many there are. A list, a circle and a category have a place for every row | Proven |
+| No share to draw | A band, a circle, a grid of a hundred and seats are drawn whole and painted as no value (`seq.none`) where the engine gives no total, or one of zero, or where no row has a value. The legend says each value, and `explain` says why. A total is never summed from the rows. Seats are each row's own value, so they need no total | Proven |
 | Stale or late data | | Asked of the API (Decided 75) |
 | Filtered (bots, consent) | | Asked of the API (Decided 75) |
 | Metric unavailable here | | Asked of the API (Decided 75) |

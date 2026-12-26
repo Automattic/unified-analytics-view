@@ -221,6 +221,18 @@ describe('the element, in a document', () => {
     expect([...root.querySelectorAll('.uav-table th')].filter((el) => el.textContent === 'Unknown').length).toBe(1);
     view.remove();
   });
+  it('draws a share view that has no total whole, as a thing of no value and of no row\'s, with a point for each row still', async () => {
+    for (const [name, points, rest] of [['mix', '.uav-band > i', 1], ['donut', 'svg[data-hits] > path', 1], ['sunburst', 'svg[data-hits] > path', 1], ['waffle', '.uav-band > i', 100]] as const) {
+      const spec = all[name]!.spec as Spec, result = structuredClone(runQuery(spec.query, 'typical')), rows = result.totalsBy?.[spec.query.by![0]!] ?? result.rows;
+      result.totals.visitors = null;
+      const view = await drawn({ spec, result, catalog }), root = view.shadowRoot!, els = [...root.querySelectorAll<HTMLElement>(points)], none = els.filter((el) => !el.hasAttribute('data-row'));
+      expect(root.querySelector('.uav-error')!.textContent, name).toBe('');
+      expect([none.length, els.length - none.length], name).toEqual([rest, name === 'waffle' ? 0 : rows.length]);
+      for (const el of none) expect(el.style.getPropertyValue('--uav-paint'), name).toMatch(/seq-none/);
+      expect(root.querySelector('.uav-body')!.innerHTML, name).not.toMatch(/NaN|Infinity/);
+      view.remove();
+    }
+  });
   it('draws a dot at a value with its label on the point, and says the label wherever the row is named', async () => {
     const spec = moreSamples.noted!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), root = view.shadowRoot!;
     // The dot is one of the plot's, and its label one of the labels on points, which a fit rule gives up before the marks.

@@ -45,6 +45,21 @@ const cases: [string, Spec, Result, string, string[]][] = [
   ['shares whose leader has no name, and codes', view('revenue', 'country', 'share-bar'), result({ revenue: 60 }, [{ country: null, revenue: 40 }, { country: 'DE', revenue: 20 }]), 'Revenue: $60 in the last 28 days. This is a sum of daily counts, not a unique count.', ['–', 'Germany']],
 ];
 
+describe('a leader with no name', () => {
+  // The sentence does not say one (docs/focus-plan.md), and the number's note said "Top: –" of it, or "– 67%".
+  it.each([null, ''])('%j is named by neither the sentence nor the number\'s note', (none) => {
+    const rows: Row[] = [{ country: none, back: 40 }, { country: 'DE', back: 20 }];
+    for (const use of ['bar-list', 'share-bar']) {
+      const { plan, scene } = ofUnbounded(view('back', 'country', use), result({ back: 60 }, rows), view('back', 'country', use).query, catalog);
+      expect(plan.text, use).toBe('Came back: 60 in the last 28 days.');
+      expect(scene.nodes.filter((n) => n.key === 'sub'), use).toEqual([]);
+    }
+    // A note of something else is still said: here the metric's own.
+    const { scene } = ofUnbounded(view('revenue', 'country', 'bar-list'), result({ revenue: 60 }, [{ country: none, revenue: 40 }, { country: 'DE', revenue: 20 }]), view('revenue', 'country').query, catalog);
+    expect(scene.nodes.find((n) => n.key === 'sub')).toMatchObject({ text: 'Sum of daily counts' });
+  });
+});
+
 describe('the words of a view come from the catalog and the query', () => {
   it.each(cases)('%s', (_, spec, res, prose, texts) => {
     const got = said(spec, res);

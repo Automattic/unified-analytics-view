@@ -27,12 +27,12 @@ export const crossesZero = ([lo, hi]: [number, number]) => lo < 0 && hi > 0;
 export function leader(result: Result, dim: string, m: string): Row | undefined {
   return most((result.totalsBy && result.totalsBy[dim]) || result.rows, m);
 }
-/** The leader where it stands alone: none where another value ties it for the most, since the first of equals is one
- * of them and not the top. What the sentence and the number's note name. A key's one line (a legend's `legend-top`)
- * keeps the first, since it stands for the legend and is read as a colour. */
+/** The leader where it stands alone and has a name: none where another value ties it for the most, since the first of equals is one
+ * of them and not the top, and none where its value is null or empty, which names nothing. What the sentence and the number's note name.
+ * A key's one line (a legend's `legend-top`) keeps the first, since it stands for the legend and is read as a colour. */
 export function soleLeader(result: Result, dim: string, m: string): Row | undefined {
   const top = leader(result, dim, m), rows = (result.totalsBy && result.totalsBy[dim]) || result.rows;
-  return top && top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m]) ? undefined : top;
+  return !top || top[dim] == null || top[dim] === '' || (top[m] != null && rows.some((r) => r[dim] !== top[dim] && r[m] === top[m])) ? undefined : top;
 }
 /** The row with the most of a field, the first of equals. A row with no figure only where none has one, and none only
  * where there are no rows. A comparison, never a sum. */
@@ -76,7 +76,7 @@ export function tldrProse(q: Query, result: Result, share: boolean, catalog: Cat
   const pct = share && t[m] ? t[m]! : 0;
   // What the limit left out, where the engine says what it comes to.
   const rest = result.other && result.other[m] != null ? ' ' + F.say('saidOthers', { value: F.value(result.other[m] as number, M) }) : '';
-  if (!top || (!pct && top[m] == null) || top[by!] == null || top[by!] === '') return said + rest;   // and none that has no name to say
+  if (!top || (!pct && top[m] == null)) return said + rest;
   return said + ' ' + F.say(pct ? 'topSaidAt' : 'topSaid', { dimension: dim!.label, name: F.dimension(top[by!], dim!), share: pct ? F.pct(((top[m] as number) || 0) / pct) : '' }) + rest;
 }
 

@@ -27,22 +27,30 @@ import { paintUnitKey } from '../chrome/unit.ts';
 const PAD = 0.6;
 const short = '(100cqi - var(--uav-need) + 0.01px) * 999999';
 
-/** The room each column takes, as core reckons it (columnRooms), at the width a character has in this view. Core's is
- * for the faces a view has with no tokens, and a page's may be wider, as a pixel face is: a column that is kept past
- * the room it really takes leaves the label none. Where a width cannot be read, core's stands. It is read in the measured
- * pass, once every view queued with this one has painted: read as it paints, a page of lists was laid out once for each. */
-function roomsHere(body: HTMLElement, scene: Scene): number[] {
-  // Both faces are put in before either is read, so the page is laid out once for the two.
+/** The width a character has in each face a column is set in, and the size of the view's type, in px. */
+interface Faces { tick: number; value: number; unit: number }
+/** The faces as they are here, or nothing where the view has no room to set them in. They are read in the measured pass,
+ * once every view queued with this one has painted: read as it paints, a page of lists was laid out once for each. */
+function facesHere(body: HTMLElement): Faces | null {
+  // Both faces are put in before either is read, so the page is laid out once for the two. They stand in the view's own
+  // room, which holds nothing, and not beside the rows: what joins a grid has all of it laid out again, every row of a
+  // long list, and what leaves it does so once more.
+  const room = body.parentElement?.querySelector(':scope > .uav-room') ?? body;
   const probes = ['tick', 'value'].map((face) => {
-    const probe = body.appendChild(document.createElement('span'));
+    const probe = room.appendChild(document.createElement('span'));
     probe.className = 'uav-f-' + face; probe.textContent = '0'.repeat(10);
     probe.style.position = 'absolute'; probe.style.visibility = 'hidden'; probe.style.whiteSpace = 'nowrap';
     return probe;
   });
-  // What is measured is in px, and core's estimate and the padding are in em: the body is set in the view's face.
-  const [tick, value] = probes.map((probe) => probe.getBoundingClientRect().width / 10), room: number[] = [], unit = parseFloat(getComputedStyle(body).fontSize) || EM;
+  const [tick, value] = probes.map((probe) => probe.getBoundingClientRect().width / 10), unit = parseFloat(getComputedStyle(body).fontSize) || EM;
   for (const probe of probes) probe.remove();
-  if (!tick || !value) return columnRooms(scene).map((r) => r * unit);
+  return tick && value ? { tick, value, unit } : null;
+}
+/** The room each column takes, in px: as core reckons it (columnRooms), at the width a character has in this view. Core's
+ * is for the faces a view has with no tokens, and a page's may be wider, as a pixel face is: a column that is kept past
+ * the room it really takes leaves the label none. What is measured is in px, and the padding is in em of the view's type. */
+function roomsHere(scene: Scene, { tick, value, unit }: Faces): number[] {
+  const room: number[] = [];
   for (const n of scene.nodes.filter(inColumn)) {
     const i = n.rank || 0;
     room[i] = Math.max(room[i] || 0, Math.ceil(n.text.length * (n.part === 'columns' ? tick : value)) + 2 * PAD * unit);
@@ -95,8 +103,8 @@ export function rowsRoom(body: HTMLElement): number | null {
 }
 
 /** What the measured pass needs to set each column's room again from the widths it reads: the scene, the label's room,
- * and the cells that hold a room, by the rank of their column. */
-const painted = new WeakMap<HTMLElement, { scene: Scene; label: number; cells: [HTMLElement | SVGElement, number | undefined][] }>();
+ * and the cells that hold a room, by the rank of their column. And the faces it read last, for the paint after it. */
+const painted = new WeakMap<HTMLElement, { scene: Scene; label: number; cells: [HTMLElement | SVGElement, number | undefined][]; faces?: Faces | undefined }>();
 /** The room a ranked column needs to stay: the label's, in em, and every column's up to its own. Core's rooms are in em, and the ones read here in px. */
 const needOf = (label: number, rooms: number[], rank: number | undefined, measured = false) => {
   if (!rank) return null;
@@ -117,16 +125,17 @@ export const rows: LayoutPainter = {
   paint(body, scene, rules) {
     const head = ensure(body, 'div', 'uav-columns'), list = ensure(body, 'div', 'uav-rows'), by = new Map<string, SceneNode[]>();
     const beside = scene.track === 'beside', room = (id: string) => ruleFor(rules.fit, 'rows', id)?.needs.inline;
-    // Core's rooms until the measured pass reads the faces (measure, below).
-    const rooms = columnRooms(scene), label = (beside ? room('track') : undefined) ?? room('marks') ?? 0, cells: [HTMLElement | SVGElement, number | undefined][] = [];
-    painted.set(body, { scene, label, cells });
+    // Core's rooms until the measured pass has read the faces (measure, below), and after that what those make of the new
+    // values: the pass then finds each column's room as it would write it, and a list is not laid out again to be told so.
+    const faces = painted.get(body)?.faces, rooms = faces ? roomsHere(scene, faces) : columnRooms(scene), label = (beside ? room('track') : undefined) ?? room('marks') ?? 0, cells: [HTMLElement | SVGElement, number | undefined][] = [];
+    painted.set(body, { scene, label, cells, faces });
     // A row's labels stand side by side in the order they come, each before the last in a column as wide as its text.
     // Beside its label the track is a column too. `first` is the column of the first value.
     const col = new Map<string, number>(), count = new Map<string, number>();
     for (const n of scene.nodes) if (n.part === 'rows' && n.kind === 'text' && n.font === 'label') { col.set(n.key, (count.get(n.row!) ?? 0) + 1); count.set(n.row!, col.get(n.key)!); }
     const lead = Math.max(1, ...count.values()) - 1, first = lead + (beside ? 3 : 2);
     // The room a view needs to show the column of this rank: the label's, by the `marks` rule, and each column's up to it.
-    const need = (rank?: number) => needOf(label, rooms, rank);
+    const need = (rank?: number) => needOf(label, rooms, rank, !!faces);
     list.setAttribute('data-hits', 'y');                                     // each row is its own hit target
     prop(body, '--uav-tracks', 'auto '.repeat(lead) + (beside ? 'minmax(0, auto) ' : '') + 'minmax(0, 1fr)' + ' auto'.repeat(rooms.length));
     prop(body, '--uav-track', beside ? first - 1 + ' / ' + first : lead ? '1 / ' + (first + 1) : null); attr(body, 'data-track', scene.track);
@@ -165,11 +174,12 @@ export const rows: LayoutPainter = {
   },
 
   // The columns' rooms at the width a character has here. The tracks stay as painted: they count the columns, and
-  // the faces change no count.
+  // the faces change no count. Where a width cannot be read, the paint's rooms stand.
   measure(body) {
-    const p = painted.get(body);
-    if (!p) return;
-    const rooms = roomsHere(body, p.scene);
+    const p = painted.get(body), faces = facesHere(body);
+    if (!p || !faces) return;
+    p.faces = faces;
+    const rooms = roomsHere(p.scene, faces);
     for (const [el, rank] of p.cells) prop(el, '--uav-need', needOf(p.label, rooms, rank, true));
   },
 };

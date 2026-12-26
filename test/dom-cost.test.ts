@@ -52,6 +52,25 @@ describe('a view as it is drawn', () => {
     for (const [before, more] of [['▲ 5%', {}], ['5 percent', { short: '5%' }], ['', {}]] as const) { says(before, more); expect(says('5%')).toBe('5%'); }
     expect(says('')).toBe('');
   });
+  it('reads a list\'s faces outside its rows, and says each column\'s room once where new figures leave it as it was', async () => {
+    // Nothing is laid out here, so the measured pass is handed what it reads: a view 800 px wide, in no box, and a text 7 px a character.
+    const read = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { const room = this.className === 'uav-room', width = room ? 800 : 7 * (this.textContent ?? '').length, height = room ? 0 : 12; return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height, toJSON: () => ({}) }; });
+    const { spec, result, fewer, catalog: short } = columns(), view = await drawn({ spec, result, catalog: short }), fresh = await drawn({ spec, result: fewer, catalog: short });
+    const rooms = (of: UaView) => cells(of, '.uav-columns, .uav-body [data-rank]').map((el) => el.style.getPropertyValue('--uav-need')), first = rooms(view);
+    expect(first.length).toBe(2 + result.rows.length);                     // the headers', the second one's and the second figure's of each row
+    expect(first.every((n) => n.endsWith('px)'))).toBe(true);              // as the pass read them, and not as core reckons them
+    const body = view.shadowRoot!.querySelector('.uav-body')!, seen: MutationRecord[] = [], watch = new MutationObserver((r) => seen.push(...r)), written = () => [...seen.splice(0), ...watch.takeRecords()];
+    watch.observe(body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+    // The same figures. What joins or leaves the grid the rows are in has every row laid out again, and so has a room
+    // that is said one way as the list paints and another once it is measured.
+    await hand(view, { ...result });
+    for (const r of written()) if (r.target === body) expect(r.type).toBe('attributes'); else if (r.type === 'attributes') expect(r.oldValue).toBe((r.target as Element).getAttribute('style'));
+    expect(rooms(view)).toEqual(first);
+    // Shorter ones: each column has the room that a list drawn new gives it.
+    await hand(view, fewer);
+    expect(rooms(view)).toEqual(rooms(fresh)); expect(rooms(view)).not.toEqual(first);
+    watch.disconnect(); read.mockRestore(); view.remove(); fresh.remove();
+  });
 });
 
 describe('a row held after another', () => {

@@ -1,10 +1,27 @@
 import { describe, expect, inject } from 'vitest';
 import { it } from './open.ts';
 
-/* Every sample there is, in a page with no theme, where the element falls back, and in one with the repository's. How a
- * view stands is held to depend on its room and its data alone, and never on what the view was before. */
+/* Every sample there is, in a page with no theme, where the element falls back, and in one with the repository's. Each
+ * is drawn in every room and in every state of its data, and how it stands is held to depend on those alone: never on
+ * what the view was before. */
+const WIDTHS = [480, 346, 250, 170, 120, 80, 54];
 
 for (const [page, query] of [['with no theme', ''], ['with the theme', '?theme']] as const) describe(`every sample, ${page}`, () => {
+  for (const height of [null, 120]) it(`stands at every width as one drawn there does, ${height ? `in a box ${height} px tall` : 'as tall as it asks'}`, async ({ open }) => {
+    const { page } = await open(inject('host') + query, { reducedMotion: 'reduce' });
+    const wrong = await page.evaluate(async ({ widths, height }) => {
+      const drawn = new Map<number, ReturnType<typeof host.looks>>(), out: string[] = [];
+      for (const width of widths) { host.showAll({ width, height }); await host.settled(); drawn.set(width, host.looks()); }
+      // The last ones drawn are the narrowest: they are widened, and then narrowed again.
+      for (const width of [...widths].reverse().concat(widths)) {
+        host.resize(width); await host.settled();
+        out.push(...host.differs(drawn.get(width)!, host.looks()).map((d) => `at ${width} px, ${d}`));
+      }
+      return out;
+    }, { widths: WIDTHS, height });
+    expect(wrong).toEqual([]);
+  });
+
   it('stands as one drawn in sight does once it is shown, where it was drawn hidden', async ({ open }) => {
     const { page } = await open(inject('host') + query, { reducedMotion: 'reduce' });
     const wrong = await page.evaluate(async () => {

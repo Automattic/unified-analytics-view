@@ -628,11 +628,11 @@ export class UaView extends Base {
    * hands the body to its layout. Nothing it reads depends on what it writes, so one run settles it. What the number's
    * data-fit is at those sizes is the fit rules' to say (fitNumber): the pass reads, and decides nothing of it. */
   #measure(painted: boolean): void {
-    pixels(this.#fig);
     const box = this.#room.getBoundingClientRect(), room = { inline: box.width, block: box.height || null }, sizes = readNumber(this.#ruler);
     const seen = JSON.stringify([room, sizes]);
-    // Whether the table scrolls is its own size against the room's, and its type can grow while the room stands.
-    if (!painted && seen === this.#seen) { this.#scrolls(); return; }
+    // Whether the table scrolls is its own size against the room's, and its type can grow while the room stands. And the
+    // view may have been moved, with nothing in it changed: its plot is set on whole px again where it now is.
+    if (!painted && seen === this.#seen) { pixels(this.#fig); this.#scrolls(); return; }
     this.#seen = seen;
     const fig = this.#fig, number = this.#number, body = this.#body;
     // Whether the number shows, and where, is the stylesheet's to say, and under the prose it has no box to read.
@@ -650,8 +650,7 @@ export class UaView extends Base {
       // they do not (core's `arranged`): the figure names the rules that hold, and the stylesheet compiled from them
       // answers. The number is then no longer beside its marks, and takes the form its own rules say.
       const held = beside && this.#drawn ? fitBeside(this.#drawn.scene, this.#drawn.marks, { view: room, number: sizes, em: (parseFloat(getComputedStyle(fig).fontSize) || EM) * scale }, this.#fits) : null;
-      // The plot has moved, so it is set on whole px again where it now stands.
-      if (held) { fig.setAttribute('data-held', held.held.join(' ')); fit = held.number; prose = fit == null; pixels(fig); }
+      if (held) { fig.setAttribute('data-held', held.held.join(' ')); fit = held.number; prose = fit == null; }
       else if (beside) {
         // Beside the marks the layout's own rules set the number, so it is measured as it stands. A note that
         // makes it taller than the box is given up before the number is, as fitNumber does for a number alone.
@@ -663,6 +662,9 @@ export class UaView extends Base {
       } else { fit = fitNumber(room, sizes, this.#fits); prose = fit == null; }
     }
     attr(number, 'data-fit', fit);
+    // The plot stands beside the number or under it, so it is set on whole px once the number has the form it keeps, and
+    // before the layout settles the labels round it.
+    pixels(fig);
     // A number still wider than its screen in the form it stands in is one the pointer runs past (dots.ts).
     // The run's own box, and not what scrolls: the last slot's spare column hangs past the run and is no part of the number.
     for (const screen of number.querySelectorAll('.uav-glyphs')) screen.toggleAttribute('data-over', (screen.firstElementChild?.getBoundingClientRect().width ?? 0) > screen.getBoundingClientRect().width + 0.5);

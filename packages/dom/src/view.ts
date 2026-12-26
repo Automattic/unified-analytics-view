@@ -277,11 +277,14 @@ export class UaView extends Base {
   // The one observer of the measured pass. It watches the room and the ruler, whose sizes nothing it writes can change,
   // and everything the view stands in (connectedCallback), since a view is moved by what is round it and nothing says
   // that a box has moved: what grows above it changes the size of something it stands in, and that is said.
+  // It is the observer of the window the view stands in, made as it is connected, which may not be the window this
+  // script runs in: a page can put a view in a frame's document. Observed from the page, a view whose frame was then
+  // taken away was reported to the page as a loop in every frame it drew after. The frame's own observer goes with it.
+  #sizes: ResizeObserver | null = null;
   // It only asks for a frame. A write in its callback can resize something the page observes, and the browser then
   // reports a "ResizeObserver loop" error to the page's window. So a view that crosses a threshold paints one frame
   // in the old state. However many callbacks come before the frame, it reads once, then, and writes once.
-  #sizes = globalThis.ResizeObserver && typeof requestAnimationFrame === 'function'
-    ? new ResizeObserver(() => { this.#frame ||= requestAnimationFrame(() => { this.#frame = 0; this.#measure(false); }); }) : null;
+  #soon = (): void => { this.#frame ||= requestAnimationFrame(() => { this.#frame = 0; this.#measure(false); }); };
   // Markup can arrive after the element does, when a parser is still streaming its children.
   #children = new MutationObserver(() => { this.#changed = true; this.#queue(); });
 
@@ -391,6 +394,8 @@ export class UaView extends Base {
     if (Object.hasOwn(this, 'inputs')) { const v = this.inputs; delete (this as Partial<UaView>).inputs; this.inputs = v; }
     if (Object.hasOwn(this, 'selected')) { const v = this.selected; delete (this as Partial<UaView>).selected; this.selected = v; }
     this.#children.observe(this, { childList: true, characterData: true, subtree: true });
+    const Sizes = this.ownerDocument.defaultView?.ResizeObserver;
+    this.#sizes = Sizes && typeof requestAnimationFrame === 'function' ? new Sizes(this.#soon) : null;
     // The table too: it can outgrow its box with nothing else changing size, and then it scrolls (#scrolls).
     for (const el of [this.#room, ...this.#ruler, this.#table]) this.#sizes?.observe(el);
     // And what it stands in, out through any shadow root, to the document's root: when one of those changes size the

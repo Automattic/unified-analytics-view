@@ -43,6 +43,24 @@ describe('a view in a host', () => {
     expect(out).toEqual({ copies: true, defined: true, by: true, state: 'drawn' });
     expect(said.splice(0)).toEqual([expect.stringContaining('already defined on this page by another copy of this library')]);
   });
+
+  it('reports nothing once a frame it stands in is taken away', async ({ open }) => {
+    const { page, said } = await open(inject('host'));
+    await page.evaluate(async () => {
+      const frame = document.createElement('iframe'); frame.src = '/'; frame.width = '600'; frame.height = '500';
+      await new Promise((loaded) => { frame.onload = loaded; document.body.append(frame); });
+      // One the frame's own script made, and one the page made and put there.
+      const inner = frame.contentWindow!.host, theirs = inner.show('trend'), ours = host.show('trend');
+      await host.settled();
+      host.watch.disconnect();                                           // the page's own, which would be left behind as a view's was
+      frame.contentDocument!.body.append(ours.parentElement!);
+      await inner.settled();
+      if (![theirs, ours].every((v) => v.ownerDocument === frame.contentDocument && v.getAttribute('state') === 'drawn')) throw new Error('the frame did not draw both');
+      frame.remove();
+      await host.frames(20);
+    });
+    expect([...new Set(said)]).toEqual([]);
+  });
 });
 
 /* What a reader does, by each way in. The filter a mark is is what the view proposes, and the host keeps it. */

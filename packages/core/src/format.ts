@@ -221,8 +221,9 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   const dimension: Formats['dimension'] = (v, dim) => {
     if (v == null || (dim.values && v === '')) return '–';
     if (dim.values === 'country') return /^[A-Z]{2}$/.test(String(v)) ? RN.of(String(v)) ?? String(v) : String(v);
-    // A quantity in a unit is written as a metric's value is: "90%", "1.2s".
-    if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit);
+    // A quantity in a unit is written as a metric's value is: "90%", "1.2s". A share is said in full: rounded, 0.995 is
+    // "100%", which is another value.
+    if (dim.type === 'number' && dim.unit && v !== '' && Number.isFinite(Number(v))) return unit(Number(v), dim.unit, dim.unit === 'ratio' || dim.unit === 'percent' ? 'exact' : undefined);
     return dim.type === 'time' ? time(typeof v === 'number' ? v : String(v)) : String(v);
   };
   return {

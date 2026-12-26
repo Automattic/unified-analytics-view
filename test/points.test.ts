@@ -252,7 +252,7 @@ describe('a numeric dimension', () => {
     expect(err({ ...scatter!, layers: [{ mark: 'bar', encode: { x: 'visitors', y: 'page_conversion' } }] }))
       .toBe('Layer 1 is a bar with the metric "visitors" on x, and a bar needs a dimension there to stand on. Use "dot" for a point at two metrics, or put a dimension on x.');
     expect(err({ query: { metrics: ['visitors', 'pageviews'] }, layers: [{ mark: 'dot', encode: { x: 'visitors', y: 'pageviews' } }] }))
-      .toBe('These layers set one metric against another, and the query has no dimension, so there is no row to draw a point for. Add one to query.by, for example ["page"].');
+      .toBe('These layers set one metric against another, and the query has no dimension, so there is no row to draw a point for. Add one to query.by, for example [<a dimension>].');
   });
 });
 

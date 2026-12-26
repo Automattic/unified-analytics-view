@@ -35,12 +35,14 @@ const css = `
  * the page reads. They are their own hit targets. A hundred of them are small, so the part is given 18 em. */
 .uav-radial > .uav-dots { direction: ltr; }
 .uav-radial > .uav-dots i { pointer-events: auto; }
-/* The arcs run clockwise whichever way the page reads, and the keys step the way they run (keys.ts). */
-.uav-radial svg { position: relative; display: block; inline-size: 100%; block-size: 100%; overflow: visible; direction: ltr; }
-/* Two SVGs lie one on the other, so neither takes the pointer for its empty box: only an arc does. */
+/* The arcs run clockwise whichever way the page reads, and the keys step the way they run (keys.ts).
+ * Up to three SVGs lie one on the other, in the box the names round the rim leave. Each is out of the flow and says its
+ * size: WebKit makes the part taller by the rim's room for one that is in the flow, and one whose size is left to its
+ * insets takes the part's whole width there. */
+.uav-radial svg { position: absolute; inset: var(--uav-rim, 0px); inline-size: calc(100% - 2 * var(--uav-rim, 0px)); block-size: calc(100% - 2 * var(--uav-rim, 0px)); overflow: visible; direction: ltr; }
+/* None takes the pointer for its empty box: only an arc does. */
 .uav-radial svg { pointer-events: none; }
 .uav-radial svg path { pointer-events: auto; }
-.uav-radial svg:is(.uav-under, .uav-round) { position: absolute; inset: var(--uav-rim, 0px); inline-size: auto; block-size: auto; }
 /* The patterns over the arcs (chrome/pattern.ts) lie where the arcs are drawn: the SVG keeps its view box's shape in the
  * middle of the part's own box, which the rim's room all round leaves another shape where the circle is a half. */
 .uav-radial > .uav-hatch { inset: var(--uav-rim, 0px); margin: auto; inline-size: min(100cqi, 100cqi + 2 * var(--uav-rim, 0px) * (1 - var(--uav-aspect, 1))); aspect-ratio: var(--uav-aspect, 1); }

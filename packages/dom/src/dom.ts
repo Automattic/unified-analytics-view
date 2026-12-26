@@ -130,10 +130,10 @@ export function patternOf(n: Pick<SceneNode, 'paint' | 'tone'>): string | undefi
   const series = n.tone === 'soft' ? null : /^series\.(\d+)$/.exec(n.paint);
   return series && series[1] !== '1' ? series[1] : undefined;
 }
-/** What every painted node carries: its key, what the fit rules select on, the row and series it came from, its paint, and the pattern that goes with the paint. */
+/** What every painted node carries: its key, what the fit rules select on, the row and series it came from, its paint, the pattern that goes with the paint, and whether it is a place with no value (NO_VALUE in tokens.ts). */
 function mark(el: HTMLElement | SVGElement, n: SceneNode): void {
   attr(el, 'data-key', n.key); attr(el, 'data-role', n.role); attr(el, 'data-rank', n.rank); attr(el, 'data-row', n.row); attr(el, 'data-series', n.series); attr(el, 'data-axis', n.axis); attr(el, 'data-legend', n.legend ? '' : null); attr(el, 'data-tone', n.tone);
-  attr(el, 'data-pattern', patternOf(n));
+  attr(el, 'data-pattern', patternOf(n)); attr(el, 'data-none', n.paint === 'seq.none' && n.layer === 'data' ? '' : null);
   prop(el, '--uav-paint', nodePaint(n));
   prop(el, 'opacity', n.tone === 'soft' ? null : n.opacity);
   // Said again as a number of its own, for Dimmed to take its share of (keys.ts): a rule that sets opacity cannot read the one it replaces.

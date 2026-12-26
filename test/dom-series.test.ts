@@ -89,9 +89,10 @@ describe('the cartesian layout\'s guides', () => {
       '/* cartesian labels */', '@container uav-view (inline-size < calc(21em - 0.5px)) {', '  ' + fig + ' :is(.uav-labels, .uav-legend, .uav-ramp) { display: none; }', '  ' + fig + ' { --uav-split: plain; }',
       ...Object.entries(SPLIT_PLAIN).map(([sel, decl]) => '  ' + fig + ' ' + sel + ' { ' + decl + ' }'), '}',
     ]);
-    // What a legend keyed is the first series' colour, and a tint of it where the mark was a tint. A mark's pattern goes with its colour.
+    // What a legend keyed is the first series' colour, and a tint of it where the mark was a tint. A mark's pattern goes
+    // with its colour, and one with no value on the ramp is filled as the rest are.
     expect(SPLIT_PLAIN).toEqual({
-      '[data-legend]:not([data-tone])': '--uav-paint: var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) !important; --uav-pattern-fill: none !important; --uav-pattern-dash: none !important;',
+      '[data-legend]:not([data-tone])': '--uav-paint: var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) !important; --uav-plain: var(--uav-paint); --uav-pattern-fill: none !important; --uav-pattern-dash: none !important;',
       '[data-legend][data-tone]': '--uav-paint: color-mix(in srgb, var(--ua-charts-color-series-1-soft, color-mix(in srgb, var(--ua-charts-color-series-1, var(--uav-series-1, #3858e9)) 20%, transparent)) 70%, transparent) !important;',
     });
   });

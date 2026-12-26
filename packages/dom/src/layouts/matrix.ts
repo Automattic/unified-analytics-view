@@ -1,6 +1,6 @@
 import { SIZES, SIZE_KEY_BLOCK, whereOf, type CircleNode, type RectNode, type Row } from '@unified-analytics/core';
 import { attr, ensure, keyed, nodePaint, prop } from '../dom.ts';
-import { token } from '../tokens.ts';
+import { NO_VALUE, token } from '../tokens.ts';
 import { chooseItem, dimName, readout, roveItems } from '../keys.ts';
 import { emptyTable, fieldLabel, tableRow, valueText, type Cell } from '../table.ts';
 import { ARROWS, IS } from '../rove.ts';
@@ -50,9 +50,11 @@ const css = `
 .uav-cells i { grid-area: var(--uav-cy) / var(--uav-cx); background: var(--uav-paint); border-radius: ${token('border-radius-cell')}; }
 /* A dot is a plot's dot, in a plot's steps, and no wider than its cell: where the cells are small each step is its share of one. */
 .uav-cells i[data-dot] { display: grid; place-items: center; }
-.uav-cells i[data-dot="alone"] { background: none; --uav-dot: var(--uav-paint); }
+.uav-cells i[data-dot~="alone"] { background: none; --uav-dot: var(--uav-paint); }
 .uav-cells i[data-dot]::before { content: ""; border-radius: 50%; background: var(--uav-dot);
   inline-size: min(${DOT}, (min(100cqw / var(--uav-nx), 100cqh / var(--uav-ny)) - 1px) * var(--uav-size, ${NO_SIZE}) / ${SIZES}); aspect-ratio: 1; }
+/* A cell with no value is an outline (chrome/ramp.ts), and so is a dot, whether it has a cell under it or not. */
+.uav-cells i[data-dot~="none"]::before { ${NO_VALUE.box} }
 .uav-cells ${IS.held} { z-index: 1; }
 /* What a pair says is a plot's label (points.ts), in the middle of the pair's place and over its cell or its dot. A
  * cell is no wider than it is, so a label is not cut short to fit: the measured pass shows them all or none. */
@@ -130,7 +132,7 @@ export const matrix: LayoutPainter = {
       keyed(el, by.get(r.key.slice(4)) ?? [], () => 'i', (c, n) => {
         const [x, y] = n.pair!, cx = xs.indexOf(x), cy = ys.indexOf(y), row = at.get(x + '\n' + y), dot = dots.get(x + '\n' + y);
         prop(c, '--uav-cx', cx + 1); prop(c, '--uav-cy', cy + 1);
-        attr(c, 'data-dot', dot ? (dot === n ? 'alone' : 'over') : null); prop(c, '--uav-size', dot?.size); prop(c, '--uav-dot', dot && dot !== n ? nodePaint(dot) : null);
+        attr(c, 'data-dot', dot ? (dot === n ? 'alone' : 'over') + (dot.paint === 'seq.none' ? ' none' : '') : null); prop(c, '--uav-size', dot?.size); prop(c, '--uav-dot', dot && dot !== n ? nodePaint(dot) : null);
         attr(c, 'role', 'gridcell'); attr(c, 'id', id(cx, cy));
         // Never colour alone: the value is in the cell's name, which is also its readout. No value says so in words.
         attr(c, 'aria-label', readout(row ?? Object.fromEntries((data.query.by || []).map((d) => [d, d === xf ? x : y])), data.query, data.catalog, data.layers, data.formats, data.readout));

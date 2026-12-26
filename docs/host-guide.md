@@ -87,6 +87,8 @@ A scene names paints, and the element reads each as a token. To draw a key of it
 | `seq.1` to `seq.10`, `seq.none`, `div.1` to `div.9` | `--ua-charts-color-seq-1` and on, `--ua-charts-color-seq-none`, `--ua-charts-color-div-1` and on |
 | `band.1` to `band.3` | `--ua-charts-color-band-1` and on |
 
+A place with no value on a ramp is an outline and not a fill: `--ua-charts-color-axis-x` at 40%, mixed into `--ua-charts-color-background`. `--ua-charts-color-seq-none` fills only what stands for no value: the land under a map's symbols, a treemap's box that is divided into others, and the cells and seats a whole leaves over.
+
 Some marks are drawn in a tint of their paint, and not in the paint itself:
 
 - an area that is not stacked, whether to zero or between two ends: 14%;

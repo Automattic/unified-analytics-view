@@ -1,5 +1,5 @@
 import type { CircleNode, PathNode, TextNode } from '@unified-analytics/core';
-import { DRAWN, FOCUS, IN_BOX, IS, STATE, attr, ensure, heldBy, hits, hold, holdShape, keyed, lineOf, measurePoints, paintLabels, paintRamp, paintSize, prop, RAMP_STRIP, SIZE_MOST, registerPainter, svg as svgOf, text, token, type LayoutPainter } from '@unified-analytics/dom';
+import { DRAWN, FOCUS, IN_BOX, IS, NO_VALUE, STATE, attr, ensure, heldBy, hits, hold, holdShape, keyed, lineOf, measurePoints, paintLabels, paintRamp, paintSize, prop, RAMP_STRIP, SIZE_MOST, registerPainter, svg as svgOf, text, token, type LayoutPainter } from '@unified-analytics/dom';
 import { MAP, NOTE, eachGeoName } from './index.ts';
 
 /* The `geo` mark's half for the DOM: the painter of its layout, for registerPainter().
@@ -23,14 +23,18 @@ import { MAP, NOTE, eachGeoName } from './index.ts';
  * Below the room a map needs, the `marks` rule's `fallback` shows the same query as a ranked list in its place. That
  * is the element's doing (view.ts), and nothing here knows of it. */
 const shape = holdShape(MAP + 'em', 'var(--uav-aspect, 2)');
+/** Cut off at the box's edge, and as far past it as a line is thick. A browser that knows no such margin cuts at the edge. */
+const CUT = `overflow: clip; overflow-clip-margin: ${token('stroke-width-rule')};`;
 const css = `
 .uav[data-layout="geo"] .uav-body { display: flex; flex-direction: column; }
 .uav[data-layout="geo"] .uav-plot { ${shape.part} container-type: inline-size; }
 .uav[data-layout="geo"] .uav-plot path { fill: var(--uav-paint); stroke: ${token('color-background')}; stroke-width: ${token('stroke-width-rule')}; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+/* A region with no value is an outline, as its swatch is. The land that symbols stand on is a ground, and is filled. */
+.uav[data-layout="geo"] .uav-plot path[data-none] { ${NO_VALUE.stroke} }
 /* A region in the list is clicked to bring the map in to it, and clicked again, or the land about it, to take the map
  * back out. A border is one width at any size of map, in or out. What is outside the map's box is cut off, by the
- * part and not the SVG, so that it is cut the same when the marks are drawn in squares on a canvas beside it. */
-.uav[data-layout="geo"] .uav-plot { overflow: hidden; }
+ * part and not the SVG, and a line past the edge, so that the outline of a region that stands on the edge is whole. */
+.uav[data-layout="geo"] .uav-plot { ${CUT} }
 /* The chosen region's edge is drawn again over every region, since its neighbours, drawn after it, lie on half of it. */
 .uav[data-layout="geo"] .uav-plot .uav-over path { fill: none; pointer-events: none; }
 .uav[data-layout="geo"] .uav-regions[data-hits] path { cursor: zoom-in; }
@@ -56,7 +60,7 @@ const css = `
 .uav[data-layout="geo"] .uav-note:empty { display: none; }
 /* In a box the part gives way to the height and its width follows, as a circle of arcs does. */
 ${IN_BOX} {
-  .uav[data-layout="geo"] .uav-body { container-type: size; overflow: hidden; }
+  .uav[data-layout="geo"] .uav-body { container-type: size; ${CUT} }
   .uav[data-layout="geo"] .uav-plot { ${shape.box} }
   .uav[data-layout="geo"] :is(.uav-note, .uav-ramp, .uav-size) { flex: none; }
 }`;

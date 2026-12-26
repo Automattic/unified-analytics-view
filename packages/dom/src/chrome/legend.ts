@@ -39,10 +39,10 @@ export const LEGEND_CSS = `
 
 /** A view with no legend left and nothing in its place, for a layout's `fit` under the rule that sets `split: plain`:
  * every mark whose colour the legend was the key to is in the first series' paint, over what each wrote on itself, and
- * a tint among them in that paint's tint. With the paint goes the pattern that told a series by more than its colour
+ * a tint among them in that paint's tint. One with no value on the ramp is filled as the rest are (NO_VALUE in tokens.ts). With the paint goes the pattern that told a series by more than its colour
  * (chrome/pattern.ts). The series are still parted, by their gaps and their lines. */
 export const SPLIT_PLAIN: Record<string, string> = {
-  '[data-legend]:not([data-tone])': '--uav-paint: ' + paintVar('series.1') + ' !important; ' + PATTERN_PLAIN,
+  '[data-legend]:not([data-tone])': '--uav-paint: ' + paintVar('series.1') + ' !important; --uav-plain: var(--uav-paint); ' + PATTERN_PLAIN,
   '[data-legend][data-tone]': '--uav-paint: ' + nodePaint({ paint: 'series.1', kind: 'rect', tone: TINT.tone, opacity: TINT.opacity }) + ' !important;',
 };
 

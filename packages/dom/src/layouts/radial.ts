@@ -36,10 +36,9 @@ const css = `
 .uav-radial > .uav-dots { direction: ltr; }
 .uav-radial > .uav-dots i { pointer-events: auto; }
 /* The arcs run clockwise whichever way the page reads, and the keys step the way they run (keys.ts).
- * Up to three SVGs lie one on the other, in the box the names round the rim leave. Each is out of the flow and says its
- * size: WebKit makes the part taller by the rim's room for one that is in the flow, and one whose size is left to its
- * insets takes the part's whole width there. */
-.uav-radial svg { position: absolute; inset: var(--uav-rim, 0px); inline-size: calc(100% - 2 * var(--uav-rim, 0px)); block-size: calc(100% - 2 * var(--uav-rim, 0px)); overflow: visible; direction: ltr; }
+ * Up to three SVGs lie one on the other, each over the whole part, and keep the rim's room as the part does. One in the
+ * flow, as tall as the part, made it taller by that room in WebKit, and one placed by its insets was as wide as the part. */
+.uav-radial > svg { position: absolute; inset: 0; box-sizing: border-box; inline-size: 100%; block-size: 100%; padding: var(--uav-rim, 0px); overflow: visible; direction: ltr; }
 /* None takes the pointer for its empty box: only an arc does. */
 .uav-radial svg { pointer-events: none; }
 .uav-radial svg path { pointer-events: auto; }

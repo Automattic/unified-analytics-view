@@ -3,7 +3,7 @@ import { buildScene, formatUnit, metricOf, resolve, unitsOf, type Catalog, type 
 import { catalog as fixtures, runQuery } from '@unified-analytics/fixtures';
 import { crossMarks, hitNodes, readout, rowsAt, step } from '../packages/dom/src/keys.ts';
 import { pathTargets } from '../packages/dom/src/layouts/points.ts';
-import { mix, pairUp } from '../packages/dom/src/motion.ts';
+import { mix, paired } from '../packages/dom/src/motion.ts';
 import { errOf, run, shown } from './helpers.ts';
 
 // Step 3 of docs/archive/uncommon-coverage-plan.md: what a line and an area take that they refused. Here, on a catalog and
@@ -137,13 +137,10 @@ describe('a line in a plot of points', () => {
     expect([step('ArrowRight', -1, 28), step('ArrowRight', 5, 28), step('ArrowLeft', 5, 28), step('ArrowRight', 27, 28), step('ArrowUp', 5, 28), step('ArrowDown', 5, 28)]).toEqual([0, 6, 4, 27, null, null]);
     expect(readout(result.rows[0]!, q, fixtures, plan.layers)).toBe('Sep 8: Visitors 416; Sign-ups ' + result.rows[0]!.signups);
   });
-  it('morphs point for point, across as well as up: a point is at a value on x too', () => {
-    const from = [{ x: 0.2, y: 0.2 }, { x: 0.8, y: 0.4 }], to = [{ x: 0.6, y: 0.6 }, { x: 0.4, y: 0.8 }, { x: 0.1, y: 0.1 }];
-    expect(pairUp(from, to)).toEqual([from[0], from[1], from[1]]);
-    expect(pairUp([], to)).toEqual(to);
-    expect(mix(pairUp(from, to), to, 0.5, true).map((p) => [+p.x.toFixed(3), +p.y.toFixed(3)])).toEqual([[0.4, 0.4], [0.6, 0.6], [0.45, 0.25]]);
-    // At its end a morph draws the scene's own path (motion.ts), so nothing rests on this sum.
-    expect(mix(pairUp(from, to), to, 1, true).map((p) => [+p.x.toFixed(9), +p.y.toFixed(9)])).toEqual(to.map((p) => [p.x, p.y]));
+  it('morphs row for row, across as well as up: a point is at a value on x too', () => {
+    const from = [{ row: 'a', x: 0.2, y: 0.2 }, { row: 'b', x: 0.8, y: 0.4 }], points = [{ row: 'b', x: 0.4, y: 0.8 }, { row: 'c', x: 0.1, y: 0.1 }];
+    // The row that went closes onto the one after it, and the one that came opens out of the one before.
+    expect(mix(...paired(from, { part: 'points', points }), 0.5).map((p) => [p.row, +p.x.toFixed(3), +p.y.toFixed(3)])).toEqual([['a', 0.3, 0.5], ['b', 0.6, 0.6], ['c', 0.45, 0.25]]);
   });
   it('an area there is refused: there is no one way along x to fill under', () => {
     expect(errOf(() => of({ ...joined, layers: [{ mark: 'area', encode: at }] })))

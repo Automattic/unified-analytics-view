@@ -6,7 +6,7 @@ import { LEGEND_CSS, SPLIT_PLAIN } from '../packages/dom/src/chrome/legend.ts';
 import { cartesian } from '../packages/dom/src/layouts/cartesian.ts';
 import { KEYS_CSS, hitNodes, readout, readoutAt, readoutLines, rowsAt, stepSeries } from '../packages/dom/src/keys.ts';
 import { apart, thinLabels } from '../packages/dom/src/measure.ts';
-import { mix, resample } from '../packages/dom/src/motion.ts';
+import { mix, paired } from '../packages/dom/src/motion.ts';
 import { pivot } from '../packages/dom/src/table.ts';
 import { ofUnbounded } from './helpers.ts';
 
@@ -48,11 +48,13 @@ describe('a split path', () => {
     expect(areas('7d').map((n) => n.key)).toEqual(areas('28d').map((n) => n.key));
   });
   it('morphs where it starts as well as where it ends, and lands on the shape core drew', () => {
-    const from = areas('28d')[1]!, to = areas('7d')[1]!, old = resample(from.points, to.points);
-    expect(old.every((p) => p.y2! > 0 && p.y2! < p.y)).toBe(true);
-    const half = mix(old, to.points, 0.5);
-    half.forEach((p, i) => expect(p.y2).toBeCloseTo((old[i]!.y2! + to.points[i]!.y2!) / 2, 9));
-    expect(pathD(mix(old, to.points, 1), to.curve, to.fill)).toBe(to.d);
+    const from = areas('28d')[1]!, to = areas('7d')[1]!, [old, goal] = paired(from.points, to);
+    expect(old.concat(goal).every((p) => p.y2! > 0 && p.y2! < p.y)).toBe(true);
+    const half = mix(old, goal, 0.5);
+    half.forEach((p, i) => expect(p.y2).toBeCloseTo((old[i]!.y2! + goal[i]!.y2!) / 2, 9));
+    // The days it keeps are the scene's own at the end, and the rest are off the plot.
+    const last = mix(old, goal, 1).filter((p) => p.x > -1e-9);
+    expect(pathD(last, to.curve, to.fill)).toBe(to.d);
   });
   it('gains a start when it had none, and loses one', () => {
     expect(mix([{ x: 0, y: 0.4 }], [{ x: 0, y: 0.8, y2: 0.2 }], 0.5)).toEqual([{ x: 0, y: 0.6000000000000001, y2: 0.1 }]);

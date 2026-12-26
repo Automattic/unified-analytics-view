@@ -8,7 +8,8 @@ import { FACES, token } from './tokens.ts';
  * from `@starting-style` and a leaving one is kept, marked `data-exit`, until it has faded. Both are the
  * stylesheet's, timed by tokens, and both are scoped to `data-moving` on the figure: the element sets it for a
  * data change and settle() lifts it when the last transition is over, so a part a container query brings back
- * later does not fade in. A path's shape is the one thing CSS cannot move, so morph() redraws it each frame.
+ * later does not fade in. A path's shape is the one thing CSS cannot move, so morph() redraws it each frame, and
+ * takes each of its points where the marks of its row go (paired).
  *
  * What takes room in the flow (the number's lines, a row, a legend entry) leaves at once. So nothing kept for a
  * fade can change a size the measured pass reads. */
@@ -50,6 +51,8 @@ export const MOTION_CSS = `
   }
   /* Leaving. Only what is placed by a ratio is kept to fade: --uav-leaving says so, and settle() reads it. */
   .uav[data-moving] :is(.uav-plot, .uav-band) [data-exit] { --uav-leaving: 1; opacity: 0 !important; pointer-events: none; transition: opacity ${EXIT}, --uav-v ${EXIT}; }
+  /* A line slides along with its rows, and what comes or goes does it past the sides of the plot (paired), but for a stroke's width at each. */
+  .uav[data-moving][data-layout="cartesian"] .uav-plot > svg { clip-path: inset(-1em -0.15em); }
   .uav[data-moving] :is(.uav-bars, .uav-band) [data-exit] { --uav-v: var(--uav-v0, 0) !important; }
   /* An axis changes in order, so no two of its labels ever stand on each other: the ones that go leave at once, the
    * ones that stay move with the marks, and the new ones come in when that move is over. */
@@ -67,11 +70,10 @@ export const MOTION_CSS = `
 @keyframes uav-beat-up { 0%, 88% { translate: 0 0; } 94% { translate: 0 -100%; } 94.001% { translate: 0 100%; } 100% { translate: 0 0; } }
 @keyframes uav-beat-down { 0%, 88% { translate: 0 0; } 94% { translate: 0 100%; } 94.001% { translate: 0 -100%; } 100% { translate: 0 0; } }`;
 
-/** A point of a path: where it is, for an area where it starts when that is not the bottom, and over bins how wide its step is. */
-export interface XV { x: number; y: number; y2?: number; w?: number }
+/** A point of a path: the row it is drawn from, where it is, for an area where it starts when that is not the bottom, and over bins how wide its step is. */
+export interface XV { row?: string | undefined; x: number; y: number; y2?: number; w?: number }
 
-/** `from`, read at each x of `to`. A morph moves values and never x, so the two sets need not share their rows:
- * when they do, this is `from` itself. */
+/** `from`, read at each x of `to`: on the straight line between its points, and past its ends as they stand. */
 export function resample(from: XV[], to: XV[]): XV[] {
   const based = from.some((p) => p.y2 != null);
   return to.map(({ x }) => {
@@ -80,21 +82,68 @@ export function resample(from: XV[], to: XV[]): XV[] {
     return { x, y: at((p) => p.y), ...(based && { y2: at((p) => p.y2 || 0) }) };
   });
 }
-/** The points `p` of the way from one set to the other, x taken from `to`, and with it how wide a step is: a morph
- * moves values, and a bin stays where the new shape has it. Where either has a start, that moves too:
- * a stacked area's floor is the series under it, which is on its way as well.
- * `free` is for a line that joins the points of two metrics: a point there has a value on x as well, so it moves across too. */
-export function mix(from: XV[], to: XV[], p: number, free = false): XV[] {
+/** The points `p` of the way from one set to the other, point for point: where each is, how wide its step is, and where
+ * it starts where either has a start, since a stacked area's floor is the series under it, which is on its way as well.
+ * About a centre (`round`) a point goes straight to its place and not round to it, as the dot and the name beside it do. */
+export function mix(from: XV[], to: XV[], p: number, round = false): XV[] {
+  const way = (a: number, b: number) => a + (b - a) * p, turn = 2 * Math.PI;
   return to.map((t, i) => {
     const f = from[i]!, f0 = f.y2 || 0, t0 = t.y2 || 0;
-    return { x: free ? f.x + (t.x - f.x) * p : t.x, y: f.y + (t.y - f.y) * p, ...((f0 || t0) && { y2: f0 + (t0 - f0) * p }), ...(t.w != null && { w: t.w }) };
+    let x = way(f.x, t.x), y = way(f.y, t.y);
+    if (round) {
+      const across = way(f.y * Math.sin(f.x * turn), t.y * Math.sin(t.x * turn)), up = way(f.y * Math.cos(f.x * turn), t.y * Math.cos(t.x * turn));
+      x = Math.atan2(across, up) / turn; y = Math.hypot(across, up);
+    }
+    return { row: t.row, x, y, ...((f0 || t0) && { y2: way(f0, t0) }), ...(t.w != null && { w: way(f.w ?? t.w, t.w) }) };
   });
 }
-/** `from` for a line that joins the points of two metrics: point for point in the order of the rows, which is the
- * line's own. It runs in no order along x, so there is no reading it at an x. A row the old line had none for starts
- * where the old line ended. */
-export function pairUp(from: XV[], to: XV[]): XV[] {
-  return to.map((t, i) => from[i] ?? from[from.length - 1] ?? t);
+
+/** Both ends of a morph from `from` to `n`, point for point. A line goes where its rows go: a row that both shapes have
+ * goes from its old place to its new one, as its dot, its bar and its label do, so they never part on the way. A row
+ * that only one of them has needs a place on the other:
+ *
+ *   in a plot     the place its x would have there, by where the rows about it went. That is on the other line, or past
+ *                 its end, at its own value. So a longer or a shorter range slides the line along whole, and what comes
+ *                 or goes does it past the side of the plot, where the stylesheet cuts it off.
+ *   down a list   none: a row takes its place at once, and its bar with it, so the line does too and only values move.
+ *   elsewhere     (about a centre, between two metrics, or where one row is all they share) the place of the row beside
+ *                 it: one that comes opens out of the row before it, and one that goes closes onto the row after.
+ *
+ * With no row in common there is nothing to follow. The old shape is then read at the new places, or, where a line runs
+ * in no order along x, point for point as they come. */
+export function paired(from: XV[], n: Pick<PathNode, 'points' | 'part'>): [XV[], XV[]] {
+  const to: XV[] = n.points, ordered = n.part === 'plot' || n.part === 'track';
+  // A point that is no row's is the end of an area's piece, where two lines cross (core's cut), and is known as the first
+  // or the last. Points that share a row, as the two ends of a rule may, are known by their order.
+  const known = (ps: XV[]) => { const by = new Map<string | number, XV>(ps.map((p, i) => [p.row ?? Math.sign(i), p])); return by.size === ps.length ? by : new Map(ps.map((p, i) => [i, p])); };
+  const was = known(from), is = known(to), kept = [...is.keys()].filter((k) => was.has(k)), a = kept.map((k) => was.get(k)!), b = kept.map((k) => is.get(k)!);
+  if (!kept.length) return [ordered ? resample(from, to) : to.map((t, i) => from[i] ?? from[from.length - 1] ?? t), to];
+  if (n.part === 'track') return [resample(a.map((p, i) => ({ ...p, x: b[i]!.x })), to), to];
+  const pairs: [XV, XV][] = [];
+  if (n.part === 'plot' && kept.length > 1 && [a, b].every((ps) => ps.every((p, i) => !i || p.x > ps[i - 1]!.x))) {
+    // An x of the one shape as the other has it: between the two rows about it, or on past the two at that end.
+    const across = (x: number, a: XV[], b: XV[]) => {
+      const at = a.findIndex((p) => p.x >= x), i = at < 0 ? a.length - 1 : Math.max(1, at), p = a[i - 1]!, q = b[i - 1]!;
+      return q.x + (b[i]!.x - q.x) * (x - p.x) / (a[i]!.x - p.x);
+    };
+    const onto = (p: XV, a: XV[], b: XV[], line: XV[]): XV => {
+      const x = across(p.x, a, b), on = x >= line[0]!.x && x <= line[line.length - 1]!.x;
+      return { ...(on ? resample(line, [{ x, y: 0 }])[0]! : { ...p, x }), row: p.row, ...(p.w != null && { w: across(p.x + p.w / 2, a, b) - across(p.x - p.w / 2, a, b) }) };
+    };
+    was.forEach((p, k) => pairs.push([p, is.get(k) ?? onto(p, a, b, to)]));
+    is.forEach((t, k) => { if (!was.has(k)) pairs.push([onto(t, b, a, from), t]); });
+    pairs.sort((m, n) => m[0].x - n[0].x);
+  } else {
+    // The rows that go, by the kept row each came after. Between two kept rows, the ones that come are before the ones that go.
+    const gone = new Map<string | number | undefined, XV[]>();
+    let last: string | number | undefined, before = a[0]!;
+    was.forEach((p, k) => { if (is.has(k)) last = k; else gone.set(last, (gone.get(last) ?? []).concat(p)); });
+    last = undefined;
+    const close = (onto: XV) => gone.get(last)?.forEach((p) => pairs.push([p, { ...onto, row: p.row }]));
+    is.forEach((t, k) => { const p = was.get(k); if (p) { close(t); before = p; last = k; } pairs.push([before, t]); });
+    close(b[b.length - 1]!);
+  }
+  return [pairs.map((m) => m[0]), pairs.map((m) => m[1])];
 }
 
 let turn = 0;
@@ -166,9 +215,7 @@ function playOnce(): void {
   batch.forEach(([, done], i) => { if (playing[i]!.length) over(playing[i]!).then(done); else done(); });
 }
 
-interface Morph { now: XV[]; from: XV[]; to: PathNode; frame: number; clock?: Animation | null | undefined }
-/** Whether a path joins the points of two metrics, and so moves across as well as up and down. */
-const free = (n: PathNode) => n.part === 'points';
+interface Morph { now: XV[]; from: XV[]; goal: XV[]; to: PathNode; frame: number; clock?: Animation | null | undefined }
 const morphs = new WeakMap<Element, Morph>();
 
 /** Set a path's shape. A new path, or one in a view that is not moving, takes it at once. A kept one goes there
@@ -180,11 +227,11 @@ export function morph(el: SVGElement, n: PathNode): void {
   if (!m || !el.closest('.uav[data-moving]')) {
     if (m?.frame) cancelAnimationFrame(m.frame);
     el.setAttribute('d', n.d ?? '');
-    morphs.set(el, { now: n.points, from: n.points, to: n, frame: 0 });
+    morphs.set(el, { now: n.points, from: n.points, goal: n.points, to: n, frame: 0 });
     return;
   }
   if (!m.frame && n.d === m.to.d) { m.to = n; return; }                  // at rest on this shape already: the same data again
-  m.from = free(n) ? pairUp(m.now, n.points) : resample(m.now, n.points); m.to = n; m.clock = undefined;
+  [m.from, m.goal] = paired(m.now, n); m.to = n; m.clock = undefined;
   el.style.setProperty('--uav-p', String(++turn));
   m.frame ||= requestAnimationFrame(() => step(el, m));
 }
@@ -192,7 +239,7 @@ function step(el: SVGElement, m: Morph): void {
   // The clock is found once for a morph. Asking each frame flushes style after the path before has been redrawn.
   if (m.clock === undefined) m.clock = transitions(el).find((t) => (t as CSSTransition).transitionProperty === '--uav-p') ?? null;
   const p = m.clock?.effect?.getComputedTiming().progress ?? 1;
-  m.now = mix(m.from, m.to.points, p, free(m.to));
+  m.now = p < 1 ? mix(m.from, m.goal, p, m.to.curve === 'radial') : m.to.points;
   el.setAttribute('d', (p < 1 ? pathD(m.now, m.to.curve, m.to.fill) : m.to.d) ?? '');
   m.frame = p < 1 ? requestAnimationFrame(() => step(el, m)) : 0;
 }

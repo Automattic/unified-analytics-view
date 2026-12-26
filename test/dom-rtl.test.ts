@@ -54,6 +54,11 @@ describe('right to left', () => {
     expect(DOTS_CSS).toMatch(/\.uav-glyphs \{[^}]*direction: ltr;/);
   });
 
+  it('stands the number where its line starts, at the right of its screen, and counts the unlit cells from there so that each lies under a lit one', () => {
+    expect(DOTS_CSS).toContain('.uav-glyph-run:dir(rtl) { justify-content: flex-end; }');
+    expect(DOTS_CSS).toContain('.uav-number:has(> b .uav-glyphs):dir(rtl)::before { inset-inline: auto 0; }');
+  });
+
   // The ruler's number: 60 wide after a pulse and its margins, 20 in all, on a line 200 wide that its delta fills.
   it('reads the number from where its line starts, so it is as wide read from the right as from the left', () => {
     const box = (left: number, width: number) => ({ left, right: left + width, width, top: 0, bottom: 40, height: 40 });

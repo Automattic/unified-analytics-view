@@ -103,9 +103,9 @@ const WHOLE = `round(down, 100% + ${SLACK}px, var(--uav-u))`;
  * from the right it stands, in the screen's (both registered in motion.ts, which is what lets them move). It leaves
  * whole, comes in at the far edge and stops where it began, a whole cell at a time. With reduced motion the pointer
  * shows the end of the number at once.
- * A number's characters run from left to right whichever way the page reads, so its screen is set that way.
- * ponytail: and so it stands at the left of its screen on a page that reads from the right. Set it from the right
- * there when a surface needs it.
+ * A number's characters run from left to right whichever way the page reads, so its screen is set that way. The number
+ * stands where its line starts, over its change and its note: on a page that reads from the right, at the right of the
+ * screen, and the unlit cells are counted from there, so that each still lies under a lit one.
  * The words stay in the document for a screen reader and for a copy, and are what shows where a shadow is not
  * drawn: under forced colours. There the screen goes wherever it stands, the middle of a circle among them, and the
  * unlit cells with it: they are a tint of the text's colour, and forced colours draw a tint whole. */
@@ -125,10 +125,12 @@ export const DOTS_CSS = `
 /* A cell of the screen is left clear on every side of what is set on it, so nothing is hard against its edge. */
 .uav-number:has(> b .uav-glyphs) { position: relative; isolation: isolate; padding: var(--uav-u); }
 .uav-number .uav-glyphs::before { content: none; }
+.uav-number:has(> b .uav-glyphs):dir(rtl)::before { inset-inline: auto 0; }
 .uav-number:has(> b .uav-glyphs) > span { line-height: calc(var(--uav-u) * ${DOT_LINES.delta}); }
 .uav-number:has(> b .uav-glyphs) > .uav-f-tick { line-height: calc(var(--uav-u) * ${DOT_LINES.note}); }
 .uav-number:has(> b .uav-glyphs) > b + span { margin-block-start: var(--uav-u); }
 .uav-glyph-run { display: flex; flex: none; min-inline-size: 100%; position: relative; left: round(to-zero, calc(var(--uav-e, 0) * 100%), var(--uav-u)); translate: round(to-zero, calc(var(--uav-s, 0) * -100%), var(--uav-u)) 0; }
+.uav-glyph-run:dir(rtl) { justify-content: flex-end; }
 @keyframes uav-run { 0%, 10% { --uav-s: 0; --uav-e: 0; } 55% { --uav-s: 1; --uav-e: 0; } 55.001% { --uav-s: 0; --uav-e: 1; } 100% { --uav-s: 0; --uav-e: 0; } }
 .uav-glyphs[data-over]:hover .uav-glyph-run { animation: uav-run 6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .uav-glyphs[data-over]:hover .uav-glyph-run { animation: none; --uav-s: 1; --uav-e: 1; } }

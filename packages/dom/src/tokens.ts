@@ -209,5 +209,19 @@ export const SELECTED = {
   stroke: `stroke: ${token('color-label')}; stroke-width: ${FRAME}; vector-effect: non-scaling-stroke;`,
 };
 
+/* Where a ramp says every value by a fill, a place with no value is an outline with nothing in it. Nothing is not a
+ * little: a faint fill beside the ramp's faint low end was read as its least step, most of all with no hue to tell the
+ * two apart. The line is the axis's colour set toward the ground. It is whole and not seen through, so it is one line
+ * where two regions share it. Core says which place it is: `seq.none`, on the layer `data` (dom.ts, `data-none`). What
+ * only stands for no value, the land under symbols and the cells a whole leaves over, keeps that paint as its fill. A
+ * rule that draws every mark in one paint draws these in it too (SPLIT_PLAIN, by `--uav-plain`). */
+const OUTLINE = `color-mix(in srgb, ${token('color-axis-x')} 40%, ${token('color-background')})`;
+export const NO_VALUE = {
+  /** A box: a cell, a bar, a dot, a swatch. Inside its edge, so it is as large as one with a fill. */
+  box: `background: var(--uav-plain, none); box-shadow: inset 0 0 0 ${token('stroke-width-rule')} var(--uav-plain, ${OUTLINE});`,
+  /** A shape in an SVG: its own edge. It is still there to be pointed at. */
+  stroke: `fill: transparent; stroke: ${OUTLINE};`,
+};
+
 /** The faces, as lengths the element works out once for the whole view (view.ts) and every part of it reads. */
 export const FACES = ['tick', 'label', 'value', 'display', 'display-small'] as const;

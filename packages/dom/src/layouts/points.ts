@@ -52,7 +52,7 @@ ${NOTE} { max-inline-size: ${NOTE_CUT}; }
 /* A note with no room over its point, at the top of the plot, stands under it: the measured pass says which (data-under). */
 .uav-point-labels span[data-under] { translate: calc(${ANCHOR.middle} + var(--uav-nudge, 0px)) calc(${em(CLEAR)} + ${DOT} / 2); }
 /* A rule at a value on x stands the height of the plot, and its label sits beside it at the top. */
-.uav-line[data-upright] { inset-block: 0; inset-inline: calc(var(--uav-x) * 100%) auto; inline-size: ${RULE}; block-size: auto; translate: -50%; --uav-rule-way: 0deg; }
+.uav-line[data-upright] { inset-block: 0; inset-inline: calc(var(--uav-x) * 100% - ${RULE} / 2) auto; inline-size: ${RULE}; block-size: auto; --uav-rule-way: 0deg; }
 .uav-refs span[data-upright] { inset-inline: calc(var(--uav-x) * 100%) auto; translate: 0.5em 0; padding: 0; max-inline-size: calc((1 - var(--uav-x)) * 100% - 0.5em); }
 .uav-refs span[data-upright][data-anchor="end"] { translate: calc(${ANCHOR.end} - 0.5em) 0; max-inline-size: calc(var(--uav-x) * 100% - 0.5em); }
 /* The key to sizes takes a row of its own under whatever else the body holds, and the view is that much taller for it. */

@@ -9,8 +9,8 @@ import type { CircleNode, CustomMark, FitRule, Part, PathNode, Row, SceneNode } 
  *
  * `x` is the dimension whose values are region keys: where a row is drawn is the shape whose id is its value. A
  * metric on `color` fills each region with a step of the sequential ramp, as a cell is filled, and a region the result
- * has no row for is `seq.none`. A metric on `size` stands a symbol at each region's centroid, in a dot's size steps.
- * One of the two, or both.
+ * has no row for is `seq.none`. A metric on `size` stands a symbol in the middle of each region's largest part, in a
+ * dot's size steps. One of the two, or both.
  *
  * A row whose value is no shape's id is not on the map: the map draws what it can, and a note under it says how many
  * rows it left out, in core's words and by the dimension's label. A row with no value there, null or empty, is one of them.
@@ -69,9 +69,22 @@ export function geoMark(shapes: Shapes, { name = 'geo', projection }: GeoOptions
   const flat = () => geoIdentity() as unknown as GeoProjection;
   const path = geoPath((projection ?? (shapes.planar ? flat() : geoEqualEarth())).fitWidth(BOX, all)).digits(shapes.planar ? 2 : 1);
   const height = path.bounds(all)[1][1], aspect = Math.round(BOX / height * 1000) / 1000;
-  // ponytail: a symbol stands at the centroid of the whole shape, which for a country with far-flung parts is not on
-  // its mainland. The centroid of its largest polygon, if that shows.
-  const regions = all.features.map((f) => { const [cx, cy] = path.centroid(f); return { id: f.id == null ? null : String(f.id), key: String(f.id ?? f.properties!.name), d: path(f), x: steady(cx / BOX), t: steady(1 - cy / height) }; }).filter((s) => s.d && Number.isFinite(s.x + s.t));
+  // Where a region's symbol and its label stand: the centroid of its largest part, as the map draws it. That of the
+  // whole is drawn off by parts that lie far away: with Guiana, France's stood in Spain. A part that is bent round
+  // another region, as Norway is, may have its centroid off it, and then it is the middle of the region's widest
+  // stretch at that height. So it is on the region's own land, whatever its shape.
+  const middle = (f: (typeof all.features)[number], d: string): [number, number] => {
+    const g = f.geometry, parts = g?.type === 'MultiPolygon' ? g.coordinates.map((coordinates) => ({ type: 'Polygon' as const, coordinates })) : [];
+    const areas = parts.map((p) => path.area(p)), [x, y] = path.centroid(parts[areas.indexOf(Math.max(...areas))] ?? f);
+    // Where the region's edge crosses that height, from left to right: into it and out of it, by turns.
+    const rings = d.split('M').slice(1).map((ring) => ring.replace('Z', '').split('L').map((p) => p.split(',').map(Number)));
+    const cuts = rings.flatMap((ring) => ring.flatMap(([bx, by], i) => { const [ax, ay] = ring.at(i - 1)!; return ay! > y !== by! > y ? [ax! + (bx! - ax!) * (y - ay!) / (by! - ay!)] : []; })).sort((a, b) => a - b);
+    const runs = cuts.flatMap((from, i) => (i % 2 ? [] : [[from, cuts[i + 1]!] as const]));
+    if (!runs.length || runs.some(([from, to]) => from <= x && x <= to)) return [x, y];
+    const [from, to] = runs.reduce((most, r) => (r[1] - r[0] > most[1] - most[0] ? r : most));
+    return [(from + to) / 2, y];
+  };
+  const regions = all.features.map((f) => { const d = path(f) ?? '', [x, y] = middle(f, d); return { id: f.id == null ? null : String(f.id), key: String(f.id ?? f.properties!.name), d, x: steady(x / BOX), t: steady(1 - y / height) }; }).filter((s) => s.d && Number.isFinite(s.x + s.t));
 
   return {
     rules,
@@ -117,7 +130,7 @@ export function geoMark(shapes: Shapes, { name = 'geo', projection }: GeoOptions
       return { nodes, rows: rows.map((r) => String(r[dim])), aspect, parts };
     },
 
-    // A region's place is where its symbol stands: the middle of its shape, in the map's box.
+    // A region's place is where its symbol stands: the middle of its largest part, in the map's box.
     places: () => (key) => { const s = regions.find((r) => r.id === key); return s ? { x: s.x, y: s.t } : null; },
 
   };

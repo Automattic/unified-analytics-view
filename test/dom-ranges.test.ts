@@ -20,6 +20,12 @@ describe('a row\'s segments in a plot', () => {
     expect(cartesian.css).toContain('inset-block-end: calc(min(var(--uav-t), var(--uav-t2)) * 100%);');
     expect(cartesian.css).toContain('.uav-ranges i[data-under] { z-index: -1; }');
   });
+  it('a stroke stands half its width before its value by its place, and not by a translate, which draws it across two px', () => {
+    const rules = Array.from(cartesian.css.matchAll(/(\.uav-(?:ranges i|line)[^{}]*)\{([^{}]*)\}/g), ([, of, says]) => ({ of: of!.trim(), says: says! }));
+    expect(rules.map((r) => r.of)).toEqual(expect.arrayContaining(['.uav-ranges i[data-upright]', '.uav-ranges i:not([data-upright])', '.uav-line[data-upright]']));
+    expect(rules.filter((r) => /\btranslate\b/.test(r.says)).map((r) => r.of)).toEqual([]);
+    for (const of of ['.uav-ranges i[data-upright]', '.uav-ranges i:not([data-upright])', '.uav-line[data-upright]']) expect(rules.find((r) => r.of === of)!.says, of).toMatch(/calc\(var\(--uav-[xt]\) \* 100% - .+ \/ 2\)/);
+  });
   it('every row of a box plot has one hit target, and of its medians alone', () => {
     const { scene } = of('box');
     expect(hitNodes(scene).map((n) => n.row)).toEqual(scene.rows);

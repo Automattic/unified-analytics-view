@@ -29,7 +29,8 @@ import { tip } from './tip.ts';
  *   gone       `data-thin`: given up, keeping its box, so the next measurement reads the same.
  *
  * A label cut or marked is said whole where the pointer is over it, on a tooltip chip (WHOLE), and wherever its datum
- * is named: the readout, the table.
+ * is named: the readout, the table. A list's row whose name is cut has a readout for it (keys.ts), which takes the
+ * chip's place: under a mouse, at a touch's first press and from the keyboard.
  *
  * In Figma the atom is `Plot label`, Text and the shared states, and its parents hold these as overrides: the axes,
  * Line ends, Point labels, Rule and Link / Column. */
@@ -145,20 +146,34 @@ export function settleFree(labels: HTMLElement[], read: (el: HTMLElement) => Lab
   });
 }
 
-/** A label is cut short where its words run past its box: by the measured pass, or by its parent's own cut. */
-const isCut = (el: HTMLElement): boolean => el.dataset.label === 'cut' || el.dataset.label === 'mark' || (getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1);
+/** How far words may run past their box and be whole all the same, in px: what a browser rounds a length by, and a little over. */
+const HAIR = 0.05;
+/** Whether a label is cut short, its words running past its box: by the measured pass, or by its parent's own cut. The
+ * two widths a browser gives for that are in whole px, and a name cut by less than one wears its ellipsis all the same,
+ * so where they say nothing the words are measured as they run. A label with no words has none to cut. */
+export function isCut(el: HTMLElement): boolean {
+  if (el.dataset.label === 'cut' || el.dataset.label === 'mark') return true;
+  if (getComputedStyle(el).textOverflow !== 'ellipsis') return false;
+  if (el.scrollWidth > el.clientWidth + 1) return true;
+  const words = document.createRange(); words.selectNodeContents(el);
+  const w = words.getBoundingClientRect(), box = el.getBoundingClientRect();
+  return w.width > 0 && (w.left < box.left - HAIR || w.right > box.right + HAIR);
+}
 
 const bound = new WeakSet<Element>();
 /** Say a label cut short whole where the pointer is over it, on a tooltip chip over it, inside the view: any label in
- * the body, whichever cut it. Bound once, on the body, which outlives every paint. */
+ * the body, whichever cut it, but one that its row's readout has just said. Bound once, on the body, which outlives
+ * every paint, and after the points are (keys.ts), so that the readout is up before this looks for it. */
 export function bindWhole(body: HTMLElement): void {
   if (bound.has(body)) return;
   bound.add(body);
   let chip: HTMLElement | null = null;
   const off = () => { chip?.remove(); chip = null; };
+  // A row's readout stands beside the row, as the chip would. A label on an axis stands apart from its point's readout.
+  const read = (el: HTMLElement) => !!el.closest('.uav-row') && !!body.closest('.uav')?.querySelector('.uav-readout:not([hidden])')?.textContent?.includes(el.textContent ?? '');
   body.addEventListener('pointerover', (e) => {
     const el = (e.target as Element | null)?.closest?.('span, b, text');
-    if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el)) { off(); return; }
+    if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el) || read(el)) { off(); return; }
     chip ??= tip(document.createElement('span'), 'axis');
     chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = el.textContent;
     body.append(chip);

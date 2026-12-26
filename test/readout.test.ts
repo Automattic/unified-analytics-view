@@ -48,8 +48,8 @@ describe('a companion the spec reads out', () => {
     expect(companions('pageviews', row, plan.layers)).toEqual([]);
     // A row that writes its value and not its rank has not said everything, so its readout shows.
     const seventh = { page: '/a', pageviews: 300, 'pageviews@previous': 400, 'pageviews@rank': 7 };
-    expect(written('/a300400', seventh, q, catalog, plan.layers)).toBe(true);
-    expect(written('/a300400', seventh, q, catalog, plan.layers, undefined, plan.readout)).toBe(false);
+    expect(written(['/a', '300', '400'], seventh, q, catalog, plan.layers)).toBe(true);
+    expect(written(['/a', '300', '400'], seventh, q, catalog, plan.layers, undefined, plan.readout)).toBe(false);
   });
   it('is written in a row\'s cell as it is said: in its metric\'s unit where the catalog has no entry for it', () => {
     // A rank with no entry of its own is in its metric's unit (Decided 35), and was drawn bare ("2") while it was said "rank $2".

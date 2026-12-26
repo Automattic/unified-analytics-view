@@ -178,11 +178,17 @@ describe('the frame of what is selected', () => {
 });
 
 describe('the readout', () => {
-  // A row that says its value has said what the readout would. A mark read against an axis has said no number.
-  it('waits to appear only where a row says its own value', () => {
+  // A row that says its value has said what the readout would. A mark read against an axis has said no number, and a
+  // row whose name is cut short has not said what its value is of.
+  it('waits to appear only where a row says its own value, and its name whole', () => {
     expect(css).toContain('.uav:has(.uav-row > .uav-f-value) > .uav-readout { transition: visibility 0s var(--ua-charts-motion-delay-tooltip, 500ms); }');
     expect(css).toContain('@starting-style { .uav:has(.uav-row > .uav-f-value) > .uav-readout { visibility: hidden; } }');
+    expect(css).toContain('.uav:has(.uav-row > .uav-f-value) > .uav-readout[data-cut] { transition: none; }');
     expect(new Set(css.match(/[^\n}]*\.uav-readout \{ transition:/g)).size).toBe(1);
+  });
+  // A long URL is one word to a browser: without this it runs off the chip, and off a phone's screen.
+  it('breaks a name that has nowhere to break rather than let it run off the chip', () => {
+    expect(css.match(/\n\.uav-readout \{[^}]*\}/)?.[0]).toContain('overflow-wrap: break-word');
   });
 });
 

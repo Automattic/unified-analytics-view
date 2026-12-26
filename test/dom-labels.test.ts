@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { settleFree, settleLine, settleStack } from '../packages/dom/src/chrome/label.ts';
-import { bindWhole } from '../packages/dom/src/chrome/label.ts';
+import { bindWhole, isCut } from '../packages/dom/src/chrome/label.ts';
 
 // The element's half of the rules every label gives way by (core's labels.ts): what the measured pass writes of what
 // core settled, read off sizes it is handed. This document lays nothing out, so each label is given its sizes, and how
@@ -73,5 +73,45 @@ describe('a label cut short', () => {
     whole.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
     expect(body.querySelector('.uav-whole')).toBeNull();
     body.remove();
+  });
+  it('gives the chip up to its row\'s readout, where that is up and says it, and keeps it for words the readout has not', () => {
+    const div = (cls: string, ...inside: HTMLElement[]) => { const el = document.createElement('div'); el.className = cls; el.append(...inside); return el; };
+    const name = label('/blog/analytics-without-cookies', 186), leaves = label('0 0 1 1 2 3 3 4', 90), tick = label('/blog/analytics-without-cookies', 186), readout = div('uav-readout');
+    for (const el of [name, leaves, tick]) el.dataset.label = 'cut';
+    const body = div('uav-body', div('uav-row', name, leaves), div('uav-x-axis', tick)), fig = div('uav', body, readout), chip = (el: HTMLElement) => { el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); return body.querySelector('.uav-whole')?.textContent; };
+    document.body.append(fig); bindWhole(body);
+    readout.textContent = name.textContent + ': Page views 455';
+    expect(chip(name)).toBeUndefined();
+    expect(chip(leaves)).toBe(leaves.textContent);
+    // A label on an axis stands apart from its point, where the readout is: it keeps its own chip.
+    expect(chip(tick)).toBe(tick.textContent);
+    readout.hidden = true;
+    expect(chip(name)).toBe(name.textContent);
+    fig.remove();
+  });
+  it('is one whose words run past its box by less than a px as well, which its scroll width does not say', () => {
+    const el = label('/blog/analytics-without-cookies', 187), range = Range.prototype.getBoundingClientRect;
+    Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 187 });
+    let right = 187;
+    Range.prototype.getBoundingClientRect = () => ({ left: 0, right, width: right }) as DOMRect;
+    document.body.append(el);
+    try {
+      expect(isCut(el)).toBe(false);
+      right = 187.4;
+      expect(isCut(el)).toBe(false);                                       // it runs on past its box, and nothing cuts it there
+      el.style.textOverflow = 'ellipsis';
+      expect(isCut(el)).toBe(true);
+      right = 187;
+      expect(isCut(el)).toBe(false);
+    } finally { Range.prototype.getBoundingClientRect = range; el.remove(); }
+  });
+  it('is none with no words to cut, such as the legend entry of a series whose name is empty', () => {
+    // A range over nothing is a box of nothing at the page's corner, which is off to the left of any label.
+    const el = label('', 40);
+    el.style.textOverflow = 'ellipsis'; Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => 40 });
+    Object.defineProperty(el, 'getBoundingClientRect', { configurable: true, value: () => ({ left: 120, right: 160, width: 40 }) });
+    document.body.append(el);
+    expect(isCut(el)).toBe(false);
+    el.remove();
   });
 });

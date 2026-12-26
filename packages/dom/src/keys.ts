@@ -1,6 +1,7 @@
 import { POINT_INSET, formats, holds, layerKeys, metricOf, most, notesOf, partialNote, rowKeys, unitsOf, whereOf, type Catalog, type Formats, type Layer, type Query, type RectNode, type Result, type Row, type Scene, type Gesture, type Where } from '@unified-analytics/core';
 import { attr, ensure, paintVar, prop } from './dom.ts';
 import { centred, say, tip as chip } from './chrome/tip.ts';
+import { isCut } from './chrome/label.ts';
 import { apart } from './measure.ts';
 import { FOCUS, HOVER, SELECTED, token } from './tokens.ts';
 import { SWATCH, swatch as swatchOf } from './chrome/swatch.ts';
@@ -101,14 +102,24 @@ export function readout(row: Row, q: Query, catalog: Catalog, layers: Layer[], F
   return dims ? dims + ': ' + values : values;
 }
 
-/** Whether a row's own words already say every value its readout would: each metric's, the period before where the
- * query compares, and what the engine sent with it. Such a row has no readout to show: it would be the row again.
- * ponytail: by the values alone. A label cut short for room is not counted as unsaid; the table has it whole. */
-export function written(shown: string, row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): boolean {
-  return q.metrics.every((m) => {
+/** Whether a row's own words already say all its readout would: its name, and every value, each metric's, the period
+ * before where the query compares, and what the engine sent with it. Such a row has no readout to show: it would be the
+ * row again. `cells` is the words of each cell a reader can read there (cellsOf). A cell says one thing: a value is not
+ * said by another cell that happens to read the same, nor by one that has it among its digits. */
+export function written(cells: readonly string[], row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): boolean {
+  const left = [...cells], said = (words: string) => { const i = left.indexOf(words); if (i >= 0) left.splice(i, 1); return i >= 0; };
+  return (q.by || []).every((d) => said(dimName(row, d, catalog, F))) && q.metrics.every((m) => {
     const def = catalog.metrics[m]!, prev = q.compare === 'previous' && row[m + '@previous'] != null ? [m + '@previous'] : [];
-    return [m, ...prev, ...companions(m, row, layers, also).filter((f) => row[f] != null)].every((f) => shown.includes(F.value(row[f] as number | null, metricOf(catalog, f) ?? def)));
+    return [m, ...prev, ...companions(m, row, layers, also).filter((f) => row[f] != null)].every((f) => said(F.value(row[f] as number | null, metricOf(catalog, f) ?? def)));
   });
+}
+
+/** A row of a list as a reader has it: the words of each cell that can be read, and the cells that cannot, one cut
+ * short and one given up for room, which are both in the page all the same. Null for a point that is no row of a list. */
+function cellsOf(point: Element): { words: string[]; cut: HTMLElement[] } | null {
+  if (!point.classList?.contains('uav-row')) return null;
+  const cells = Array.from(point.querySelectorAll('span')), cut = cells.filter(isCut);
+  return { words: cells.filter((c) => !cut.includes(c)).map((c) => c.textContent ?? ''), cut };
 }
 
 /** What the readout says for one point of a split plot, from the rows there: the x value, each metric with the
@@ -284,9 +295,10 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
 .uav-row${IS.hover} { ${HOVER.row} }
 /* A point of a line with no dot drawn on it has no paint to bring out, so the pointer's is ringed. */
 .uav-points i[data-bare]${IS.hover} { ${HOVER.around} }
-/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. It stands
+/* The readout is a tooltip chip at a point (chrome/tip.ts), as wide as its words up to a width of its own. A name with
+ * nowhere to break, a long URL's, breaks where it must and is never let run off the chip. It stands
  * over a plot raised for its crosshair (below), which it may be shown with, where it is not in the top layer. */
-.uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); }
+.uav-readout { z-index: 3; left: 0; top: 0; inline-size: max-content; max-inline-size: min(40em, 100%); overflow-wrap: break-word; }
 /* At a point of a split plot it is a head and a line to each series: a swatch of its paint, its name, and its value at the end. */
 .uav-readout[data-lines] { display: grid; grid-template-columns: ${em(SWATCH.readout)} minmax(0, 1fr) auto; column-gap: 0.5em; align-items: center; min-inline-size: min(20em, 100%); }
 .uav-readout[data-lines] > b { grid-column: 1 / -1; font-weight: inherit; }
@@ -312,9 +324,12 @@ svg[data-hits] path${IS.focus} { ${FOCUS.stroke} }
  * does, and is not in the way of the list. A mark that is read against an axis, a ramp or a legend says no number, so
  * its readout comes at once. It waits only to appear: once it is up it follows the pointer or the keys from row to
  * row, and it is hidden again by leaving. The words a screen reader is given do not wait.
- * The readout is taken out with \`hidden\`, so its first style is where the wait starts from. */
+ * The readout is taken out with \`hidden\`, so its first style is where the wait starts from. A row whose name is cut
+ * short has not said what its value is of, so its readout (\`data-cut\`, #show) does not wait, and one that is waiting
+ * as the pointer or the keys come to such a row waits no longer. */
 .uav:has(.uav-row > .uav-f-value) > .uav-readout { transition: visibility 0s ${token('motion-delay-tooltip')}; }
 @starting-style { .uav:has(.uav-row > .uav-f-value) > .uav-readout { visibility: hidden; } }
+.uav:has(.uav-row > .uav-f-value) > .uav-readout[data-cut] { transition: none; }
 :is(.uav-hits, .uav-drag) { position: absolute; inset: 0; }
 .uav-body[data-scale="point"] :is(.uav-hits, .uav-drag) { inset-inline: ${POINT_INSET}em; }
 :is(.uav-hits, .uav-drag) i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--uav-x) * 100%); inline-size: calc(var(--uav-w) * 100%); }
@@ -465,6 +480,8 @@ export class Keys {
   // At each point of a plot split into series painted apart, the readout's lines, and the paint of each series.
   #lines: (ReturnType<typeof readoutLines> | null)[] = []; #paints = new Map<string, string>();
   #at: string | null = null;
+  /** The words of the held row that could be read when its readout was last decided, where it is a row of a list. */
+  #words: string | undefined;
   // What the host keeps selected: a filter, and every atom whose rows all hold it is marked. The element only proposes one (#activate).
   #selected: Where | null = null;
   // The dimension a series is a value of, whether or not a point has series to step through.
@@ -767,6 +784,10 @@ export class Keys {
       this.#call(el, !on ? undefined : pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i], pair);
       if (!on) attr(el, 'aria-selected', null);
     }
+    // What a held row can say for itself goes by its room, which the pass has just settled: a name that is cut there
+    // now, or whole again, has its readout decided again, with no move of the pointer or the keys to ask for it.
+    const at = this.#at == null ? undefined : [...shown].find((el) => el.getAttribute('data-row') === this.#at), cells = at && cellsOf(at);
+    if (cells && cells.words.join('\n') !== this.#words) this.#show(this.#at, this.#series);
     this.#say();
   }
 
@@ -815,9 +836,11 @@ export class Keys {
     if (this.#order.length && box) for (const el of Array.from(box.children)) this.#call(el, el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')], el === point ? pair : undefined);
     // With no point held, each has its own name again: the one a series was chosen in gives that series' up.
     if (!point || cross) return;
-    // A row that has every value in writing is its own readout. The option's name above still says it to a screen reader.
-    const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]);
-    if (row && (point as Element).classList?.contains('uav-row') && written((point as Element).textContent ?? '', row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
+    // A row that has its name and every value in writing is its own readout. The option's name above still says it to a screen reader.
+    const row = pair ?? (this.#order.length ? undefined : this.#rows[i]?.[0]), cells = cellsOf(point);
+    this.#words = cells?.words.join('\n');
+    if (row && cells && written(cells.words, row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
+    tip.toggleAttribute('data-cut', !!cells?.cut.some((c) => c.classList.contains('uav-f-label') && says.includes(c.textContent ?? '')));
     const lines = pair ? null : this.#lines[i];
     say(tip, !lines ? says : [el('b', lines.head), ...lines.lines.flatMap((l) => {
       const swatch = document.createElement('i'); swatchOf(swatch, 'readout');

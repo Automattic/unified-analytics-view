@@ -171,7 +171,8 @@ Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one
 - **Statistics come the same way:** `metric@p25`, `metric@lower`, `metric@running`, `metric@rank`, and `dimension@end` for a bin. Core computes none. A query cannot yet ask for one by name.
 - **A value is a finite number or null.** `NaN`, an infinity or a string is refused, by field and row.
 - **A total may be null.** It is written as a dash, no change is said of it, and a share view says each value in place of its percentage.
-- **`partial: true`** marks an unfinished bucket, and **`meta.empty: true`** a period with no data.
+- **`partial: true`** marks an incomplete bucket: the last one, still filling, or a first one the range starts inside. A value of it is followed by "so far", and by "partial" where a whole bucket comes after it in time, since that one will fill no further.
+- **`meta.empty: true`** marks a period with no data.
 - **A spec may be drawn against an answer that already exists.** It names metrics that answer has, and its `by`, `range` and `compare` are the answer's.
 
 The fixture engine (`packages/fixtures`) has three data states, `typical`, `no-prior` and `empty`. It answers `where` from the pairs it makes, within limits it names.
@@ -622,7 +623,7 @@ A preset is a saved fragment of a spec with slots filled from the query: `$metri
 
 **The language is where the view lands** (Decided 67). A container says it with its rules: `rules.locale`, a BCP 47 tag such as `de` or `pt-BR`. A tag the machine has no data for is refused. Every number, date and country's name a view says is then in that locale: in its sentence, its scene, its readout and its table. In a browser, where its rules name none, the element speaks the page's own language: the nearest `lang` at or above it, its own among them, through any shadow root (Decided 69). With neither, or a page in a language the machine has no data for, a view is in English. The machine's own language is never asked. A spec never says a locale, as it never says a size. What the engine sent as a value (a page's path, a bin's ends) and what an author wrote (a layer's `label`) are said as they came, and a time is said as it was written, with no zone asked, in any locale.
 
-**Its own words are one table** (Decided 68): 51 short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
+**Its own words are one table** (Decided 68): short templates, `WORDS` in `packages/core/src/words.ts`, for what a view says that is neither the catalog's, the engine's nor the author's: "No data", "last {count} days", "Top: {name}", the clauses of the sentence. A container hands its own with its rules, as `rules.words`: any of them, and English is said for the rest.
 
 ```json
 { "locale": "de", "words": { "noData": "Keine Daten", "lastDays": { "one": "letzten Tag", "other": "letzten {count} Tagen" } } }

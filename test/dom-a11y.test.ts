@@ -5,6 +5,8 @@ import { catalog, moreSamples, runQuery, samples } from '@unified-analytics/fixt
 import { registerPartitionPainter } from '@unified-analytics/partition/dom';
 import type { Spec, Where } from '@unified-analytics/core';
 import { DOTS_CSS } from '../packages/dom/src/dots.ts';
+import { adapt, type ApiResult } from '@unified-analytics/spacefast';
+import trends from './fixtures/spacefast/trends.response.json';
 
 // What a view owes a reader who does not see it or does not point at it, where a document with no layout can hold it
 // (docs/accessibility-audit.md). This document lays nothing out, so everything in it is given a box: a point with no
@@ -52,6 +54,48 @@ describe('what is selected, said', () => {
     expect(said(null)).toEqual(plain);
     // Only an option is named: what is not on show is its holder's picture.
     for (const el of holder.querySelectorAll('[role="presentation"]')) expect(el.hasAttribute('aria-label')).toBe(false);
+    view.remove();
+  });
+});
+
+describe('a range that starts inside a bucket, said', () => {
+  // The first bucket's rows are incomplete as the last one's are, which is how Spacefast's API answers for 30 days.
+  const began = (name: string, time: string) => {
+    const spec = all[name]!.spec as Spec, typical = runQuery(spec.query, 'typical'), first = typical.rows.map((r) => String(r[time])).sort()[0];
+    return { spec, catalog, result: { ...typical, rows: typical.rows.map((r) => (r[time] === first ? { ...r, partial: true } : r)) } };
+  };
+  const options = (view: UaView) => [...view.shadowRoot!.querySelectorAll('[data-hits] > [role="option"]')].map((o) => o.getAttribute('aria-label')!);
+  const press = (view: UaView, ...keys: string[]) => keys.forEach((key) => view.shadowRoot!.querySelector('[data-hits]')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+  it('is partial at its first point and so far at its last, in the point\'s name and under the crosshair', async () => {
+    const view = await drawn(began('trend', 'date.day')), names = options(view), cross = () => [...view.shadowRoot!.querySelectorAll('.uav-cross-y')].map((el) => el.textContent);
+    expect([names[0], names[1], names.at(-1)]).toEqual(['Sep 8: Visitors 416 partial, previous period 370', expect.not.stringMatching(/partial|so far/), 'Oct 5: Visitors 175 so far, previous period 405']);
+    press(view, 'ArrowRight');
+    expect(cross()).toContain('416 partial');
+    expect(cross()).toContain('370');                                      // the period before is whole there
+    view.remove();
+  });
+  it('is so of an answer Spacefast\'s API gave for 30 days, which starts inside a day and ends in one still filling', async () => {
+    const { query, result, catalog } = adapt(trends.data.results.find((a) => a.id === 'traffic') as unknown as ApiResult);
+    const view = await drawn({ spec: { spec: 'view/0', use: 'line', query }, result, catalog }), names = options(view);
+    expect([names[0], names.at(-1)]).toEqual(['Sep 7: Page views 108 partial; Visitors 83 partial; Bot traffic 10 partial', 'Oct 7: Page views 337 so far; Visitors 209 so far; Bot traffic 30 so far']);
+    expect(names.slice(1, -1).join()).not.toMatch(/partial|so far/);
+    view.remove();
+  });
+  it('is said the same of a point of several series, and of one series chosen there', async () => {
+    const view = await drawn(began('stacked', 'date.day')), root = view.shadowRoot!;
+    expect(options(view)[0]).toBe('Sep 8: Visitors 416 partial (Desktop 217, Mobile 173, Tablet 26)');
+    expect(options(view).at(-1)).toMatch(/^Oct 5: Visitors \d+ so far \(/);
+    press(view, 'ArrowRight');
+    expect(root.querySelector('.uav-readout')!.textContent).toContain('Sep 8: Visitors 416 partial');
+    press(view, 'ArrowUp');
+    expect(options(view)[0]).toBe('Sep 8, Desktop: Visitors 217 partial');
+    expect(root.querySelector('.uav-readout')!.textContent).toContain('217 partial');
+    view.remove();
+  });
+  it('is said the same of a cell of a grid', async () => {
+    const view = await drawn(began('calendar', 'date.week')), cells = [...view.shadowRoot!.querySelectorAll('[role="gridcell"]')].map((c) => c.getAttribute('aria-label')!);
+    expect(cells.filter((c) => c.endsWith(' partial')).length).toBeGreaterThan(0);
+    expect(cells.filter((c) => c.endsWith(' so far'))).toEqual([]);
     view.remove();
   });
 });

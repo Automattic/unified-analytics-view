@@ -1,4 +1,4 @@
-import { POINT_INSET, formats, holds, layerKeys, metricOf, most, notesOf, partialNote, rowKeys, unitsOf, whereOf, type Catalog, type Formats, type Layer, type Query, type RectNode, type Result, type Row, type Scene, type Gesture, type Where } from '@unified-analytics/core';
+import { POINT_INSET, endedIn, formats, holds, layerKeys, metricOf, most, notesOf, partialNote, rowKeys, unitsOf, whereOf, type Catalog, type Formats, type Layer, type Query, type RectNode, type Result, type Row, type Scene, type Gesture, type Where } from '@unified-analytics/core';
 import { attr, ensure, paintVar, prop } from './dom.ts';
 import { centred, say, tip as chip } from './chrome/tip.ts';
 import { apart } from './measure.ts';
@@ -82,14 +82,19 @@ export function dimName(row: Row, d: string, catalog: Catalog, F: Formats = form
  * in the name a screen reader has for its point, under the crosshair and in the table. So it is never drawn only. */
 export const noted = (name: string, row: Row | undefined, layers: Layer[], catalog: Catalog): string => (row ? [name, ...notesOf(layers, catalog, row)].join(', ') : name);
 
+/** Whether a row's incomplete bucket is over, as core's `endedIn` says it of the answer the row is of. A row said with
+ * no answer in hand is taken to be filling. */
+type Ended = (row: Row) => boolean;
+const FILLING: Ended = () => false;
+
 /** What the readout says for one row of the result, in the catalog's formats: the dimension value, each metric
- * (marked when its bucket is unfinished), its comparison if the row has one, and each companion of it that a layer
+ * (marked when its bucket is incomplete), its comparison if the row has one, and each companion of it that a layer
  * encodes or the spec names (`also`), under its suffix: what a range or a tick is drawn from is said as well as shown.
  * A metric no layer draws is said as any other is: what is read out and never drawn is one more of the query's. */
-export function readout(row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): string {
+export function readout(row: Row, q: Query, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = [], ended: Ended = FILLING): string {
   // Two bins are each named by their dimension as well: two bare ranges do not say which is which.
   const both = (q.by || []).filter((d) => row[d + '@end'] != null).length > 1;
-  const names = (q.by || []).map((d) => (both && row[d + '@end'] != null ? catalog.dimensions[d]!.label + ' ' : '') + dimName(row, d, catalog, F)).join(', '), partial = partialNote(row, F);
+  const names = (q.by || []).map((d) => (both && row[d + '@end'] != null ? catalog.dimensions[d]!.label + ' ' : '') + dimName(row, d, catalog, F)).join(', '), partial = partialNote(row, F, ended(row));
   const dims = names && noted(names, row, layers, catalog);
   // Never a row of dashes: a row with nothing to say, no value, no period before and no companion, says so in words.
   if (!q.metrics.some((m) => saidOf(m, row, q, layers, also).length)) return (dims ? dims + ': ' : '') + F.say('noData');
@@ -117,8 +122,8 @@ export function written(shown: string, row: Row, q: Query, catalog: Catalog, lay
  * of the engine's rows, as the prose's leader is.
  * ponytail: no companion is said of a point of several series, drawn or read out. A series chosen there says its own
  * (readout). Each series' line can say them when a split view is read for them unchosen. */
-export function readoutAt(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, split: string, mass = false, F: Formats = formats(), layers: Layer[] = []): string {
-  const of = catalog.dimensions[split]!, { name, metrics } = headAt(rows, total, q, catalog, x, F, layers);
+export function readoutAt(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, split: string, mass = false, F: Formats = formats(), layers: Layer[] = [], ended: Ended = FILLING): string {
+  const of = catalog.dimensions[split]!, { name, metrics } = headAt(rows, total, q, catalog, x, F, layers, ended);
   return name + ': ' + q.metrics.map((m, i) => {
     // A series with no value here says so in words, as a row's readout does, and never with a dash.
     const def = catalog.metrics[m]!, said = (r: Row) => F.dimension(r[split], of) + ' ' + (r[m] == null ? F.say('noDataOf') : F.value(r[m] as number, def));
@@ -129,8 +134,8 @@ export function readoutAt(rows: Row[], total: Row | undefined, q: Query, catalog
 
 /** What a point of a split plot is called, and each metric there with the engine's total for the point where the result
  * has one: the head of its readout, in words (readoutAt) and as drawn (readoutLines). */
-function headAt(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, F: Formats, layers: Layer[]): { name: string; metrics: string[] } {
-  const first = rows[0] ?? {}, partial = partialNote(first, F);
+function headAt(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, F: Formats, layers: Layer[], ended: Ended): { name: string; metrics: string[] } {
+  const first = rows[0] ?? {}, partial = partialNote(first, F, ended(first));
   return {
     name: noted(F.dimension(first[x], catalog.dimensions[x]!), rows[0], layers, catalog),
     metrics: q.metrics.map((m) => { const def = catalog.metrics[m]!; return def.label + (total ? ' ' + F.value(total[m] as number | null, def) + (partial && ' ' + partial) : ''); }),
@@ -141,8 +146,8 @@ function headAt(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog,
  * total there, and a line to each series, its name and its value, which the readout sets beside a swatch of the
  * series' paint. readoutAt() says the same in words, for the point's name. More than one metric: each line has
  * their values in the head's order. */
-export function readoutLines(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, split: string, F: Formats = formats(), layers: Layer[] = []): { head: string; lines: { series: string; name: string; value: string }[] } {
-  const of = catalog.dimensions[split]!, { name, metrics } = headAt(rows, total, q, catalog, x, F, layers), head = name + ': ' + metrics.join('; ');
+export function readoutLines(rows: Row[], total: Row | undefined, q: Query, catalog: Catalog, x: string, split: string, F: Formats = formats(), layers: Layer[] = [], ended: Ended = FILLING): { head: string; lines: { series: string; name: string; value: string }[] } {
+  const of = catalog.dimensions[split]!, { name, metrics } = headAt(rows, total, q, catalog, x, F, layers, ended), head = name + ': ' + metrics.join('; ');
   return { head, lines: rows.map((r) => ({ series: String(r[split]), name: F.dimension(r[split], of), value: q.metrics.every((m) => r[m] == null) ? F.say('noData') : q.metrics.map((m) => F.value(r[m] as number | null, catalog.metrics[m]!)).join(', ') })) };
 }
 
@@ -168,7 +173,7 @@ export interface CrossMark { t: number; text: string; side: 0 | 1; role?: string
  * the scene set it. A line is read against the axes, so these are what a crosshair says on them. A filled area says
  * nothing of its own, and neither does a bar or a dot, which wears the outline and keeps the readout.
  * `rows` are the result's at each point, as rowsAt() gives them, and `split` the dimension a split plot's series are of. */
-export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog: Catalog, split?: string, F: Formats = formats()): Map<string, CrossMark[]> {
+export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog: Catalog, split?: string, F: Formats = formats(), ended: Ended = FILLING): Map<string, CrossMark[]> {
   const out = new Map<string, CrossMark[]>(), keys = scene.rows ?? [];
   if (scene.layout !== 'cartesian') return out;
   const ids = layerKeys(layers), units = unitsOf(catalog, layers), seen = new Set<string>();
@@ -184,7 +189,7 @@ export function crossMarks(scene: Scene, layers: Layer[], rows: Row[][], catalog
         const at = rows[keys.indexOf(p.row)] ?? [], row = n.series == null ? at[0] : at.find((r) => String(r[split!]) === n.series), id = li + ':' + (n.series ?? '') + ':' + p.row;
         if (row?.[field] == null || seen.has(id)) continue;
         seen.add(id);
-        const partial = prev ? '' : partialNote(row, F);
+        const partial = prev ? '' : partialNote(row, F, ended(row));
         out.set(p.row, (out.get(p.row) ?? []).concat({ t: p.y, text: F.value(row[field] as number, def) + (partial && ' ' + partial), side, field, ...(n.role && { role: n.role }), ...(n.series != null && { series: n.series }) }));
       }
     }
@@ -470,7 +475,7 @@ export class Keys {
   // The dimension a series is a value of, whether or not a point has series to step through.
   #of: string | undefined;
   // The series of a split plot, the one chosen at the point, and what a readout of one needs.
-  #order: string[] = []; #series: string | null = null; #split: string | undefined; #q: Query | null = null; #catalog: Catalog | null = null; #layers: Layer[] = []; #F: Formats = formats(); #also: readonly string[] = [];
+  #order: string[] = []; #series: string | null = null; #split: string | undefined; #q: Query | null = null; #catalog: Catalog | null = null; #layers: Layer[] = []; #F: Formats = formats(); #also: readonly string[] = []; #ended = FILLING;
   // How the chosen point was chosen. Each has its own look, and a paint keeps the one it found.
   #how: 'keys' | 'pointer' = 'pointer';
   // What a crosshair says at each row of a plot of lines, the dimension on x, and the crosshair once one is drawn.
@@ -655,14 +660,15 @@ export class Keys {
 
   /** After each paint: name the points the layout made, and keep the chosen one if it is still there. */
   paint(scene: Scene, q: Query, result: Result, catalog: Catalog, layers: Layer[], F: Formats = formats(), also: readonly string[] = []): void {
-    this.#F = F; this.#also = also;
+    const ended = endedIn(q, result, catalog);
+    this.#F = F; this.#also = also; this.#ended = ended;
     // A point of a plot of points is one row whatever colours it, so it is read as a row, and has no series to step through.
     const found = rowsAt(scene, q, result), { rows, x } = found, split = scene.parts?.includes('points') ? undefined : found.split, totals = (x != null && split != null && result.totalsBy?.[x]) || [];
     this.#of = found.split; this.#keys = scene.rows ?? []; this.#rows = rows; this.#order = split == null ? [] : scene.series ?? scene.detail ?? []; this.#split = split; this.#q = q; this.#catalog = catalog; this.#layers = layers;
-    this.#x = x; this.#cross = crossMarks(scene, layers, rows, catalog, split, F);
-    this.#says = this.#keys.map((k, i) => (split == null ? readout(rows[i]![0] ?? {}, q, catalog, layers, F, also) : readoutAt(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, !scene.series, F, layers)));
+    this.#x = x; this.#cross = crossMarks(scene, layers, rows, catalog, split, F, ended);
+    this.#says = this.#keys.map((k, i) => (split == null ? readout(rows[i]![0] ?? {}, q, catalog, layers, F, also, ended) : readoutAt(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, !scene.series, F, layers, ended)));
     // A mass is in one paint, so it is said in words alone (readoutAt). Series painted apart each have a line and a swatch.
-    this.#lines = this.#keys.map((k, i) => (split == null || !scene.series ? null : readoutLines(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, F, layers)));
+    this.#lines = this.#keys.map((k, i) => (split == null || !scene.series ? null : readoutLines(rows[i]!, totals.find((t) => String(t[x!]) === k), q, catalog, x!, split, F, layers, ended)));
     this.#paints = split == null || !scene.series ? new Map() : new Map(scene.nodes.filter((n) => n.series != null && n.layer === 'data').reverse().map((n) => [n.series!, n.paint]));
     // A series painted apart has a key, and is chosen by it where a filter can say it: by the row's own value of the split.
     const of = found.split;
@@ -764,7 +770,7 @@ export class Keys {
       attr(el, 'role', on ? 'option' : 'presentation'); attr(el, 'id', on ? 'hit-' + i : null);
       // The point a series is chosen in keeps that series' name (#show), which a pass that only measured must not take.
       const pair = on && el.getAttribute('data-row') === this.#at ? this.#pair(i) : undefined;
-      this.#call(el, !on ? undefined : pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i], pair);
+      this.#call(el, !on ? undefined : pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also, this.#ended) : this.#says[i], pair);
       if (!on) attr(el, 'aria-selected', null);
     }
     this.#say();
@@ -809,7 +815,7 @@ export class Keys {
     const cross = marks.length > 0 && (!at || this.#q!.metrics.flatMap((m) => saidOf(m, at, this.#q!, this.#layers, this.#also)).every((f) => drawn.has(f)));
     if (!point || cross) hideReadout(tip);
     this.#drawCross(point, marks, how);
-    const says = pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also) : this.#says[i] ?? '';
+    const says = pair ? readout(pair, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also, this.#ended) : this.#says[i] ?? '';
     // The option is named by what is read out, so a series chosen inside it is announced as it is shown.
     // ponytail: the name of the option in focus changes under it. Whether a screen reader says so is not checked.
     if (this.#order.length && box) for (const el of Array.from(box.children)) this.#call(el, el === point ? says : this.#says[this.#keys.indexOf(el.getAttribute('data-row') ?? '')], el === point ? pair : undefined);

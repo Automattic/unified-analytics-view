@@ -93,9 +93,10 @@ export function filterSaid(where: Where | undefined, catalog: Catalog, F: Format
   }).join(F.say('and'));
 }
 
-/** What follows a value from the unfinished bucket, as in "Visitors 175 so far". Empty for a finished one, so it also answers whether the row is partial. */
-export function partialNote(row: Row, F: Formats = formats()): string {
-  return row.partial ? F.say('soFar') : '';
+/** What follows a value from an incomplete bucket: "Visitors 175 so far" of one still filling, and "Visitors 83 partial"
+ * of one that has `ended` (scene.ts, `endedIn`). Empty for a whole one, so it also answers whether the row is partial. */
+export function partialNote(row: Row, F: Formats = formats(), ended = false): string {
+  return row.partial ? F.say(ended ? 'partial' : 'soFar') : '';
 }
 /** The note an answer carries where its last bucket is unfinished, by the granularity of its buckets: "Today is still in progress." */
 export function inProgressNote(granularity: string): string {

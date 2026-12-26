@@ -1,4 +1,4 @@
-import { SIZES, SIZE_KEY_BLOCK, whereOf, type CircleNode, type RectNode, type Row } from '@unified-analytics/core';
+import { SIZES, SIZE_KEY_BLOCK, endedIn, whereOf, type CircleNode, type RectNode, type Row } from '@unified-analytics/core';
 import { attr, ensure, keyed, nodePaint, prop } from '../dom.ts';
 import { token } from '../tokens.ts';
 import { chooseItem, dimName, readout, roveItems } from '../keys.ts';
@@ -120,7 +120,7 @@ export const matrix: LayoutPainter = {
     body.toggleAttribute('data-strip', !yf);
     // A pair is one element: its cell, with its dot on it where it has one, or its dot alone where no cell is drawn.
     const marks = scene.nodes.filter((n): n is RectNode | CircleNode => n.part === 'plot' && (n.kind === 'rect' || n.kind === 'circle') && !!n.pair);
-    const dots = new Map(marks.filter((n) => n.kind === 'circle').map((n) => [n.pair!.join('\n'), n as CircleNode])), filled = marks.some((n) => n.kind === 'rect');
+    const dots = new Map(marks.filter((n) => n.kind === 'circle').map((n) => [n.pair!.join('\n'), n as CircleNode])), filled = marks.some((n) => n.kind === 'rect'), ended = endedIn(data.query, data.result, data.catalog);
     const by = new Map<string, (RectNode | CircleNode)[]>();
     for (const n of marks) if ((n.kind === 'rect') === filled) by.set(n.pair![1], (by.get(n.pair![1]) ?? []).concat(n));
     // A row of the grid has no node in the scene, so it is keyed here by its dimension value. It takes no box of its own.
@@ -133,7 +133,7 @@ export const matrix: LayoutPainter = {
         attr(c, 'data-dot', dot ? (dot === n ? 'alone' : 'over') : null); prop(c, '--uav-size', dot?.size); prop(c, '--uav-dot', dot && dot !== n ? nodePaint(dot) : null);
         attr(c, 'role', 'gridcell'); attr(c, 'id', id(cx, cy));
         // Never colour alone: the value is in the cell's name, which is also its readout. No value says so in words.
-        attr(c, 'aria-label', readout(row ?? Object.fromEntries((data.query.by || []).map((d) => [d, d === xf ? x : y])), data.query, data.catalog, data.layers, data.formats, data.readout));
+        attr(c, 'aria-label', readout(row ?? Object.fromEntries((data.query.by || []).map((d) => [d, d === xf ? x : y])), data.query, data.catalog, data.layers, data.formats, data.readout, ended));
         if (row) rows.set(c.id, row);
       });
     });

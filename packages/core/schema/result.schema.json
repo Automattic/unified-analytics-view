@@ -10,7 +10,7 @@
     "value": { "type": ["string", "number", "boolean", "null"] },
     "row": {
       "type": "object",
-      "description": "One row, by field: a value for each of the query's dimensions and each of its metrics, under their catalog names. Beside a metric come its companions, \"<metric>@<suffix>\": the period before as \"visitors@previous\" where the query compares, a statistic as \"response_time@p25\", a rank as \"pageviews@rank\". A dimension of type number gives where each bin ends as \"<dimension>@end\". An unfinished bucket says so with \"partial\": true.",
+      "description": "One row, by field: a value for each of the query's dimensions and each of its metrics, under their catalog names. Beside a metric come its companions, \"<metric>@<suffix>\": the period before as \"visitors@previous\" where the query compares, a statistic as \"response_time@p25\", a rank as \"pageviews@rank\". A dimension of type number gives where each bin ends as \"<dimension>@end\". An incomplete bucket says so with \"partial\": true: the last one while it is still filling, and a first one the range starts inside.",
       "additionalProperties": { "$ref": "#/definitions/value" }
     },
     "held": {

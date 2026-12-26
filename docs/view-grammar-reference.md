@@ -110,7 +110,7 @@ Of a metric:
 
 Of a dimension: `label`; `type`, which is `time`, `categorical` or `number` (one the engine has cut into bins, each row holding where its bin starts and, as `<dimension>@end`, where it ends); `unit`, for a `number`, which is what it is measured in, as a metric's is: its bins and the ticks along it are written in it ("90%–100%"), and plain numbers where it is left out; and `values: "country"` where its values are ISO 3166-1 alpha-2 codes, written as the country's name.
 
-**Units.** `count` is a number, shortened where room is short ("13.4k"). `ratio` (0 to 1) and `percent` (0 to 100) are both written as a percentage. `ms` and `s` are a length of time ("3m 48s"). `bytes` is a size. A currency is its ISO 4217 code in lower case (`usd`), written with its symbol, and each is a unit of its own: two never share an axis and nothing adds them. `rank` is a place, "1st", on a scale that runs from 1 at the top. An unknown unit is an error.
+**Units.** `count` is a number, shortened where room is short ("13.4k"). `ratio` (0 to 1) and `percent` (0 to 100) are both written as a percentage. `ms` and `s` are a length of time ("3m 48s"). `bytes` is a size. A currency is its ISO 4217 code in lower case (`usd`), written with its symbol, and each is a unit of its own: two never share an axis and nothing adds them. Its decimals are the ones ISO 4217 gives it, in every browser, whatever the browser's own data says: two for a dollar or a forint, none for a yen, three for a Kuwaiti dinar. A whole amount is read out with none ("$49"), and a table writes them all ("$49.00"). `rank` is a place, "1st", on a scale that runs from 1 at the top. An unknown unit is an error.
 
 **What a view relies on:**
 

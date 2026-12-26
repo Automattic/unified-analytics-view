@@ -1,4 +1,4 @@
-import { inProgressNote, type Catalog, type MetricDef, type Polarity, type Query, type Result, type Row, type Unit } from '@unified-analytics/core';
+import { currencyDigits, inProgressNote, type Catalog, type MetricDef, type Polarity, type Query, type Result, type Row, type Unit } from '@unified-analytics/core';
 
 /* Spacefast's analytics query API, as its contract has it (spacefast/monorepo, packages/common/src/contracts/analytics-query.ts,
  * read at b1e28cc). One answer of `POST /v1/spaces/{spaceId}/analytics/query` becomes what a view takes: a query, a
@@ -23,13 +23,9 @@ const UNITS: Record<string, Unit> = { count: 'count', ms: 'ms', percent_points: 
 type Money = { amountMinor: number; currency: string }[];
 const DAY = 86_400_000;
 const POLARITY: Record<string, Polarity> = { up_is_good: 'up', down_is_good: 'down', neutral: 'none' };
-// The digits of a currency's minor unit where they are not two, as ISO 4217 has them. The tracker's own table
-// (LIVE_CURRENCY_DIGITS in spacefast's live-analytics-limits.ts), and not Intl's: Chrome gives 0 for seventeen codes that
-// ISO gives 2 or 3, so an amount would mean one thing in Chrome and another in Safari.
-const DIGITS: Record<string, number> = { bif: 0, clp: 0, djf: 0, gnf: 0, isk: 0, jpy: 0, kmf: 0, krw: 0, pyg: 0, rwf: 0, ugx: 0, uyi: 0, vnd: 0, vuv: 0, xaf: 0, xof: 0, xpf: 0,
-  bhd: 3, iqd: 3, jod: 3, kwd: 3, lyd: 3, omr: 3, tnd: 3, clf: 4, uyw: 4 };
-// An amount in its currency's own units, from its minor ones: cents to dollars, and yen as they are.
-const major = (amount: number, currency: string) => amount / 10 ** (DIGITS[currency] ?? 2);
+// An amount in its currency's own units, from its minor ones: cents to dollars, and yen as they are. The tracker counts by
+// ISO 4217's digits (LIVE_CURRENCY_DIGITS in spacefast's live-analytics-limits.ts), and core's table is the same one.
+const major = (amount: number, currency: string) => amount / 10 ** currencyDigits(currency);
 // The API takes any three letters as a currency, so a typo arrives as one. Core writes only the ones there are.
 const WRITTEN = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
 

@@ -57,6 +57,13 @@ export function rangeOf(r: string | null | undefined): number | null {
 const SAME_SPANS = ['gregory', 'buddhist', 'roc'];
 // Money is in its currency's own units, dollars and not cents, and its unit is the currency's ISO 4217 code in lower case.
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency').map((c) => c.toLowerCase()));
+const DIGITS: Record<string, number> = { bif: 0, clp: 0, djf: 0, gnf: 0, isk: 0, jpy: 0, kmf: 0, krw: 0, pyg: 0, rwf: 0, ugx: 0, uyi: 0, vnd: 0, vuv: 0, xaf: 0, xof: 0, xpf: 0,
+  bhd: 3, iqd: 3, jod: 3, kwd: 3, lyd: 3, omr: 3, tnd: 3, clf: 4, uyw: 4 };
+/** The decimals a currency has, by its unit: two for `usd`, none for `jpy`, three for `kwd`. They are the digits of its minor
+ * unit in ISO 4217, by which an engine that counts money in cents counts. The table is held here since browsers do not
+ * agree: Chrome gives none to eighteen currencies ISO gives two or three, the forint and the rupiah among them, and which
+ * ones changes with its releases, where Safari goes by ISO. */
+export const currencyDigits = (unit: string): number => DIGITS[unit] ?? 2;
 const BYTES = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'];
 /** A list as a sentence says it: "a, b or c". */
 export const orList = (items: readonly string[]): string => (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' or ' + items[items.length - 1]);
@@ -159,13 +166,14 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
   const fmt: Formats['fmt'] = (v, compact) => (v == null ? '–' : compact || Math.abs(v) >= 10000 ? short(CF, v) : NF.format(v));
   // Percent points, as a rate is said: whole from ten, a decimal under it. Exact keeps two. The rounding is done here, so the locale only writes it.
   const pct = (x: number, exact?: boolean) => PF.format((exact ? +x.toFixed(2) : x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) / 100);
-  // One set of formatters a currency, made when first asked for: $1,234.50, then $49 and $49.50, then $63.5K.
+  // One set of formatters a currency, made when first asked for: $1,234.50, then $49 and $49.50, then $63.5K. Each is told
+  // its least decimals and its most: one that is left out is the browser's to fill in, and no two fill it in alike.
   const MONEY = new Map<string, [Intl.NumberFormat, Intl.NumberFormat, Intl.NumberFormat]>();
   function money(v: number, unit: string, form?: 'compact' | 'exact'): string {
-    const cur = { style: 'currency', currency: unit.toUpperCase() } as const;
-    if (!MONEY.has(unit)) MONEY.set(unit, [new Intl.NumberFormat(locale, cur),
-      new Intl.NumberFormat(locale, { ...cur, trailingZeroDisplay: 'stripIfInteger' } as Intl.NumberFormatOptions),         // ES2023, so not in this target's types
-      new Intl.NumberFormat(locale, { ...cur, notation: 'compact', maximumFractionDigits: 1 })]);
+    const cur = { style: 'currency', currency: unit.toUpperCase() } as const, digits = currencyDigits(unit), own = { ...cur, minimumFractionDigits: digits, maximumFractionDigits: digits };
+    if (!MONEY.has(unit)) MONEY.set(unit, [new Intl.NumberFormat(locale, own),
+      new Intl.NumberFormat(locale, { ...own, trailingZeroDisplay: 'stripIfInteger' } as Intl.NumberFormatOptions),         // ES2023, so not in this target's types
+      new Intl.NumberFormat(locale, { ...cur, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })]);
     const [full, whole, less] = MONEY.get(unit)!;
     return form === 'exact' ? full.format(v) : form === 'compact' || Math.abs(v) >= 10000 ? short(less, v) : whole.format(v);
   }

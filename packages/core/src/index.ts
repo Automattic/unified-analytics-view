@@ -13,7 +13,7 @@ export { place, pathBox, type At, type Box } from './place.ts';
 export { filterSaid, most, notShownNote, partialNote, tldrProse } from './prose.ts';
 export { WORDS, checkWords, many, plural } from './words.ts';
 export type { Word, Words } from './words.ts';
-export { LOCALE, UNITS, formatBin, formatDimension, formatUnit, formatValue, formats, orList, rangeLabel, rangeOf, timeOf } from './format.ts';
+export { LOCALE, UNITS, currencyDigits, formatBin, formatDimension, formatUnit, formatValue, formats, orList, rangeLabel, rangeOf, timeOf } from './format.ts';
 export type { Delta, Formats } from './format.ts';
 export { SERIES, SIZES, TINT, common, seqScale, sizeKey, sizeStep, tooManySeries } from './scene.ts';
 export { radius as dotRadius } from './sizes.ts';

@@ -91,24 +91,27 @@ ${IN_BOX} {
 }`;
 
 type Arc = Pick<ArcNode, 'a0' | 'a1' | 'r0' | 'r1'>;
-interface Turn { now: Arc; from: Arc; to: ArcNode; frame: number }
+interface Turn { now: Arc; from: Arc; to: Arc & { d: string }; frame: number }
 const turns = new WeakMap<Element, Turn>();
 let tick = 0;
 
-/* Set an arc's shape. A new one, or one in a view that is not moving, takes it at once. A kept one goes there from
- * wherever it is now, on the clock motion.ts gives a line: a new value of --uav-p, whose transition is read each frame.
+/* Set an arc's shape. One in a view that is not moving takes it at once, and so does a new one with nowhere to come
+ * `from`. Any other goes there from wherever it is now, on the clock motion.ts gives a line: a new value of --uav-p,
+ * whose transition is read each frame.
  * ponytail: morph() in motion.ts has the same clock for points. One clock for both if a third shape needs it. */
-function turn(el: SVGElement, to: ArcNode): void {
-  const m = turns.get(el);
-  if (!m || !el.closest('.uav[data-moving]')) {
+function turn(el: SVGElement, to: Turn['to'], from?: Arc): void {
+  const m = turns.get(el), now = m?.now ?? from;
+  if (!now || !el.closest('.uav[data-moving]')) {
     if (m) cancelAnimationFrame(m.frame);
     el.setAttribute('d', to.d);
     turns.set(el, { now: to, from: to, to, frame: 0 });
     return;
   }
-  m.from = m.now; m.to = to;
+  const next = { now, from: now, to, frame: 0 };
+  if (m) cancelAnimationFrame(m.frame); else el.setAttribute('d', arcD(now));
+  turns.set(el, next);
   el.style.setProperty('--uav-p', String(++tick));
-  m.frame ||= requestAnimationFrame(() => step(el, m));
+  next.frame = requestAnimationFrame(() => step(el, next));
 }
 function step(el: SVGElement, m: Turn): void {
   const clock = el.getAnimations().find((t) => t instanceof CSSTransition && t.transitionProperty === '--uav-p');
@@ -116,6 +119,40 @@ function step(el: SVGElement, m: Turn): void {
   m.now = { a0: at('a0'), a1: at('a1'), r0: at('r0'), r1: at('r1') };
   el.setAttribute('d', p < 1 ? arcD(m.now) : m.to.d);
   m.frame = p < 1 ? requestAnimationFrame(() => step(el, m)) : 0;
+}
+
+/** What each arc of a circle turns from and to, in the circle's order: `was` is what it is drawn as and `is` what it is
+ * to be, and one that comes or goes has only the one. One that goes closes where its neighbours come to meet, and one
+ * that comes opens where they part. So the circle is whole at every moment, with no hole where a slice was and none
+ * seen through another. Slices meet at an angle, along the edge of whatever hole there is, and `rings`, which lie one
+ * inside the next, at a radius. */
+export function turned(arcs: { was?: Arc | undefined; is?: Arc | undefined }[], rings = false): [Arc, Arc][] {
+  // The arc at `i` as the other shape of the circle has it, with nothing between its edges: where the arc before it there ends, or the one after starts.
+  const shut = (i: number, here: 'was' | 'is', there: 'was' | 'is'): Arc => {
+    const n = arcs[i]![here]!, before = arcs.slice(0, i).reverse().find((o) => o[there])?.[there], after = arcs.slice(i + 1).find((o) => o[there])?.[there];
+    if (rings) { const edge = before?.r0 ?? after?.r1 ?? n.r0; return { ...n, r0: edge, r1: edge }; }
+    const edge = before?.a1 ?? after?.a0 ?? n.a0; return { ...n, r0: (before ?? after ?? n).r0, a0: edge, a1: edge };
+  };
+  return arcs.map((o, i) => [o.was ?? shut(i, 'is', 'was'), o.is ?? shut(i, 'was', 'is')]);
+}
+
+/* The arcs of a circle, in `holder`. An arc of no row divides nothing: it comes and goes in its place, by a fade (motion.ts). */
+function paintArcs(holder: SVGElement, nodes: ArcNode[], each?: (el: Element, n: ArcNode) => void): void {
+  const was = new Map<Element, Arc>(), is = new Map<Element, ArcNode>(), had: Arc[] = [];
+  let rings = false;
+  // One still on its way out is part of the circle until it has closed, and goes with the rest. Where it does not close at an angle it is a ring.
+  for (const el of Array.from(holder.querySelectorAll('[data-row]'))) {
+    const t = turns.get(el);
+    if (!t) continue;
+    was.set(el, t.now); had.push(t.to);
+    rings ||= el.hasAttribute('data-exit') && t.to.a0 !== t.to.a1;
+  }
+  keyed(holder, nodes, () => 'path', (el, n) => { each?.(el, n); if (n.row == null) turn(el as SVGElement, n); else is.set(el, n); });
+  const all = (Array.from(holder.children) as SVGElement[]).filter((el) => is.has(el) || was.has(el));
+  // Slices start at one radius between them all, and each ring at its own. Where the arcs were last to be says which, and
+  // where they are to be now, and not where they are on their way between the two: a hole may be opening.
+  rings ||= [had, [...is.values()]].some((arcs) => new Set(arcs.map((n) => n.r0)).size > 1);
+  turned(all.map((el) => ({ was: was.get(el), is: is.get(el) })), rings).forEach(([from, to], i) => turn(all[i]!, { ...to, d: is.get(all[i]!)?.d ?? arcD(to) }, from));
 }
 
 export const radial: LayoutPainter = {
@@ -139,7 +176,7 @@ export const radial: LayoutPainter = {
     const hatch = ensure(part, 'div', 'uav-hatch');
     let below = part.querySelector<SVGSVGElement>(':scope > svg.uav-under');
     if (!below && under.length) { below = part.insertBefore(svg('svg'), own); below.setAttribute('class', 'uav-under'); below.setAttribute('aria-hidden', 'true'); }
-    if (below) { below.setAttribute('viewBox', box); keyed(below, under, () => 'path', (el, n) => turn(el as SVGElement, n)); }
+    if (below) { below.setAttribute('viewBox', box); paintArcs(below, under); }
     const circles = scene.nodes.filter((n): n is CircleNode => n.part === 'radial' && n.kind === 'circle'), seats = circles.filter((n) => n.w != null);
     // What the plot draws about the centre: its paths, in an SVG of their own over the arcs.
     const lines = scene.nodes.filter((n): n is PathNode => n.part === 'radial' && n.kind === 'path');
@@ -156,7 +193,7 @@ export const radial: LayoutPainter = {
     hits(own, rows.length && !seats.length ? 'x' : null);
     part.toggleAttribute('data-half', aspect !== 1);
     prop(part, '--uav-aspect', aspect); prop(body, '--uav-rows', rows.length); prop(part, '--uav-radial-most', seats.length ? '18em' : null);
-    keyed(own, points.concat(bare), () => 'path', (el, n) => { turn(el as SVGElement, n); el.toggleAttribute('data-bare', bare.includes(n)); });
+    paintArcs(own, points.concat(bare), (el, n) => el.toggleAttribute('data-bare', bare.includes(n)));
     // An arc is drawn about the origin at a radius of 50, in a view box 100 across and 100 / aspect down.
     paintHatch(hatch, below ? [own, below] : [own], arcs, `translate(.5 ${0.5 * aspect}) scale(.01 ${0.01 * aspect})`);
     const dots = ensure(part, 'div', 'uav-dots');

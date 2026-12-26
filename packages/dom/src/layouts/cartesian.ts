@@ -10,7 +10,7 @@ import { token } from '../tokens.ts';
 import { LABEL, cut, settleStack } from '../chrome/label.ts';
 import { hitNodes } from '../keys.ts';
 import { AXES_HEIGHT, BARE_HEIGHT, FROM_TOP, IN_BOX, NUMBER_ALONE, NUMBER_SMALL, type LayoutPainter } from '../layout.ts';
-import { once } from '../motion.ts';
+import { along, once, scaleOf, standing } from '../motion.ts';
 import { ONE_SIZE, POINTS_CSS, POINTS_FIT, measurePoints, paintPoints, paintPaths } from './points.ts';
 import { RANGES_CSS, paintRanges } from './ranges.ts';
 import { paintUnitKey } from '../chrome/unit.ts';
@@ -140,7 +140,7 @@ export const cartesian: LayoutPainter = {
     body.dataset.scale = scene.scale;
     // Series in one paint, by detail: the stylesheet draws the chosen one whole, out of the mass (keys.ts).
     body.toggleAttribute('data-mass', !!scene.detail);
-    const plot = paintAxes(body, scene, true), labels = ensure(body, 'div', 'uav-labels');
+    const plot = paintAxes(body, scene, true), labels = ensure(body, 'div', 'uav-labels'), had = new Set(plot.querySelectorAll('[data-key]'));
     paintLegend(body, scene);
     // Paint order is fixed, whatever the layer order: grid, the paths of context layers and their patterns, bars, the
     // other paths and theirs, then rules and labels. A context path is supporting ink (a band, the area under a line),
@@ -180,8 +180,10 @@ export const cartesian: LayoutPainter = {
       el.toggleAttribute('data-beside', here > 1 || (scene.scale === 'linear' && n.series != null)); el.toggleAttribute('data-stacked', all > here);
     });
     // A path that joins the points of two metrics is in their part, `points`, and is drawn in the same SVG, under the dots.
-    if (under && underHatch) { paintPaths(under, ground); paintHatch(underHatch, [under], ground.filter((n) => n.fill), 'scale(.01)'); }
-    paintPaths(svg, marks);
+    // Every line of the plot slides along the one scale, and so does the shading under the bars.
+    const scale = scaleOf([under, svg].flatMap((el) => (el ? standing(el) : [])), paths);
+    if (under && underHatch) { paintPaths(under, ground, scale); paintHatch(underHatch, [under], ground.filter((n) => n.fill), 'scale(.01)'); }
+    paintPaths(svg, marks, scale);
     paintHatch(hatch, [svg], marks.filter((n) => n.fill), 'scale(.01)');
     keyed(refs, nodes.filter((n): n is LineNode | TextNode => inPlot(n) && ((n.kind === 'line' && n.layer === 'data' && n.row == null) || n.kind === 'text')), (n) => (n.kind === 'line' ? 'i' : 'span'), (el, n) => {
       if (n.kind === 'line') return line(el, n);
@@ -195,6 +197,7 @@ export const cartesian: LayoutPainter = {
     paintRamp(body, scene);
     paintSize(body, scene);
     paintRanges(plot, scene);
+    along(plot, had);
     paintUnitKey(body, scene);
   },
 };

@@ -820,9 +820,9 @@ export class Keys {
     if (row && (point as Element).classList?.contains('uav-row') && written((point as Element).textContent ?? '', row, this.#q!, this.#catalog!, this.#layers, this.#F, this.#also)) { hideReadout(tip); return; }
     const lines = pair ? null : this.#lines[i];
     say(tip, !lines ? says : [el('b', lines.head), ...lines.lines.flatMap((l) => {
-      const swatch = document.createElement('i'); swatchOf(swatch, 'readout');
+      const swatch = document.createElement('i'), name = el('span', l.name); swatchOf(swatch, 'readout'); name.dir = 'auto';
       prop(swatch, '--uav-paint', paintVar(this.#paints.get(l.series) ?? 'series.1')); swatch.setAttribute('data-legend', '');   // a series' colour, plain where its marks are
-      return [swatch, el('span', l.name), el('span', l.value)];
+      return [swatch, name, el('span', l.value)];
     })]);
     // Over the arc of a second ring where one is chosen, and else over the row's point.
     placeReadout(tip, this.#fig, (series != null && this.#body.querySelector<HTMLElement>('.uav-under ' + IS.highlighted)) || (point as HTMLElement));

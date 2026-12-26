@@ -552,7 +552,7 @@ export class UaView extends Base {
       let cell = had.get(v.key);
       if (!cell) {
         cell = Object.assign(doc.createElement('div'), { className: 'uav-facet' }); cell.dataset.key = v.key;
-        const name = Object.assign(doc.createElement('div'), { className: 'uav-facet-name' });
+        const name = Object.assign(doc.createElement('div'), { className: 'uav-facet-name', dir: 'auto' });
         name.setAttribute('aria-hidden', 'true');                             // the view under it is labelled with the same words
         cell.append(name, Object.assign(doc.createElement(this.localName), { className: 'uav-facet-view' }));
       }

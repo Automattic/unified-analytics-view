@@ -73,7 +73,7 @@ export const LABEL_CSS = `
 /* Highlighted, a chosen series' name at its line's end, is underlined. */
 .uav-labels span${IS.highlighted} { text-decoration: underline; }
 /* A name that reads by its own first letter still stands where its line starts on the page, or an English one would be at the far side of an Arabic list. */
-.uav [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }
+:is(.uav, .uav-facets) [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }
 .uav-whole { z-index: 1; }`;
 
 /** What a label says, from its node, for the measured pass. */
@@ -169,7 +169,7 @@ export function bindWhole(body: HTMLElement): void {
     const el = (e.target as Element | null)?.closest?.('bdi, span, b, text');
     if (!(el instanceof HTMLElement) || !body.contains(el) || el.closest('.uav-tip') || !isCut(el)) { off(); return; }
     chip ??= tip(document.createElement('span'), 'axis');
-    chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = el.textContent;
+    chip.classList.add('uav-whole'); chip.setAttribute('aria-hidden', 'true'); chip.dir = 'auto'; chip.textContent = el.textContent;
     body.append(chip);
     // Placed in the page's px and written from the box it is set against (the tip is absolute), inside the view.
     const r = el.getBoundingClientRect(), view = body.getBoundingClientRect(), w = chip.offsetWidth, h = chip.offsetHeight;

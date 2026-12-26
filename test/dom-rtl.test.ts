@@ -34,7 +34,7 @@ describe('right to left', () => {
   });
   // Which elements hold such a name is the painters' to say, with `dir="auto"` (dom-smoke.test.ts).
   it('stands a name that reads by its own first letter at the start of its line on the page, and keeps its room and its swatch on the page\'s side', () => {
-    expect(LABEL_CSS).toContain('.uav [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }');
+    expect(LABEL_CSS).toContain(':is(.uav, .uav-facets) [dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }');
     // A label with a direction of its own would put its padding on that side, and its end where it ends, so the row's says where they are.
     expect(rows.css).toContain('.uav-row > .uav-f-label { grid-column: var(--uav-col, 1); padding: 0 0 0 calc(var(--uav-em) * 0.6); }');
     expect(rows.css).toContain('.uav-row > .uav-f-label[data-anchor="end"] { text-align: right; }');

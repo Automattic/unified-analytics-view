@@ -8,12 +8,14 @@ import { companionLabel, companions, dimName, noted } from './keys.ts';
 /** A cell: its words, `th` for a heading and `td` for a value, and whether it holds a number, which is set to the end. */
 export type Cell = [text: string, tag: 'th' | 'td', num?: boolean];
 
-/** A row of cells, at the end of `parent`. A heading heads its column in the head, and its row anywhere else. */
+/** A row of cells, at the end of `parent`. A heading heads its column in the head, and its row anywhere else. It is a
+ * name, so its words read by their own first letter, in an element of their own: the cell stays the page's, and so its sides. */
 export function tableRow(parent: HTMLElement, cells: Cell[]): HTMLTableRowElement {
   const tr = parent.appendChild(document.createElement('tr'));
   for (const [s, tag, num] of cells) {
     const c = tr.appendChild(document.createElement(tag));
-    c.textContent = s; if (num) c.setAttribute('data-num', ''); if (tag === 'th') c.scope = parent.tagName === 'THEAD' ? 'col' : 'row';
+    (tag === 'th' ? c.appendChild(document.createElement('bdi')) : c).textContent = s;
+    if (num) c.setAttribute('data-num', ''); if (tag === 'th') c.scope = parent.tagName === 'THEAD' ? 'col' : 'row';
   }
   return tr;
 }

@@ -362,6 +362,23 @@ describe('the element, in a document', () => {
     expect(split.all('.uav-legend[data-names] > span').map((el) => el.textContent)).toEqual(said);
     for (const { v } of [list, whole, split]) v.remove();
   });
+  it('sets the same name so wherever else it is said: over a facet\'s view, in a table\'s headings and in the lines of a readout', async () => {
+    const painted = async (spec: Spec) => { const v = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }); return { v, all: (sel: string) => [...v.shadowRoot!.querySelectorAll(sel)] }; };
+    const facet = await painted(Object.values(facetSamples)[0]!.spec);
+    expect(new Set(facet.all('.uav-facet-name').map((el) => el.getAttribute('dir')))).toEqual(new Set(['auto']));
+    // A table's cell is the page's, so a heading over numbers stays over them, and its words are an element in it.
+    const list = await painted(samples.pages!.spec), shown = new Promise((r) => list.v.addEventListener('ua-drawn', r, { once: true }));
+    list.v.toggleAttribute('table', true); await shown;
+    const headings = list.all('.uav-table th');
+    expect(headings.length).toBeGreaterThan(list.all('.uav-table tbody tr').length);
+    expect(new Set(headings.map((el) => [el.children.length, el.firstElementChild?.localName, el.textContent === el.firstElementChild?.textContent].join()))).toEqual(new Set(['1,bdi,true']));
+    expect(new Set(list.all('.uav-table td').map((el) => el.children.length))).toEqual(new Set([0]));
+    // A readout of one line is a sentence, and so is its head: the page's. A line of it is a name and a value.
+    const bars = await painted(moreSamples.stacked!.spec);
+    bars.all('.uav-hits [data-row]')[3]!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    expect(bars.all('.uav-readout > b, .uav-readout > span').map((el) => el.getAttribute('dir'))).toEqual([null, 'auto', null, 'auto', null, 'auto', null]);
+    for (const { v } of [facet, list, bars]) v.remove();
+  });
   it('leaves an entry for a metric alone: no filter says a metric, so its legend is no listbox', async () => {
     const spec = moreSamples.dual!.spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), legend = view.shadowRoot!.querySelector<HTMLElement>('.uav-legend')!;
     expect(legend.children.length).toBeGreaterThan(1);

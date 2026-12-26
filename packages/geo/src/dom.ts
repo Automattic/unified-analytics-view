@@ -11,8 +11,8 @@ import { MAP, NOTE, eachGeoName } from './index.ts';
  *
  *   .uav-plot
  *     svg
- *       g.uav-land           regions the result has no row for, and every region where symbols stand on them
  *       g.uav-regions        regions with a row: the list a reader steps through
+ *       g.uav-land           regions the result has no row for, and every region where symbols stand on them
  *     .uav-points            a symbol for each region with a row, and then these are the list
  *   .uav-note                how many rows have no shape, where there are any
  *   .uav-ramp, .uav-size
@@ -29,13 +29,15 @@ const css = `
 .uav[data-layout="geo"] .uav-body { display: flex; flex-direction: column; }
 .uav[data-layout="geo"] .uav-plot { ${shape.part} container-type: inline-size; }
 .uav[data-layout="geo"] .uav-plot path { fill: var(--uav-paint); stroke: ${token('color-background')}; stroke-width: ${token('stroke-width-rule')}; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-/* A region with no value is an outline, as its swatch is. The land that symbols stand on is a ground, and is filled. */
+/* A region with no value is an outline, as its swatch is, and is drawn after every region that has one (paint). The
+ * land that symbols stand on is a ground, and is filled. */
 .uav[data-layout="geo"] .uav-plot path[data-none] { ${NO_VALUE.stroke} }
 /* A region in the list is clicked to bring the map in to it, and clicked again, or the land about it, to take the map
  * back out. A border is one width at any size of map, in or out. What is outside the map's box is cut off, by the
  * part and not the SVG, and a line past the edge, so that the outline of a region that stands on the edge is whole. */
 .uav[data-layout="geo"] .uav-plot { ${CUT} }
-/* The chosen region's edge is drawn again over every region, since its neighbours, drawn after it, lie on half of it. */
+/* The edge of the region the keys chose, and of one that is selected, is drawn again over every region, since its
+ * neighbours, drawn after it, lie on half of it. */
 .uav[data-layout="geo"] .uav-plot .uav-over path { fill: none; pointer-events: none; }
 .uav[data-layout="geo"] .uav-regions[data-hits] path { cursor: zoom-in; }
 .uav[data-layout="geo"] svg[data-zoom] path { cursor: zoom-out; }
@@ -111,15 +113,16 @@ function zoomable(svg: SVGSVGElement): Zoom {
   return z;
 }
 
-/** Keep the shape of each region that is chosen or selected in the group that is drawn last, in the states the region
- * is in, so it wears there the edge the region wears: the chosen one last, over the rest. An SVG has no order but its
- * children's, and the regions keep theirs, which is the list's. Bound once: the SVG outlives every paint. */
+/** Keep the shape of each region that the keys chose or that is selected in the group that is drawn last, in the states
+ * the region is in, so it wears there the edge the region wears: the chosen one last, over the rest. What the pointer
+ * is over wears none, and a copy of it would only cover its neighbours' outlines. An SVG has no order but its
+ * children's, and the regions keep theirs. Bound once: the SVG outlives every paint. */
 const outlined = new WeakSet<SVGSVGElement>();
 function outline(svg: SVGSVGElement, over: SVGElement): void {
   if (outlined.has(svg)) return;
   outlined.add(svg);
   const follow = () => {
-    const on = Array.from(svg.querySelectorAll(`:scope > :not(.uav-over) > path:is(${IS.selected}, ${IS.held})`)).sort((a, b) => +a.matches(IS.held) - +b.matches(IS.held));
+    const on = Array.from(svg.querySelectorAll(`:scope > :not(.uav-over) > path:is(${IS.selected}, ${IS.focus})`)).sort((a, b) => +a.matches(IS.focus) - +b.matches(IS.focus));
     while (over.childElementCount > on.length) over.lastElementChild!.remove();
     on.forEach((el, i) => {
       const copy = over.children[i] ?? over.appendChild(svgOf('path'));
@@ -158,12 +161,15 @@ export const geoPainter: LayoutPainter = {
     const symbols = scene.nodes.filter((n): n is CircleNode => n.part === 'points' && n.kind === 'circle');
     // A region is in the list when the result has a row for it, unless a symbol stands on it and is.
     const listed = (n: PathNode) => n.row != null && !symbols.length;
-    const land = group(svg, 'uav-land'), regions = group(svg, 'uav-regions'), over = group(svg, 'uav-over'), points = ensure(part, 'div', 'uav-points');
+    const regions = group(svg, 'uav-regions'), land = group(svg, 'uav-land'), over = group(svg, 'uav-over'), points = ensure(part, 'div', 'uav-points');
     land.setAttribute('aria-hidden', 'true'); over.setAttribute('aria-hidden', 'true');
     outline(svg, over);
     const shape = (el: HTMLElement | SVGElement, n: PathNode) => el.setAttribute('d', n.d ?? '');
+    // A region's edge is in the ground's colour and lies on half of its neighbour's, so an outline is whole only where it
+    // is drawn after the regions that are filled: last in the list, whose keys step by the rows, and in the land after it.
+    const empty = (n: PathNode) => +(n.paint === 'seq.none');
+    keyed(regions, shapes.filter(listed).sort((a, b) => empty(a) - empty(b)), () => 'path', shape);
     keyed(land, shapes.filter((n) => !listed(n)), () => 'path', shape);
-    keyed(regions, shapes.filter(listed), () => 'path', shape);
     keyed(points, symbols, () => 'i', (el, n) => { prop(el, '--uav-x', n.x); prop(el, '--uav-t', n.y); prop(el, '--uav-size', n.size); });
     hits(regions, shapes.some(listed) ? 'y' : null); hits(points, symbols.length ? 'y' : null);
     paintLabels(part, scene);

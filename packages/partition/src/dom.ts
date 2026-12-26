@@ -47,6 +47,8 @@ const css = `
 .uav[data-layout="partition"] .uav-kids i { position: absolute; ${at(KID_GAP, 0)} overflow: hidden; border-radius: ${token('border-radius-cell')}; background: var(--uav-paint); }
 /* A box with nothing on the ramp is an outline, as its swatch is. A parent that is divided is the ground of its children, and is filled. */
 .uav[data-layout="partition"] .uav-plot :is(div, i)[data-none] { ${NO_VALUE.box} }
+/* A child stands on that fill, so with no value it has the view's ground in it. */
+.uav[data-layout="partition"] .uav-kids i[data-none] { background: ${token('color-background')}; }
 .uav[data-layout="partition"] .uav-label { position: absolute; inset-inline-start: 0; inset-block-start: 0; inline-size: max-content; padding: 0.125em 0.5em; line-height: ${lineOf('tick', LINE)}; pointer-events: none; ${LABEL} }
 /* Boxes lie edge to edge and a parent cuts off what leaves it, so the chosen one is outlined inside its own edge. */
 .uav[data-layout="partition"] .uav-plot { outline: none; }

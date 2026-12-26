@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { NO_VALUE, SPLIT_PLAIN, UaView, defineUaView } from '@unified-analytics/dom';
+import { NO_VALUE, SPLIT_PLAIN, UaView, defineUaView, hold } from '@unified-analytics/dom';
 import { catalog, runQuery } from '@unified-analytics/fixtures';
 import { registerGeoPainters, geoPainter } from '@unified-analytics/geo/dom';
 import { partitionPainter, registerPartitionPainter } from '@unified-analytics/partition/dom';
@@ -15,12 +15,18 @@ defineUaView(); registerGeoPainters(); registerPartitionPainter();
 const LINE = /color-mix\(.*\)(?=;)/.exec(NO_VALUE.stroke)![0];
 const rules = Array.from([BASE_CSS, geoPainter.css, partitionPainter.css].join('\n').replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)).filter((m) => m[2]!.includes(LINE)).map((m) => m[1]!.trim());
 
-/** What wears the outline in a view of `spec` and its answer, by its node's key; a grid's dot is told from its cell. */
-async function outlined(spec: Spec, change: (r: Result) => Result = (r) => r): Promise<string[]> {
+/** A view of `spec` and its answer, painted, for as long as a test has a question of it. */
+async function painted(spec: Spec, change: (r: Result) => Result = (r) => r): Promise<UaView> {
   const view = document.body.appendChild(new UaView()), said = new Promise<string>((done) => { for (const e of ['ua-drawn', 'ua-refused']) view.addEventListener(e, () => done(e)); });
   Object.assign(view, { spec, result: change(runQuery(spec.query, 'typical')), catalog });
   expect(await said).toBe('ua-drawn');
-  const keys = rules.flatMap((of) => Array.from(view.shadowRoot!.querySelectorAll(of.replace('::before', '')), (el) => el.getAttribute('data-key') + (of.endsWith('::before') ? ' (dot)' : '')));
+  return view;
+}
+/** What wears the outline in a view's own tree, by its node's key; a grid's dot is told from its cell. */
+const wearing = (root: ShadowRoot) => rules.flatMap((of) => Array.from(root.querySelectorAll(of.replace('::before', '')), (el) => ({ el, key: el.getAttribute('data-key') + (of.endsWith('::before') ? ' (dot)' : '') })));
+/** The keys of what wears it in a view of `spec` and its answer. */
+async function outlined(spec: Spec, change?: (r: Result) => Result): Promise<string[]> {
+  const view = await painted(spec, change), keys = wearing(view.shadowRoot!).map((w) => w.key);
   view.remove();
   return keys.sort();
 }
@@ -64,11 +70,28 @@ describe('a place with no value', () => {
     expect(keys.length).toBeGreaterThan(100);
     expect(await outlined(spec(lands, map('size')))).toEqual([]);
   });
+  it('is a whole outline on a map: it is drawn after every region that has a value, whose edge would lie on half of it', async () => {
+    const lands: Query = { metrics: ['visitors'], by: ['country'], range: '28d' }, map = spec(lands, { mark: 'geo', encode: { x: 'country', color: 'visitors' } });
+    const view = await painted(map, without('visitors', 0, 3)), root = view.shadowRoot!, order = [...root.querySelectorAll('.uav-plot > svg path')];
+    const lines = wearing(root).map((w) => order.indexOf(w.el)).filter((i) => i >= 0), listed = [...root.querySelectorAll('.uav-regions > path')];
+    // The two with a row and nothing in it are in the list still, and drawn last in it.
+    expect(listed.length).toBe(runQuery(lands, 'typical').rows.length);
+    expect(lines.filter((i) => listed.includes(order[i]!)).length).toBe(2);
+    expect(Math.min(...lines)).toBeGreaterThan(Math.max(...order.flatMap((el, i) => (lines.includes(i) ? [] : [i]))));
+    // What the pointer is over wears no edge, so none is drawn over the outlines for it. What the keys chose wears one.
+    const over = () => root.querySelectorAll('.uav-over > path').length, one = listed.find((el) => el.hasAttribute('data-none'))!;
+    for (const [how, n] of [['pointer', 0], ['keys', 1], [null, 0]] as const) { hold(one, how); await Promise.resolve(); expect(over(), String(how)).toBe(n); }
+    view.remove();
+  });
   it('is an outline in a treemap, and a box divided into others is their ground, and is filled', async () => {
     const one: Query = { metrics: ['pageviews', 'visitors'], by: ['channel'], range: '28d' }, box: Layer = { mark: 'partition', encode: { x: 'channel', size: 'pageviews', color: 'visitors' } };
     expect(await outlined(spec(one, box), without('visitors', 1))).toEqual(['primary:partition:' + runQuery(one, 'typical').rows[1]!.channel, 'ramp:none']);
-    const two: Query = { metrics: ['pageviews'], by: ['section', 'page'], range: '28d' };
-    expect(await outlined(spec(two, { mark: 'partition', encode: { x: 'section', detail: 'page', size: 'pageviews', color: 'pageviews' } }))).toEqual([]);
+    const two: Query = { metrics: ['pageviews', 'visitors'], by: ['section', 'page'], range: '28d' }, kids: Layer = { mark: 'partition', encode: { x: 'section', detail: 'page', size: 'pageviews', color: 'visitors' } };
+    expect(await outlined(spec(two, kids))).toEqual([]);
+    // A box inside another has the view's ground in it, and not the fill of the box it stands on.
+    const { section, page } = runQuery(two, 'typical').rows[1]!;
+    expect(await outlined(spec(two, kids), without('visitors', 1))).toEqual([`primary:partition:${section}:${page}`, 'ramp:none']);
+    expect(partitionPainter.css).toMatch(/\.uav-kids i\[data-none\] \{ background: var\(--ua-charts-color-background, [^;]+\); \}/);
   });
   it('is not what a whole has left over: the cells of a hundred and the seats of a half circle that no row has are filled', async () => {
     const some: Query = { metrics: ['visitors'], by: ['channel'], range: '28d', limit: 2 };

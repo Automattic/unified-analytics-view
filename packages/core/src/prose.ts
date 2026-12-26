@@ -95,7 +95,7 @@ export function filterSaid(where: Where | undefined, catalog: Catalog, F: Format
     const list = (items: string[]) => (items.length < 2 ? items.join('') : items.slice(0, -1).join(F.say('comma')) + F.say('or') + items[items.length - 1]);
     if (Array.isArray(held) || typeof held !== 'object') return F.say('held', { dimension, values: list([held].flat().map(v)) });
     const from = held.from != null ? v(held.from) : '', to = held.to != null ? v(held.to) : '';
-    return held.to == null ? (held.from == null ? dimension.toLowerCase() : F.say('heldFrom', { dimension, from })) : F.say(held.from != null ? 'heldFromTo' : 'heldUpTo', { dimension, from, to });
+    return held.to == null ? (held.from == null ? F.label(dimension) : F.say('heldFrom', { dimension, from })) : F.say(held.from != null ? 'heldFromTo' : 'heldUpTo', { dimension, from, to });
   }).join(F.say('and'));
 }
 

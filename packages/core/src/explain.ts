@@ -5,6 +5,7 @@ import { GUIDE_CHANNEL } from './guides.ts';
 import { customMarks } from './marks.ts';
 import { PRESETS, expand, fills, usesPrevious } from './presets.ts';
 import { alongTime, facets, layoutOf, resolve } from './plan.ts';
+import { formats } from './format.ts';
 import { filterSaid } from './prose.ts';
 import { buildScene, layerKeys, measuresOf } from './scene.ts';
 import { baseOf } from './types.ts';
@@ -54,7 +55,7 @@ const has = (r?: Room | null) => (r ? Math.round(r.inline) + ' × ' + (r.block =
 
 /** What is said of a facet before its views: how many there are, and of what. */
 export const facetBecause = (spec: Spec, catalog: Catalog, count: number, first: string): Because => ({
-  what: 'drawn as ' + count + ' view' + (count === 1 ? '' : 's') + ', one for each ' + (catalog.dimensions[spec.facet!]?.label ?? spec.facet!).toLowerCase(), from: 'facet',
+  what: 'drawn as ' + count + ' view' + (count === 1 ? '' : 's') + ', one for each ' + formats().label(catalog.dimensions[spec.facet!]?.label ?? spec.facet!), from: 'facet',
   why: 'a facet is a view for each value of "' + spec.facet + '", every one on the same scales, and where they stand is the surface\'s. What follows is said of the first, "' + first + '", at its own room',
   lever: 'remove "facet" to draw them as one view',
 });

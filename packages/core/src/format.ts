@@ -81,6 +81,8 @@ export interface Formats {
   /** One of the view's own words (words.ts), by its name, filled with `values`. `count` picks the form of an entry that
    * depends on one, and is what `:plural` goes by. */
   say(word: keyof Words, values?: Record<string, string>, count?: number): string;
+  /** A label from the catalog as it stands inside a sentence: "landing page", "UTM source" (words.ts, `lower`). */
+  label(label: string): string;
   /** A plain number: whole under ten thousand, and "10.5k" from there or where `compact`. */
   fmt(v: number | null | undefined, compact?: boolean): string;
   /** A whole number said bare, with nothing grouped and nothing cut short: a count in a sentence, "12 pages". */
@@ -129,11 +131,12 @@ export function formats(locale: string = LOCALE, words?: Partial<Words>): Format
 
 function make(locale: string, words: Partial<Words> = {}): Formats {
   const PR = new Intl.PluralRules(locale), OR = new Intl.PluralRules(locale, { type: 'ordinal' });
+  const label: Formats['label'] = (l) => lower(l, locale);
   const say: Formats['say'] = (word, values = {}, count) => {
     const w: Word = words[word] ?? WORDS[word], form = typeof w === 'string' ? w : (count != null && w[(word === 'nth' ? OR : PR).select(count)]) || w.other;
     // A full stop that ends the sentence after a name that ends one already ("Petroleum Eng.", "Who?") is not said twice.
     return form.replace(/\{(\w+)(?::(lower|plural))?\}(\.$)?/g, (_: string, name: string, as?: string, stop?: string) => {
-      const v = values[name] ?? '', said = as === 'plural' ? many(count ?? 0, lower(v)) : as ? lower(v) : v;
+      const v = values[name] ?? '', said = as === 'plural' ? many(count ?? 0, label(v)) : as ? label(v) : v;
       return said + (stop && !/[.?!…]$/.test(said) ? stop : '');
     });
   };
@@ -226,7 +229,7 @@ function make(locale: string, words: Partial<Words> = {}): Formats {
     return dim.type === 'time' ? time(typeof v === 'number' ? v : String(v)) : String(v);
   };
   return {
-    locale, say, fmt, unit, value, time, dimension,
+    locale, say, label, fmt, unit, value, time, dimension,
     count: (n) => N1.format(n),
     pct: (p) => pct(p * 100),
     metric: (v, metric, compact = false) => (metric ? value(v, metric, compact ? 'compact' : undefined) : fmt(v, compact)),

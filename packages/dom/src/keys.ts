@@ -68,8 +68,8 @@ export function saidOf(m: string, row: Row, q: Query, layers: Layer[], also: rea
 
 /** What a companion is called beside its metric's value: its own label where the catalog has an entry for it ("rank"),
  * and its suffix where it has none ("p25"). Its value is written in its own unit either way (core's metricOf). */
-export function companionLabel(f: string, catalog: Catalog): string {
-  return Object.hasOwn(catalog.metrics, f) ? catalog.metrics[f]!.label.toLowerCase() : f.slice(f.indexOf('@') + 1);
+export function companionLabel(f: string, catalog: Catalog, F: Formats = formats()): string {
+  return Object.hasOwn(catalog.metrics, f) ? F.label(catalog.metrics[f]!.label) : f.slice(f.indexOf('@') + 1);
 }
 
 /** A row's value of a dimension, as the readout and a table name it: a bin by both its ends, as its label on an axis is. */
@@ -95,7 +95,7 @@ export function readout(row: Row, q: Query, catalog: Catalog, layers: Layer[], F
   if (!q.metrics.some((m) => saidOf(m, row, q, layers, also).length)) return (dims ? dims + ': ' : '') + F.say('noData');
   const values = q.metrics.map((m) => {
     const def = catalog.metrics[m]!, prev = q.compare === 'previous' ? row[m + '@previous'] : null;
-    const more = companions(m, row, layers, also).filter((f) => row[f] != null).map((f) => ', ' + companionLabel(f, catalog) + ' ' + F.value(row[f] as number, metricOf(catalog, f)!)).join('');
+    const more = companions(m, row, layers, also).filter((f) => row[f] != null).map((f) => ', ' + companionLabel(f, catalog, F) + ' ' + F.value(row[f] as number, metricOf(catalog, f)!)).join('');
     return def.label + ' ' + F.value(row[m] as number | null, def) + (partial && ' ' + partial) + (prev == null ? '' : ', ' + F.say('previous') + ' ' + F.value(prev as number, def)) + more;
   }).join('; ');
   return dims ? dims + ': ' + values : values;

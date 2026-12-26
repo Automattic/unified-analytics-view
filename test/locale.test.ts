@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, WORDS, buildScene, expand, facets, formats, resolve, viewAt, type Row } from '@unified-analytics/core';
-import { spoken } from '@unified-analytics/dom';
+import { CONTAINER_RULES, WORDS, buildScene, expand, facetBecause, facets, filterSaid, formats, resolve, viewAt, type Catalog, type Row } from '@unified-analytics/core';
+import { fieldLabel, spoken } from '@unified-analytics/dom';
 import { catalog, facetSamples, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { errOf, trend } from './helpers.ts';
 
@@ -150,6 +150,27 @@ describe('the words a view says of its own are one table', () => {
   it('a name may ask for an English form of what fills it, and a translation need not', () => {
     expect([formats().say('counted', { count: '3', dimension: 'Country' }, 3), formats().say('counted', { count: '1', dimension: 'Country' }, 1)]).toEqual(['3 countries', '1 country']);
     expect(formats('de', { counted: '{count} × {dimension}' }).say('counted', { count: '3', dimension: 'Land' }, 3)).toBe('3 × Land');
+  });
+  // The catalog writes a label as the head of a column has it. Inside a sentence it is set as its language sets one there.
+  const inside = (dimension: string, locale?: string) => formats(locale).say('held', { dimension, values: '…' }).slice(0, -2);
+  it('a label inside a sentence loses the capital of a word that has no other, and no more', () => {
+    expect(['Country', 'Landing Page', 'Avg. engaged time', 'Country/Region', 'Top10', 'E-mail', 'E-Commerce Plan'].map((l) => inside(l)))
+      .toEqual(['country', 'landing page', 'avg. engaged time', 'country/region', 'top10', 'e-mail', 'e-commerce plan']);
+    // An initialism, a name with a capital inside it and a letter that stands alone are written so wherever they are.
+    expect(['SKU', 'UTM Source', 'Order ID', 'Revenue (USD)', 'iOS Version', 'WordPress theme', 'Q1 goal', '5G', 'A/B Test'].map((l) => inside(l)))
+      .toEqual(['SKU', 'UTM source', 'order ID', 'revenue (USD)', 'iOS version', 'WordPress theme', 'Q1 goal', '5G', 'A/B test']);
+    expect([formats().say('noneListed', { dimension: 'SKUs sold', over: '' }, 1), formats().say('notShown', { count: '2', dimension: 'iOS Version' }, 2)]).toEqual(['No SKUs sold', '2 iOS versions not shown']);
+  });
+  it('and loses none in a language that writes every noun with one, where English is said for a word its table leaves out', () => {
+    expect(['de', 'de-AT', 'lb'].map((l) => inside('Land', l))).toEqual(['Land', 'Land', 'Land']);
+    // Every other language has its label as English has one, in its own letters: Turkish has an i with a dot and one without.
+    expect([inside('Página de destino', 'es'), inside('Общая сумма', 'ru'), inside('İl', 'tr'), inside('Işık', 'tr')]).toEqual(['página de destino', 'общая сумма', 'il', 'ışık']);
+  });
+  it('wherever one is said inside a sentence: of a filter, of a facet, and of what stands beside a metric', () => {
+    const labels: Catalog = { metrics: { hits: { label: 'Hits', unit: 'count', polarity: 'up' }, 'hits@utm': { label: 'UTM Share', unit: 'ratio', polarity: 'none' }, 'hits@rank': { label: 'Rang', unit: 'rank', polarity: 'none' } }, dimensions: { app: { label: 'iOS Version', type: 'categorical' } } };
+    expect([filterSaid({ app: '26' }, labels), filterSaid({ app: {} }, labels)]).toEqual(['iOS version 26', 'iOS version']);
+    expect(facetBecause({ spec: 'view/0', facet: 'app', query: { metrics: ['hits'], by: ['app'] } }, labels, 2, '26').what).toBe('drawn as 2 views, one for each iOS version');
+    expect([fieldLabel('hits@utm', labels), fieldLabel('hits@rank', labels), fieldLabel('hits@rank', labels, formats('de'))]).toEqual(['Hits, UTM share', 'Hits, rang', 'Hits, Rang']);
   });
   it('a full stop after a name is not said twice where the name ends a sentence of its own', () => {
     expect(formats().say('topSaid', { dimension: 'Major', name: 'Petroleum Eng.' })).toBe('The top major is Petroleum Eng.');

@@ -52,8 +52,9 @@ ${HUES_CSS}
   --uav-legend-line: calc(var(--uav-font-label) * ${LEGEND_LINE} / ${DRAWN.label}); --uav-x-axis-block: ${X_AXIS_FACE}; }
 .uav { position: relative; box-sizing: border-box; block-size: 100%; margin: 0; display: grid; grid-template: "number" auto "body" minmax(0, 1fr) / minmax(0, 1fr); print-color-adjust: exact; }
 /* A bar, a segment, a swatch and a rule are backgrounds. A printer leaves those out unless told, and forced colours
- * repaint them as the page, so both are told to leave a mark its paint. */
-.uav-body i { forced-color-adjust: none; }
+ * repaint them as the page, so both are told to leave a mark its paint. Each is an <i>, which a browser sets in
+ * italics: a mark that holds a name, as a treemap's box does, sets it upright. */
+.uav-body i { forced-color-adjust: none; font-style: normal; }
 .uav-prose { ${VISUALLY_HIDDEN} }
 /* What the view is for, in its author's words (a spec's description), said before the sentence and never shown: where a view is its sentence, it is the sentence alone. */
 .uav-about { ${VISUALLY_HIDDEN} }

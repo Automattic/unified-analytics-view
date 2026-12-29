@@ -1,6 +1,6 @@
 import Ajv from 'ajv';
-import { describe, expect, it } from 'vitest';
-import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatValue, partialNote, pathD, resolve, type PathNode, type Spec, type Unit } from '@unified-analytics/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ALIGNS, CHANNELS, CONTAINER_RULES, DIMENSION_TYPES, DIMENSION_VALUES, LAYER_FIELDS, LAYER_SERIES, MARKS, POLARITIES, QUERY_FIELDS, RANGE_TOTALS, ROLES, SERIES, SPEC_FIELDS, STACKS, UNITS, buildScene, expand, formatDimension, formatUnit, formatValue, formats, partialNote, pathD, resolve, type PathNode, type Spec, type Unit } from '@unified-analytics/core';
 import catalogSchema from '@unified-analytics/core/schema/catalog.schema.json';
 import viewSchema from '@unified-analytics/core/schema/view.schema.json';
 import { catalog, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
@@ -102,6 +102,30 @@ describe('what a painter says with: values and dimensions in catalog format', ()
     expect(say('ms', 1234)[2]).toBe('1,234 ms');
     expect([512, 1234567, 5e12].map((v) => say('bytes', v))).toEqual([['512 B', '512 B', '512 B'], ['1.2 MB', '1.2 MB', '1,234,567 B'], ['5 TB', '5 TB', '5,000,000,000,000 B']]);
     expect(UNITS.map((u) => formatValue(null, { label: '', unit: u, polarity: 'none' }))).toEqual(UNITS.map(() => '–'));
+  });
+  it('the small k of a thousand is the number\'s: a currency with a K in its name keeps it', () => {
+    const codes = Intl.supportedValuesOf('currency').map((c) => c.toLowerCase());
+    expect(codes.map((c) => formatUnit(1234, c, 'compact'))).toEqual(codes.map((c) => formatUnit(1234, c, 'exact').replace(/[\d.,]+$/, '1.2k')));
+    expect([formatUnit(12345, 'sek'), formatUnit(12345, 'hkd')]).toEqual(['SEK\u00a012.3k', 'HK$12.3k']);
+  });
+  describe('money has its currency\'s decimals, whichever browser says it', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    it('they are ISO 4217\'s: two for a forint, none for a yen, three for a dinar, and none where a whole amount is read out', () => {
+      const say = (unit: string, v: number) => ([undefined, 'compact', 'exact'] as const).map((form) => formatUnit(v, unit, form).replace('\u00a0', ' '));
+      expect([say('huf', 1234.56), say('huf', 1234)]).toEqual([['HUF 1,234.56', 'HUF 1.2k', 'HUF 1,234.56'], ['HUF 1,234', 'HUF 1.2k', 'HUF 1,234.00']]);
+      expect([say('jpy', 1234.56), say('kwd', 1234.5)]).toEqual([['¥1,235', '¥1.2k', '¥1,235'], ['KWD 1,234.500', 'KWD 1.2k', 'KWD 1,234.500']]);
+    });
+    it('a browser with data of its own says every amount the same', () => {
+      // A locale's formatters are made once, and a table of words has a set of its own: an empty one asks for a new set.
+      const codes = Intl.supportedValuesOf('currency').map((c) => c.toLowerCase());
+      const said = () => { const F = formats('en-US', {}); return codes.flatMap((c) => [49, 1234.56, 63512].map((v) => [F.unit(v, c), F.unit(v, c, 'compact'), F.unit(v, c, 'exact')])); };
+      // It fills in what a formatter of money is not told, as they all do, and its data gives every currency four decimals.
+      const four = (o: Intl.NumberFormatOptions) => { const most = o.maximumFractionDigits ?? 4; return { ...o, maximumFractionDigits: most, minimumFractionDigits: o.minimumFractionDigits ?? most }; };
+      const here = said(), Other = new Proxy(Intl.NumberFormat, { construct: (Here, [locale, o]) => new Here(locale, o?.style === 'currency' ? four(o) : o) });
+      vi.stubGlobal('Intl', Object.create(Intl, { NumberFormat: { value: Other } }));
+      expect(new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(49)).toBe('$49.0000');
+      expect(said()).toEqual(here);
+    });
   });
   it('a unit with no format is an error that names the units there are', () => {
     expect(() => formatValue(1, { label: '', unit: 'sec' as Unit, polarity: 'none' })).toThrow(/The unit "sec" has no format\. Give the metric one of count, ratio, percent, ms, s, bytes, rank in the catalog, or a currency's ISO 4217 code in lower case/);

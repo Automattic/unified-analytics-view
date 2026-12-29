@@ -149,10 +149,11 @@ describe('one answer of the Spacefast query API, as a view takes it', () => {
     expect(result.meta.notes).toEqual([]);
     expect(result.meta.range).toBe('31d');                                     // whole days, as the answer's own since and until say
   });
-  it('minor units are ISO 4217\'s, by the tracker\'s table and not the browser\'s: yen whole, dinars in thousandths, forints in hundredths', () => {
+  it('minor units are ISO 4217\'s and not the browser\'s: yen whole, dinars in thousandths, forints in hundredths, and an amount is said with every one it has', () => {
     const goals = answer('goals'), sold = [{ amountMinor: 5000, currency: 'jpy' }, { amountMinor: 1234, currency: 'kwd' }, { amountMinor: 123456, currency: 'huf' }];
-    const { result } = adapt({ ...goals, rows: [{ event_label: 'purchase', event_occurrences: 1, revenue: sold }], totals: { event_occurrences: 1, revenue: sold } });
+    const { query, result, catalog } = adapt({ ...goals, rows: [{ event_label: 'purchase', event_occurrences: 1, revenue: sold }], totals: { event_occurrences: 1, revenue: sold } });
     expect([result.totals['revenue.jpy'], result.totals['revenue.kwd'], result.totals['revenue.huf']]).toEqual([5000, 1.234, 1234.56]);
+    expect(query.metrics.slice(1).map((m) => formatValue(result.totals[m], catalog.metrics[m]!, 'exact').replace('\u00a0', ' '))).toEqual(['¥5,000', 'KWD 1.234', 'HUF 1,234.56']);
   });
   it('money with no amount anywhere is a note, as is a code that is no currency, and empty revenue may be null', () => {
     const goals = answer('goals'), typo = [{ amountMinor: 4999, currency: 'usx' }, { amountMinor: 4999, currency: 'usd' }];

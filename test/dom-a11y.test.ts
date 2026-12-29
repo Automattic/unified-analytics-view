@@ -78,6 +78,22 @@ describe('a view whose host keeps no selection', () => {
   });
 });
 
+describe('the note under a list that a limit cut', () => {
+  it('is read after the rows and is nothing to choose: the keys stop at the last row, no name but its own says it, and a click on it proposes nothing', async () => {
+    const spec = all.others!.spec as Spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog }), root = view.shadowRoot!;
+    const list = root.querySelector<HTMLElement>('.uav-rows')!, note = root.querySelector<HTMLElement>('.uav-note')!, proposed: unknown[] = [];
+    view.addEventListener('ua-select', (e) => proposed.push((e as CustomEvent).detail.where));
+    expect(note.textContent).toBe('Others1,355↑ 52%');
+    expect(note.closest('[aria-hidden], [role]')).toBeNull();               // plain text, as the headers are, and no child of the listbox
+    expect([...root.querySelectorAll('.uav-body [role="option"]')].map((o) => o.getAttribute('data-row'))).toEqual(result.rows.map((r) => r.page));
+    for (let i = 0; i < 8; i++) list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(root.querySelector('[data-focus]')!.getAttribute('data-row')).toBe('/changelog');
+    for (const cell of note.children) cell.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    expect(proposed).toEqual([]);
+    view.remove();
+  });
+});
+
 describe('the table', () => {
   it('is a tab stop while it is wider or taller than its box, so the keys can scroll it, and no longer', async () => {
     const spec = all.heatmap!.spec as Spec, view = await drawn({ spec, result: runQuery(spec.query, 'typical'), catalog }), fig = view.shadowRoot!.querySelector<HTMLElement>('.uav')!;

@@ -71,22 +71,25 @@ export function declutter(boxes: LabelBox[], gap = 2): boolean[] {
 }
 
 
-/** The room each of a row's columns takes, the first of them first: its widest text, a header among them, and COLUMN_PAD.
- * The DOM sets a column by its content. It asks this only for when to give one up. */
+/** The room each of a row's columns takes, the first of them first: its widest text, a header and a figure of the note
+ * under the rows among them, and COLUMN_PAD. The DOM sets a column by its content. It asks this only for when to give one up. */
 export function columnRooms(scene: Scene): number[] {
-  const values: number[] = [], headers: number[] = [];
+  const values: number[] = [], ticks: number[] = [];
   scene.nodes.forEach((n) => {
     if (!inColumn(n)) return;
-    const i = n.rank || 0, of = n.part === 'columns' ? headers : values;
+    const i = n.rank || 0, of = n.font === 'tick' ? ticks : values;
     of[i] = Math.max(of[i] || 0, n.text.length);
     values[i] ??= 0;
   });
-  return values.map((v, i) => columnRoom(v, headers[i]));
+  return values.map((v, i) => columnRoom(v, ticks[i]));
 }
-/** Whether a node is text in a column of a row's values: a value, or the header over one. The header over the labels
- * is no column of values: it starts where they do and takes no room of its own. */
-export const inColumn = (n: SceneNode): n is TextNode => n.kind === 'text' && ((n.part === 'columns' && n.anchor !== 'start') || (n.part === 'rows' && n.font === 'value'));
+/** Whether a node is text in a column of a row's values: a value, the header over one, or a figure of the note under
+ * them. The header over the labels is no column of values, nor is the note's word under them: each starts where they
+ * do and takes no room of its own. */
+export const inColumn = (n: SceneNode): n is TextNode => n.kind === 'text' && (((n.part === 'columns' || n.part === 'note') && n.anchor !== 'start') || (n.part === 'rows' && n.font === 'value'));
 export const COLUMNS_BLOCK = 1.5;   // what the headers take over the rows
+/** What the note under a list's rows takes of their room: a line as tall as the headers', which it stands under the last row as they stand over the first. */
+export const NOTE_BLOCK = 1.5;
 /** What the key to a unit's glyphs takes under them: its line, at the face a tick is drawn in with no theme, and the space over it. */
 export const UNIT_KEY_BLOCK = 1.5;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIT_RULES, buildScene, columnRooms, expand, formatValue, hasOf, pathD, resolve, type Spec } from '@unified-analytics/core';
+import { CONTAINER_RULES, FIT_RULES, buildScene, columnRooms, expand, facets, formatValue, hasOf, pathD, resolve, type Result, type SceneNode, type Spec, type TextNode } from '@unified-analytics/core';
 import { catalog, moreSamples, runQuery, samples, scenarios } from '@unified-analytics/fixtures';
 import { at, err, ofUnbounded, run, shown, validView as view } from './helpers.ts';
 
@@ -78,6 +78,83 @@ describe('columns', () => {
   it('headers are a key to the columns under them: no rule takes them but the one that takes the rows', () => {
     expect(shown(run(conversions, 346, 79)).parts).toEqual(['columns', 'rows']);
     expect(FIT_RULES.filter((r) => r.layout === 'rows' && r.hide.includes('columns')).every((r) => r.hide.includes('rows'))).toBe(true);
+  });
+});
+
+/* The engine says what a limit left out (`Result.other`). A list says it to a sighted reader too, in a note under its
+ * rows, set in their columns as the headers over them are. */
+describe('what a limit left out', () => {
+  const cut = moreSamples.others!.spec, result = runQuery(cut.query);
+  const note = (nodes: SceneNode[]) => nodes.filter((n): n is TextNode => n.part === 'note' && n.kind === 'text');
+  const answered = (spec: Spec, other: Result['other'], rules = CONTAINER_RULES) => run(spec, 346, null, 'typical', { result: { ...runQuery(spec.query), other }, rules }).ratio;
+
+  it('the fixture says it as an engine does: what the values past the limit come to, where a metric adds up over them, and no figure where it does not', () => {
+    const past = runQuery({ ...cut.query, limit: undefined }).rows.slice(5), come = (f: string) => past.reduce((s, r) => s + ((r[f] as number) || 0), 0);
+    expect(past.length).toBe(3);
+    expect(result.other).toEqual({ pageviews: come('pageviews'), 'pageviews@previous': come('pageviews@previous') });
+    expect(result.other).toEqual({ pageviews: 1355, 'pageviews@previous': 890 });
+    expect(runQuery({ ...conversions.query, limit: 4 }).other).toEqual({ conversions: 294, conversion_rate: null, conversion_value: 10860 });
+    // Filtered, it is of what the filter left. And a limit that leaves nothing out has nothing to say.
+    const where = { device: 'Mobile' }, some = runQuery({ metrics: ['pageviews'], by: ['page'], where }).rows;
+    expect(runQuery({ metrics: ['pageviews'], by: ['page'], limit: 5, where }).other).toEqual({ pageviews: some.slice(5).reduce((s, r) => s + (r.pageviews as number), 0) });
+    for (const q of [league.query, { ...cut.query, limit: undefined }, { metrics: ['pageviews'], by: ['page', 'device'], limit: 2 }]) expect(runQuery(q)).not.toHaveProperty('other');
+    // Nor has it a figure for a funnel's steps past a limit, filtered or not: each holds the ones after it, so what they add up to counts a visitor twice.
+    const funnel = { metrics: ['visitors'], by: ['step'], limit: 2 }, steps = runQuery({ ...funnel, limit: undefined }).rows.map((r) => r.step as string);
+    for (const q of [funnel, { ...funnel, where: { step: steps } }]) { const r = runQuery(q); expect(r.rows.map((x) => x.step)).toEqual(steps.slice(0, 2)); expect(r).not.toHaveProperty('other'); }
+  });
+  it('a list closes with a note of it: the word under the labels, and a figure under each column, said as a row says its own', () => {
+    const { ratio, plan } = run(cut, 346), line = { part: 'note', kind: 'text', baseline: 'middle', font: 'tick', paint: 'ink.muted', layer: 'guide' };
+    expect(plan.dropped).toEqual([]);
+    expect(ratio.parts).toEqual(['columns', 'rows', 'note']);
+    expect(note(ratio.nodes)).toEqual([
+      { key: 'note:others', ...line, text: 'Others', anchor: 'start' },
+      { key: 'note:others:primary:text#2', ...line, text: '1,355', anchor: 'end' },
+      { key: 'note:others:primary:text#3', ...line, text: '▲ 52%', anchor: 'end', paint: 'delta.good', rank: 1 },
+    ]);
+    // One column of values has a note as well, though it has no header.
+    expect(note(answered(samples.pages!.spec, { pageviews: 17 }).nodes).map((n) => [n.key, n.text])).toEqual([['note:others', 'Others'], ['note:others:primary:text#2', '17']]);
+  });
+  it('it is no row: nothing in it can be chosen, and the rows and their bars are what they were without it', () => {
+    const { ratio } = run(cut, 346), without = answered(cut, undefined);
+    expect(without.parts).toEqual(['columns', 'rows']);
+    expect(ratio.nodes.filter((n) => n.part !== 'note')).toEqual(without.nodes);
+    expect([ratio.rows, ratio.rows!.length]).toEqual([without.rows, 5]);
+    expect(note(ratio.nodes).some((n) => n.row != null || n.series != null)).toBe(false);
+    // Its figure is more than any row's here, and no bar is shorter for it.
+    expect(answered(cut, { pageviews: 90000 }).nodes.filter((n) => n.kind === 'rect')).toEqual(without.nodes.filter((n) => n.kind === 'rect'));
+  });
+  it('a column the engine has no figure for there has the dash a row has, and with a figure for none there is no note', () => {
+    const four = run({ ...conversions, query: { ...conversions.query, limit: 4 } }, 346).ratio;
+    expect(note(four.nodes).map((n) => n.text)).toEqual(['Others', '294', '–', '$10.9k']);
+    // What was there before is not said: the change has a dash, as a row with nothing before it has.
+    expect(note(answered(cut, { pageviews: 1355, 'pageviews@previous': null }).nodes).map((n) => [n.text, n.paint])).toEqual([['Others', 'ink.muted'], ['1,355', 'ink.muted'], ['–', 'ink.muted']]);
+    for (const other of [undefined, {}, { pageviews: null }, { visitors: 12 }] as Result['other'][]) {
+      const none = answered(cut, other);
+      expect([none.parts, note(none.nodes)], JSON.stringify(other)).toEqual([['columns', 'rows'], []]);
+    }
+  });
+  it('a list with no column of values says it in one line: the word, and the figure of what its marks measure', () => {
+    const strip: Spec = { query: { metrics: ['pageviews'], by: ['page'], limit: 5 }, layers: [{ mark: 'dot', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }] };
+    const { ratio } = run(strip, 346);
+    expect(ratio.parts).toEqual(['rows', 'note']);
+    expect(note(ratio.nodes).map((n) => [n.key, n.text, n.anchor])).toEqual([['note:others', 'Others 1,355', 'start']]);
+    // Marks at a metric's statistics measure that metric, and it is the metric's own figure the engine gives.
+    const box = { ...moreSamples.box!.spec, layers: [{ mark: 'rule', encode: { y: 'page', x: 'response_time@p25', x2: 'response_time@p75' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }] } as Spec;
+    expect(note(answered(box, { response_time: 310 }).nodes).map((n) => n.text)).toEqual(['Others 310ms']);
+  });
+  it('is in the container\'s own words and its locale', () => {
+    const rules = { ...CONTAINER_RULES, locale: 'de-DE', words: { others: 'Übrige' } };
+    expect(note(answered(cut, { pageviews: 13550, 'pageviews@previous': 13550 }, rules).nodes).map((n) => n.text)).toEqual(['Übrige', '13.550', expect.any(String)]);
+  });
+  it('its figures are counted in the room their columns take, in the face a header is in: one may be wider than any row\'s', () => {
+    const { spec } = samples.pages!, few = { ...runQuery(spec.query), rows: [{ page: '/', pageviews: 9 }, { page: '/pricing', pageviews: 7 }] };
+    const room = (other?: Result['other']) => columnRooms(run(spec, 346, null, 'typical', { result: { ...few, other } }).ratio).map((n) => +n.toFixed(3));
+    // In em: a character is 0.495 wide in the face of a value and 0.435 in the note's, and the column has 1.05 after it. One of a value, and then five of the note.
+    expect([room(), room({ pageviews: 8 }), room({ pageviews: 1355 })]).toEqual([[1.545], [1.545], [3.225]]);
+  });
+  it('a view of a facet has none: the answer says what all of them left out, and not what each did', () => {
+    const lists = { spec: 'view/0', use: 'bar-list', facet: 'device', query: { metrics: ['visitors'], by: ['page', 'device'], limit: 5 } } as Spec;
+    for (const f of facets(lists, { ...runQuery(lists.query), other: { visitors: 40 } }, catalog)) expect(run(f.spec, 346, null, 'typical', { result: f.result }).ratio.parts, f.key).toEqual(['rows']);
   });
 });
 

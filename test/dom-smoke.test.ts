@@ -355,6 +355,30 @@ describe('the element, in a document', () => {
     expect(view.shadowRoot!.querySelectorAll('.uav-body [data-emphasis], .uav-body [data-interaction]').length).toBe(0);
     view.remove();
   });
+  it('closes a list that a limit cut with a note of the rest: under the rows and no part of their list, each figure in its column\'s track, and gone with the figure', async () => {
+    const spec = moreSamples.others!.spec, result = runQuery(spec.query, 'typical'), view = await drawn({ spec, result, catalog }), root = view.shadowRoot!;
+    const list = root.querySelector('.uav-rows')!, note = root.querySelector('.uav-body > .uav-note')!, own = (name: string) => (el: Element) => (el as HTMLElement).style.getPropertyValue(name);
+    const again = () => new Promise((r) => view.addEventListener('ua-drawn', r, { once: true })), parts = () => root.querySelector<HTMLElement>('.uav')!.dataset.parts!.split(' ');
+    const said = () => [...note.children].map((el) => [el.textContent, own('--uav-col')(el)]);
+    expect(parts()).toContain('note');
+    expect(list.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(said()).toEqual([['Others', '1 / 2'], ['1,355', '2'], ['↑ 52%', '3']]);
+    // A figure is in its column's track, and is given up for room when the column is.
+    const cells = [...root.querySelector('.uav-row')!.querySelectorAll(':scope > span')].slice(1), figures = [...note.children].slice(1);
+    for (const p of ['--uav-col', '--uav-need']) expect(figures.map(own(p)), p).toEqual(cells.map(own(p)));
+    // The view is told of no more than the rows it holds, so its places down the list are counted from those.
+    expect(own('--uav-n')(root.querySelector('.uav-body')!)).toBe('5');
+    // An answer with no figure for the rest has no note, and one that has it again has the note again.
+    let next = again(); view.result = { ...result, other: undefined }; await next;
+    expect([said(), parts().includes('note')]).toEqual([[], false]);
+    next = again(); view.result = { ...result, other: { pageviews: 17 } }; await next;
+    expect([said().map(([s]) => s), parts().includes('note')]).toEqual([['Others', '17', '–'], true]);
+    // Under a list with a column before its labels the word has the room of both, and one line has every column's.
+    const { spec: league } = moreSamples.league!, columns = async (layers: Spec['layers']) => { const n = again(); view.spec = { ...league, layers }; await n; return said().map(([, c]) => c); };
+    expect(await columns(league.layers)).toEqual(['1 / 3', '3', '4']);
+    expect(await columns([{ mark: 'dot', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }])).toEqual(['1 / -1']);
+    view.remove();
+  });
   it('gives every column of a list its header and its cells in one track', async () => {
     const spec: Spec = { spec: 'view/0', title: 'Pages', query: { metrics: ['pageviews', 'visitors'], by: ['page'], range: '28d' },
       layers: [{ mark: 'bar', encode: { y: 'page', x: 'pageviews' } }, { mark: 'text', encode: { y: 'page', text: 'page' } }, { mark: 'text', encode: { y: 'page', text: 'pageviews' }, align: 'end' }, { mark: 'text', encode: { y: 'page', text: 'visitors' }, align: 'end' }] };

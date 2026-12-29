@@ -120,6 +120,7 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     // Over a plot along time the number is there by the container's rule, which no spec sets.
     if (part === 'number' || part === 'hole') return { from: 'query.metrics[0]', why: 'the total of "' + q.metrics[0] + '", from the engine' + (part === 'number' && alongTime(plan.layout, plan.layers, catalog) ? ', which a plot along time carries over its marks by the container\'s rule (tldrValue.above)' : '') };
     if (part === 'notice') return { from: 'result', why: 'no rows came back' };
+    if (part === 'note' && plan.layout === 'rows') return { from: 'result.other', why: 'what the limit left out, by the engine\'s own figure' };
     const ch = GUIDE_CHANNEL[part], on = plan.layers.map((l, k) => ((l.encode as Record<string, unknown> | undefined)?.[ch!] != null ? k : -1)).filter((k) => k >= 0);
     // The second y axis is the last layer's to measure on y; every other guide is the first's.
     const j = !ch || !on.length ? -1 : part === 'y-axis-2' ? on.at(-1)! : on[0]!;
@@ -153,28 +154,29 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     // What the room is short of: a width, a height, or both. A spec has no say in what a container gives up, so the
     // one thing that changes a rule's verdict is the room, and that is the surface's to give.
     const c = rooms[r.container], least = needAt(r, room.em), short = [least.inline != null && c && c.inline < least.inline - SLACK && px(least.inline) + ' px wide', least.block != null && c?.block != null && c.block < least.block - SLACK && px(least.block) + ' px tall'].filter(Boolean).join(' and ');
-    const lever = short ? 'give the ' + r.container + ' ' + short : undefined;
+    // A need counted by the row (`each`): the first's, and each one's after it, of the room the rows have.
+    const em = room.em ?? EM, first = (r.needs.block ?? 0) * em, all = scene.rows?.length ?? 0;
+    const lever = r.each != null ? 'give the rows ' + px(first + (all - 1) * r.each * em) + ' px tall' : short ? 'give the ' + r.container + ' ' + short : undefined;
+    const why = r.each == null ? said(r) : 'rule "' + r.id + '" needs ' + px(first) + ' px tall of the room the rows have for the first and ' + px(r.each * em) + ' px for each one after, and it has ' + (rooms.rows ? Math.round(rooms.rows.block ?? 0) + ' px' : 'what the view\'s ' + Math.round(room.block ?? 0) + ' px leave it');
     if (r.fallback) {
       const j = plan.layers.findIndex((l) => !r.mark || l.mark === r.mark);
-      out.push({ what: 'drawn as "' + fit.becomes + '"', from: of(j), why: said(r), rule: r.id, lever });
+      out.push({ what: 'drawn as "' + fit.becomes + '"', from: of(j), why, rule: r.id, lever });
       return { layout: plan.layout, entries: out };
     }
     // The number's own rules: each sets it in a shorter form and takes no part, and the last has the sentence stand for the whole view.
     if (r.of && !arranged(r)) {
       const prose = !!r.show?.includes('prose');
       if (prose) for (const p of [...parts, ...placed]) gone.add(p);
-      out.push({ ...(!prose && { part: 'number' }), what: prose ? 'shown as its sentence' : FORMS[r.of]!, from: 'query.metrics[0]', why: said(r), rule: r.id, lever });
+      out.push({ ...(!prose && { part: 'number' }), what: prose ? 'shown as its sentence' : FORMS[r.of]!, from: 'query.metrics[0]', why, rule: r.id, lever });
       continue;
     }
     // Whole rows: the rule takes the last of them, and names how many stay.
-    if (r.each != null) {
-      const all = (scene.rows?.length ?? 0), em = room.em ?? EM, first = (r.needs.block ?? 0) * em;
-      out.push({ part: 'rows', what: fit.rows + ' of ' + all + ' rows shown', from: source('rows').from, rule: r.id, lever: 'give the rows ' + px(first + (all - 1) * r.each * em) + ' px tall',
-        why: 'rule "' + r.id + '" needs ' + px(first) + ' px tall of the room the rows have for the first and ' + px(r.each * em) + ' px for each one after, and it has ' + (rooms.rows ? Math.round(rooms.rows.block ?? 0) + ' px' : 'what the view\'s ' + Math.round(room.block ?? 0) + ' px leave it') });
+    if (r.each != null && !r.hide.length) {
+      out.push({ part: 'rows', what: fit.rows + ' of ' + all + ' rows shown', from: source('rows').from, why, rule: r.id, lever });
       continue;
     }
     // The marks' share beside the number: the rule sets the number over them, and takes no part unless it says so.
-    if (r.of === 'beside' && r.set?.arrange === 'over') out.push({ part: 'number', what: 'set over its marks', from: 'query.metrics[0]', why: said(r) + ': beside the number the marks would have less than ' + Math.round((r.share ?? 0) * 100) + '% of it', rule: r.id, lever });
+    if (r.of === 'beside' && r.set?.arrange === 'over') out.push({ part: 'number', what: 'set over its marks', from: 'query.metrics[0]', why: why + ': beside the number the marks would have less than ' + Math.round((r.share ?? 0) * 100) + '% of it', rule: r.id, lever });
     let acted = false;
     // What a rule does to a part without taking it: a key in its shorter form, by a switch, and a rim thinned to its unranked names.
     const less = new Map<string, string>([...Object.entries(r.set ?? {}).flatMap(([k, v]): [string, string][] => (SHORTER[k + ': ' + v] ? [SHORTER[k + ': ' + v]!] : [])), ...r.hide.flatMap((t): [string, string][] => (THINNED[t] ? [THINNED[t]!] : []))]);
@@ -182,10 +184,10 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     for (const p of [...r.hide, ...less.keys()]) {
       if ((!parts.includes(p as never) && !placed.has(p)) || gone.has(p)) continue;
       gone.add(p); acted = true;
-      out.push({ part: p, what: less.get(p) ?? plain.find(([of]) => of.includes(p))?.[1] ?? 'hidden', from: source(p).from, why: said(r), rule: r.id, lever });
+      out.push({ part: p, what: less.get(p) ?? plain.find(([of]) => of.includes(p))?.[1] ?? 'hidden', from: source(p).from, why, rule: r.id, lever });
     }
     // What a rule shows takes the place of what it hid, so it is said only where the rule hid something.
-    if (acted) for (const p of r.show ?? []) if (!gone.has(p) && !out.some((b) => b.part === p && b.what === 'shown in its place')) { placed.add(p); out.push({ part: p, what: 'shown in its place', from: source(p).from, why: said(r), rule: r.id }); }
+    if (acted) for (const p of r.show ?? []) if (!gone.has(p) && !out.some((b) => b.part === p && b.what === 'shown in its place')) { placed.add(p); out.push({ part: p, what: 'shown in its place', from: source(p).from, why, rule: r.id }); }
   }
   // A rule on the plot, where the room says nothing of the plot, is not asked. It is said so where the view has what
   // the rule would take, so no reader takes its silence for the part staying.
@@ -194,9 +196,12 @@ export function explain(spec0: Spec, result: Result, catalog: Catalog, room?: Ex
     const of = r.hide.filter((t) => (parts.includes(t as never) && !gone.has(t)) || plan.layers.some((l) => t === 'role:' + l.role));
     if (of.length) out.push({ part: of.filter((t) => parts.includes(t as never)).join(' ') || undefined, what: 'not asked', from: 'the room', why: 'rule "' + r.id + '" needs ' + need(r) + ' of the plot, and the room says nothing of the plot: give its size as the room\'s "plot" to ask', rule: r.id });
   }
-  // So is a list's whole rows, in a box where something stands with the rows that is as tall as its content, and nobody said what room that leaves them.
-  const whole = rules.find((r) => r.each != null);
-  if (whole && room.block != null && scene.rows?.length && fit.parts.includes('rows') && fit.rows == null) out.push({ part: 'rows', what: 'not asked', from: 'the room', why: 'rule "' + whole.id + '" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask', rule: whole.id });
+  // So is a rule counted by a list's rows, in a box where something stands with them that is as tall as its content, and nobody said what room that leaves them.
+  const counted = rules.filter((r) => r.each != null);
+  if (counted.some((r) => !r.hide.length) && room.block != null && scene.rows?.length && fit.parts.includes('rows') && fit.rows == null) for (const r of counted) {
+    const part = r.hide[0] ?? 'rows';
+    if (fit.parts.includes(part)) out.push({ part, what: 'not asked', from: 'the room', why: 'rule "' + r.id + '" needs the room the rows have, and a part stands with them here whose height is its content\'s: give that room as the room\'s "rows" to ask', rule: r.id });
+  }
   // A part shown and then hidden is said once, as hidden: one the plan shows, and one a rule put in another's place.
   return { layout: plan.layout, entries: out.filter((b) => !((b.what === 'shown' || b.what === 'shown in its place') && gone.has(b.part!))) };
 }

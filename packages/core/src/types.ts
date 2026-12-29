@@ -82,7 +82,8 @@ export interface Result {
    * dimension's own order. A total covers the rows past `limit`. Proposed to the API's owners (chart-coverage-plan, section 3.5). */
   totalsBy?: Record<string, Row[]>;
   /** With a `limit`: the engine's own figure, for each metric, of the values the limit left out. It is said after the
-   * sentence and listed in the table, over the total. No mark draws it, and a view never works it out from `totals`. */
+   * sentence and listed in the table, over the total, and a list closes with a note of it (`note`). No mark draws it,
+   * since it is no value of the dimension, and a view never works it out from `totals`. */
   other?: Row;
   /** The domain each scale takes, by the scale's name, where this result is one view's of a facet: the widest any of
    * the facet's views would take alone, so they are read against one another. `facets` sets it; an engine does not send it. */
@@ -272,7 +273,8 @@ export type Part = 'number' | 'plot' | 'x-axis' | 'y-axis' | 'y-axis-2' | 'label
   | 'track'
   /* `rim` holds the labels round a circle of slices. It shares the `radial` part's box, and the circle gives up a margin to it. */
   | 'rim'
-  /* `note` is a line of text under a custom mark's own parts, saying what they could not draw. It goes with the guides. */
+  /* `note` is a line of text under a view's marks, saying what they do not show. A custom mark's says what it could not
+   * draw, and goes with its guides. A list's says what the limit left out, and is set in the rows' columns. */
   | 'note'
   /* `unit-key` is a line of text under a `unit`'s glyphs, saying what one of them is worth: "Each is 500". It goes with the guides. */
   | 'unit-key';

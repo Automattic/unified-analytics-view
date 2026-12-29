@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER_RULES, EM, FIT_RULES, PULSE_ROOM, applies, arranged, arrangedNeed, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, numberNeed, numberSizes, type FitRule, type NumberSizes } from '@unified-analytics/core';
+import { CONTAINER_RULES, EM, FIT_RULES, NOTE_BLOCK, PULSE_ROOM, applies, arranged, arrangedNeed, explain, fallbackOf, fitTo, gaveWay, hasOf, needAt, numberNeed, numberSizes, type FitRule, type NumberSizes } from '@unified-analytics/core';
 import { catalog, moreSamples, samples, scenarios } from '@unified-analytics/fixtures';
 import { heights, run, shown, specs, strays, trend, widths } from './helpers.ts';
 
@@ -321,6 +321,49 @@ describe('whole rows', () => {
     // A live count over its pages in a box of 100 px: 56 for the number in dots, 16 under it, and a row of 28.
     const live = specs.live!;
     expect([run(live, 346, 100).fit.rows, run(live, 346, 132).fit.rows, run(live, 346).fit.rows]).toEqual([1, 2, undefined]);
+  });
+});
+
+/* What a limit left out is a note under a list's rows (core's `others` rule). It is of the rows past the limit and of
+ * none a box cut, so under a list that is cut it would say too little: it goes before a row does. */
+describe('what a limit left out, under a list\'s rows', () => {
+  const rule = FIT_RULES.find((r) => r.id === 'others')!, { rowHeight, gap } = CONTAINER_RULES.rows;
+  // An em of 10 px: a row is 21, the gap 3 and the note 15, so three rows are 69 and the note under them ends at 84.
+  const list = (parts = ['rows', 'note'], rows = 3) => ({ layout: 'rows', parts, rows: Array<string>(rows).fill('r'), nodes: parts.map((part) => ({ part })) });
+  const at = (block: number | null, scene = list(), rows?: number) => { const f = fitTo(scene, { view: { inline: 346, block }, ...(rows != null && { rows: { inline: 346, block: rows } }), em: 10 }, FIT_RULES); return [f.parts.join(' '), f.rows, f.held.filter((h) => h.hid.length || h.rule.id === 'whole-rows').map((h) => h.rule.id).join(' ')]; };
+
+  it('needs the room of every row and of its own line, at the sizes a list is built to', () => {
+    expect([rule.layout, rule.has, rule.container, rule.hide]).toEqual(['rows', 'note', 'rows', ['note']]);
+    expect([rule.needs.block, rule.each]).toEqual([rowHeight + NOTE_BLOCK, rowHeight + gap]);
+    for (const n of [1, 2, 3, 8]) {
+      const need = 21 + (n - 1) * 24 + 15;
+      expect(at(need, list(undefined, n)), n + ' rows and the note at their need').toEqual(['rows note', n, '']);
+      expect(at(need - 1, list(undefined, n)), n + ' rows and the note a px under').toEqual(['rows', n, 'others']);
+    }
+    // Half a px under is read as the need, as it is for every rule.
+    expect([at(83.6)[0], at(83.4)[0]]).toEqual(['rows note', 'rows']);
+  });
+  it('goes before any row does, and never stands under a list a box has cut', () => {
+    expect([at(84), at(83), at(69), at(68), at(45)]).toEqual([['rows note', 3, ''], ['rows', 3, 'others'], ['rows', 3, 'others'], ['rows', 2, 'others whole-rows'], ['rows', 2, 'others whole-rows']]);
+    // At its natural height a view has the room of all it holds, and one too short for a row is its number.
+    expect(at(null)).toEqual(['rows note', undefined, '']);
+    const numbered = { ...list(), nodes: [{ part: 'rows' }, { part: 'note' }, { part: 'number' }] };
+    expect(at(11, numbered)).toEqual(['number', undefined, 'marks']);
+  });
+  it('is asked of the room the rows have: under the headers, and over a legend, which a surface has read', () => {
+    expect([at(99, list(['columns', 'rows', 'note'])), at(98, list(['columns', 'rows', 'note']))]).toEqual([['columns rows note', 3, ''], ['columns rows', 3, 'others']]);
+    // With no word of that room nothing is asked, of the note or of the rows.
+    const divided = list(['rows', 'note', 'legend']);
+    expect([at(300, divided), at(300, divided, 84), at(300, divided, 83)]).toEqual([['rows note legend', undefined, ''], ['rows note legend', 3, ''], ['rows legend', 3, 'others']]);
+  });
+  it('is no rule of a list with no note, nor of a map\'s note, which has rules of its own', () => {
+    expect(at(68, list(['rows']))).toEqual(['rows', 2, 'whole-rows']);
+    expect(FIT_RULES.filter((r) => r.hide.includes('note')).map((r) => [r.layout, r.id])).toEqual([['rows', 'marks'], ['rows', 'track'], ['rows', 'others']]);
+  });
+  it('is the sample\'s to show: five pages and the rest, at the room of the seven lines and a px under it', () => {
+    // On a page of 16 px type an em is 13 and a third: 20 px of headers, five rows of 28 with 4 between, and 20 for the note.
+    const { spec } = moreSamples.others!, parts = (h: number) => { const { fit } = run(spec, 346, h); return [fit.parts.join(' '), fit.rows]; };
+    expect([parts(196), parts(195), parts(176), parts(175)]).toEqual([['columns rows note', 5], ['columns rows', 5], ['columns rows', 5], ['columns rows', 4]]);
   });
 });
 

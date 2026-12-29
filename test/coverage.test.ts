@@ -65,7 +65,7 @@ describe('shares are of the engine\'s total', () => {
     const band = ratio.nodes.filter((n) => n.part === 'band').map((n) => (n as { w: number }).w);
     expect(band.map((v) => Math.round(v * 100))).toEqual([41, 28, 14]);
     expect(['share:Search', 'share:Direct', 'share:Social', 'legend-top', 'sub'].map(text)).toEqual(['41%', '28%', '14%', 'Search 41%', 'Search 41%']);
-    expect(plan.text).toBe('Visitors: 10.5k in the last 28 days. This is a sum of daily counts, not a unique count. The top channel is Search, at 41%.');
+    expect(plan.text).toBe('Visitors: 10.5k in the last 28 days. This is a sum of daily counts, not a unique count. The top channel is Search, at 41%. The others have 1,790.');
   });
   it('the fixture\'s channels add up to its total at any range', () => {
     for (const range of ['7d', '14d', '28d']) {

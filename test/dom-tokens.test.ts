@@ -205,4 +205,14 @@ describe('the faces', () => {
   it('carry their line with them: no line of text is a height in px', () => {
     expect(css.match(/line-height: [^;]*px/g)).toBeNull();
   });
+  // The theme's pixel face is for what stands round the marks, for the small numbers and for the tooltip. The table is
+  // not in the list, so it is in the face of the page the view lands in, and what stands among the marks is handed that
+  // face back.
+  it('leave the table and the words among the marks in the page\'s own typeface (Decided 102)', () => {
+    const rules = [...css.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.trim(), /font-family: ([^;]+);/.exec(m[2]!)?.[1]] as const);
+    expect(Object.fromEntries(rules.filter(([, family]) => family))).toEqual({
+      '.uav-f-tick': token('font-family-tick'), '.uav-f-value': token('font-family-value'),
+      '.uav-plot :is(.uav-f-tick, .uav-f-value)': 'inherit', '.uav-tip': token('font-family-tick'),
+    });
+  });
 });

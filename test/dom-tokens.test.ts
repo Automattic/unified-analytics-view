@@ -202,6 +202,10 @@ describe('the faces', () => {
     // A view inside another is set in that one's face (view.ts), and the hole's least is in the view's em.
     expect(sized).toEqual(['clamp(1.05em, 18cqi, var(--uav-font-display-small))', 'inherit']);
   });
+  // A mark that is HTML is an <i>, which a browser sets in italics, and a box of a treemap holds its name.
+  it('stand upright in a mark, whose tag a browser would slant', () => {
+    expect(BASE_CSS).toMatch(/^\.uav-body i \{[^}]* font-style: normal;/m);
+  });
   it('carry their line with them: no line of text is a height in px', () => {
     expect(css.match(/line-height: [^;]*px/g)).toBeNull();
   });
